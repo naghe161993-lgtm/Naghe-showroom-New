@@ -26,9 +26,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and sync Capacitor
+      - name: Install dependencies and add Android
         run: |
           npm install
+          npm install @capacitor/android
+          npx cap add android
           npx cap sync android
 
       - name: Decode Keystore
