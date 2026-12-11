@@ -1,41 +1,17 @@
-name: Build Android APK
-on:
-  workflow_dispatch:
-
+name: Generate Keystore
+on: workflow_dispatch
 jobs:
-  build:
+  generate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v6
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Install Biometric Plugin
-        run: npm install @capgo/capacitor-native-biometric
-
-      - name: Add Android platform
-        run: npx cap add android
-
-      - name: Add Biometric Permission to AndroidManifest
+      - name: Generate Keystore
         run: |
-          sed -i 's/<application/<uses-permission android:name="android.permission.USE_BIOMETRIC" \/>\n    <uses-permission android:name="android.permission.USE_FINGERPRINT" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
-
-      - name: Sync Android project
-        run: npx cap sync android
-
-      - name: Build debug APK
-        run: cd android && ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v7
+          keytool -genkey -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-key -storepass 123456 -keypass 123456 -dname "CN=NagehShowroom, OU=Dev, O=Nageh, L=Cairo, S=Cairo, C=EG"
+          base64 -w 0 release-key.jks > keystore_base64.txt
+      - name: Upload Keystore & Base64
+        uses: actions/upload-artifact@v4
         with:
-          name: nageh-showroom-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: signing-keys
+          path: |
+            release-key.jks
+            keystore_base64.txt
