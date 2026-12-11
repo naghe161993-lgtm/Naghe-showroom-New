@@ -28,9 +28,9 @@ jobs:
 
       - name: Install dependencies and Biometric plugin
         run: |
-          npm install
-          npm install @capacitor/android
-          npm install @capgo/capacitor-native-biometric
+          npm install --legacy-peer-deps
+          npm install @capacitor/android --legacy-peer-deps
+          npm install @capgo/capacitor-native-biometric --legacy-peer-deps
 
       - name: Configure HTTPS Scheme for Biometrics
         run: |
