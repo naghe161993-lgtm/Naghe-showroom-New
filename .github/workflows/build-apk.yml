@@ -18,7 +18,7 @@ jobs:
         run: npm install
 
       - name: Install Biometric Plugin
-        run: npm install @aparajita/capacitor-biometric-auth @capgo/capacitor-native-biometric
+        run: npm install @capgo/capacitor-native-biometric
 
       - name: Add Android platform
         run: npx cap add android
