@@ -30,7 +30,7 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npm install @capacitor/android --legacy-peer-deps
-          npm install @capgo/capacitor-native-biometric@6.1.1 --legacy-peer-deps
+          npm install @capgo/capacitor-native-biometric --legacy-peer-deps
 
       - name: Configure HTTPS Scheme for Biometrics
         run: |
@@ -64,7 +64,7 @@ jobs:
             const gradlePath = "android/build.gradle";
             if (fs.existsSync(gradlePath)) {
               let gradle = fs.readFileSync(gradlePath, "utf8");
-              gradle = gradle.replace(/mavenCentral\(\)/g, "maven { url \"https://maven.org\" }\n        maven { url \"https://aliyun.com\" }\n        mavenCentral()");
+              gradle = gradle.replace(/mavenCentral\(\)/g, "maven { url \"https://googleapis.com\" }\n        mavenCentral()");
               fs.writeFileSync(gradlePath, gradle);
             }
           '
@@ -76,6 +76,7 @@ jobs:
       - name: Build Signed Release APK
         working-directory: android
         run: |
+          rm -rf ~/.gradle/caches/
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon \
             -Pandroid.injected.signing.store.file=${{ github.workspace }}/release-key.jks \
