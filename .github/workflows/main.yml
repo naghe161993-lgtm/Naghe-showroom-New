@@ -1,4 +1,4 @@
-name: Build Signed Release APK
+name: Build Signed Release APK with Biometrics
 
 on:
   push:
@@ -26,12 +26,30 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and add Android
+      - name: Install dependencies and Biometric plugin
         run: |
           npm install
           npm install @capacitor/android
+          npm install @capgo/capacitor-native-biometric
+
+      - name: Configure HTTPS Scheme for Biometrics
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "capacitor.config.json";
+            let cfg = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { appId: "com.nageh.showroom.newapp", appName: "معرض الناجح", webDir: "www" };
+            cfg.server = Object.assign({}, cfg.server, { androidScheme: "https" });
+            fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+          '
+
+      - name: Add and Sync Android
+        run: |
           npx cap add android
           npx cap sync android
+
+      - name: Add Biometric Permission to AndroidManifest
+        run: |
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" \/>/' android/app/src/main/AndroidManifest.xml
 
       - name: Decode Keystore
         run: |
