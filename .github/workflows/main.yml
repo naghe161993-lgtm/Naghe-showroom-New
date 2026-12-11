@@ -1,7 +1,9 @@
 name: Generate My Keystore
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   generate:
@@ -25,3 +27,4 @@ jobs:
         with:
           name: my-secret-keystore
           path: output/
+
