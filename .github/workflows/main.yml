@@ -30,7 +30,7 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npm install @capacitor/android --legacy-peer-deps
-          npm install @capgo/capacitor-native-biometric --legacy-peer-deps
+          npm install @capgo/capacitor-native-biometric@6.1.1 --legacy-peer-deps
 
       - name: Configure HTTPS Scheme for Biometrics
         run: |
@@ -47,7 +47,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add Biometric Permission and Fix Repositories
+      - name: Add Biometric Permission and Safe Mirror
         run: |
           node -e '
             const fs = require("fs");
@@ -64,7 +64,7 @@ jobs:
             const gradlePath = "android/build.gradle";
             if (fs.existsSync(gradlePath)) {
               let gradle = fs.readFileSync(gradlePath, "utf8");
-              gradle = gradle.replace(/mavenCentral\(\)/g, "google()\n        mavenCentral()");
+              gradle = gradle.replace(/mavenCentral\(\)/g, "maven { url \"https://maven.org\" }\n        maven { url \"https://aliyun.com\" }\n        mavenCentral()");
               fs.writeFileSync(gradlePath, gradle);
             }
           '
@@ -77,7 +77,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --refresh-dependencies \
+          ./gradlew assembleRelease --no-daemon \
             -Pandroid.injected.signing.store.file=${{ github.workspace }}/release-key.jks \
             -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
             -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
