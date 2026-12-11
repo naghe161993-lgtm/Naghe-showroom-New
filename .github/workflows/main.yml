@@ -1,4 +1,4 @@
-name: Generate My Keystore
+name: Build Signed Release APK
 
 on:
   push:
@@ -6,25 +6,47 @@ on:
       - main
 
 jobs:
-  generate:
+  build:
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Create Keystore and Base64
+      - name: Install dependencies and sync Capacitor
         run: |
-          keytool -genkey -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias mykey -storepass 123456 -keypass 123456 -dname "CN=Nageh, OU=Dev, O=Showroom, L=Cairo, S=Egypt, C=EG"
-          base64 -w 0 release-key.jks > keystore_base64.txt
-          mkdir output
-          mv release-key.jks keystore_base64.txt output/
+          npm install
+          npx cap sync android
 
-      - name: Upload Keystore Files
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release-key.jks
+
+      - name: Build Signed Release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file=release-key.jks \
+            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: my-secret-keystore
-          path: output/
-
+          name: app-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
