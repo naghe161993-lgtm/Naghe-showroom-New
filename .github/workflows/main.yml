@@ -47,7 +47,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add Biometric Permission and Safe Mirror
+      - name: Add Biometric Permission and Fix All Gradle Mirrors
         run: |
           node -e '
             const fs = require("fs");
@@ -61,12 +61,14 @@ jobs:
               fs.writeFileSync(manifestPath, manifest);
             }
 
-            const gradlePath = "android/build.gradle";
-            if (fs.existsSync(gradlePath)) {
-              let gradle = fs.readFileSync(gradlePath, "utf8");
-              gradle = gradle.replace(/mavenCentral\(\)/g, "maven { url \"https://googleapis.com\" }\n        mavenCentral()");
-              fs.writeFileSync(gradlePath, gradle);
-            }
+            const mirror = "maven { url \"https://googleapis.com\" }\n        mavenCentral()";
+            ["android/build.gradle", "android/settings.gradle"].forEach(p => {
+              if (fs.existsSync(p)) {
+                let content = fs.readFileSync(p, "utf8");
+                content = content.replace(/mavenCentral\(\)/g, mirror);
+                fs.writeFileSync(p, content);
+              }
+            });
           '
 
       - name: Decode Keystore
@@ -76,7 +78,6 @@ jobs:
       - name: Build Signed Release APK
         working-directory: android
         run: |
-          rm -rf ~/.gradle/caches/
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon \
             -Pandroid.injected.signing.store.file=${{ github.workspace }}/release-key.jks \
