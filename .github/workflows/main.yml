@@ -49,8 +49,25 @@ jobs:
 
       - name: Add Biometric Permission and Fix Repositories
         run: |
-          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" \/>/' android/app/src/main/AndroidManifest.xml
-          sed -i 's/mavenCentral()/maven { url "https:\/\/https://googleapis.com\/maven2\/" }\n        mavenCentral()/g' android/build.gradle
+          node -e '
+            const fs = require("fs");
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let manifest = fs.readFileSync(manifestPath, "utf8");
+            if (!manifest.includes("USE_BIOMETRIC")) {
+              manifest = manifest.replace(
+                "<uses-permission android:name=\"android.permission.INTERNET\" />",
+                "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.USE_BIOMETRIC\" />"
+              );
+              fs.writeFileSync(manifestPath, manifest);
+            }
+
+            const gradlePath = "android/build.gradle";
+            if (fs.existsSync(gradlePath)) {
+              let gradle = fs.readFileSync(gradlePath, "utf8");
+              gradle = gradle.replace(/mavenCentral\(\)/g, "google()\n        mavenCentral()");
+              fs.writeFileSync(gradlePath, gradle);
+            }
+          '
 
       - name: Decode Keystore
         run: |
