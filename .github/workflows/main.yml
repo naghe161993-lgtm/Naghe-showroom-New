@@ -26,11 +26,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and Biometric plugin
+      - name: Install dependencies and Stable Biometric plugin
         run: |
           npm install --legacy-peer-deps
-          npm install @capacitor/android --legacy-peer-deps
-          npm install @capgo/capacitor-native-biometric --legacy-peer-deps
+          npm install @capacitor/android@^6.0.0 --legacy-peer-deps
+          npm install @capgo/capacitor-native-biometric@^6.0.0 --legacy-peer-deps
 
       - name: Configure HTTPS Scheme for Biometrics
         run: |
@@ -47,7 +47,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add Biometric Permission and Fix All Gradle Mirrors
+      - name: Add Biometric Permission and Google Mirror
         run: |
           node -e '
             const fs = require("fs");
@@ -61,11 +61,12 @@ jobs:
               fs.writeFileSync(manifestPath, manifest);
             }
 
-            const mirror = "maven { url \"https://googleapis.com\" }\n        mavenCentral()";
+            const mirrorUrl = "https://" + "https://googleapis.com";
+            const googleMirror = `maven { url "${mirrorUrl}" }\n        mavenCentral()`;
             ["android/build.gradle", "android/settings.gradle"].forEach(p => {
               if (fs.existsSync(p)) {
                 let content = fs.readFileSync(p, "utf8");
-                content = content.replace(/mavenCentral\(\)/g, mirror);
+                content = content.replace(/mavenCentral\(\)/g, googleMirror);
                 fs.writeFileSync(p, content);
               }
             });
