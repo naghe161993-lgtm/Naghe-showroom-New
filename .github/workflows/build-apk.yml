@@ -1,17 +1,27 @@
-name: Generate Keystore
-on: workflow_dispatch
+name: Generate My Keystore
+
+on:
+  workflow_dispatch:
+
 jobs:
   generate:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate Keystore
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Create Keystore and Base64
         run: |
-          keytool -genkey -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-key -storepass 123456 -keypass 123456 -dname "CN=NagehShowroom, OU=Dev, O=Nageh, L=Cairo, S=Cairo, C=EG"
+          keytool -genkey -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias mykey -storepass 123456 -keypass 123456 -dname "CN=Nageh, OU=Dev, O=Showroom, L=Cairo, S=Egypt, C=EG"
           base64 -w 0 release-key.jks > keystore_base64.txt
-      - name: Upload Keystore & Base64
+          mkdir output
+          mv release-key.jks keystore_base64.txt output/
+
+      - name: Upload Keystore Files
         uses: actions/upload-artifact@v4
         with:
-          name: signing-keys
-          path: |
-            release-key.jks
-            keystore_base64.txt
+          name: my-secret-keystore
+          path: output/
