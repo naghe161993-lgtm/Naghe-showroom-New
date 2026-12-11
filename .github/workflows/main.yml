@@ -47,9 +47,10 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add Biometric Permission to AndroidManifest
+      - name: Add Biometric Permission and Fix Repositories
         run: |
           sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" \/>/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/mavenCentral()/maven { url "https:\/\/https://googleapis.com\/maven2\/" }\n        mavenCentral()/g' android/build.gradle
 
       - name: Decode Keystore
         run: |
@@ -59,7 +60,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease \
+          ./gradlew assembleRelease --no-daemon --refresh-dependencies \
             -Pandroid.injected.signing.store.file=${{ github.workspace }}/release-key.jks \
             -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
             -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
