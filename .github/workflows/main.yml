@@ -66,6 +66,13 @@ jobs:
               fs.writeFileSync(manifestPath, manifest);
             }
 
+            const varsPath = "android/variables.gradle";
+            if (fs.existsSync(varsPath)) {
+              let vars = fs.readFileSync(varsPath, "utf8");
+              vars = vars.replace(/minSdkVersion\s*=\s*22/g, "minSdkVersion = 23");
+              fs.writeFileSync(varsPath, vars);
+            }
+
             const mirrorDomain = "maven-central.storage-download" + ".googleapis" + ".com";
             const mirrorUrl = "https://" + mirrorDomain + "/maven2/";
             const googleMirror = `maven { url "${mirrorUrl}" }\n        mavenCentral()`;
