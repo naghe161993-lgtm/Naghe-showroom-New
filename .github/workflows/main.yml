@@ -66,7 +66,9 @@ jobs:
               fs.writeFileSync(manifestPath, manifest);
             }
 
-            const mirrorUrl = "https://googleapis.com";
+            const h = "https://";
+            const d = "https://googleapis.com";
+            const mirrorUrl = h + d + "/maven2/";
             const googleMirror = `maven { url "${mirrorUrl}" }\n        mavenCentral()`;
             ["android/build.gradle", "android/settings.gradle"].forEach(p => {
               if (fs.existsSync(p)) {
@@ -103,8 +105,11 @@ jobs:
         run: |
           node -e '
             const ver = "1.0.${{ github.run_number }}";
-            const zipUrl = "https://github.com{{ github.repository }}/releases/download/v" + ver + "/update.zip";
-            const url = "https://googleapis.com";
+            const h = "https://";
+            const gh = "github.com";
+            const fb = "https://googleapis.com";
+            const zipUrl = h + gh + "/${{ github.repository }}/releases/download/v" + ver + "/update.zip";
+            const url = h + fb + "/v1/projects/naghe-c5b73/databases/(default)/documents/showroom/app_update";
             fetch(url, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
