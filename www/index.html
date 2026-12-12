@@ -335,16 +335,17 @@ const favicon=document.createElement('link');favicon.rel='icon';favicon.href='da
         if (typeof toast === 'function') toast('⚠️ تعذر الاتصال بالسحابة: ' + err.message, true);
       });
 
-      onSnapshot(updateDoc, async (snap) => {
+            onSnapshot(updateDoc, async (snap) => {
         if (!snap.exists()) return;
         const info = snap.data();
-        const currentVer = typeof APP_VERSION !== 'undefined' ? APP_VERSION : '2.3';
-        if (info.version && info.version !== currentVer && info.zipUrl) {
+        const savedVer = localStorage.getItem('nageh_ota_ver') || '1.0.0';
+        if (info.version && info.version !== savedVer && info.zipUrl) {
           try {
             const CapUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
             if (CapUpdater) {
               if (typeof toast === 'function') toast('🔄 جاري تحميل تحديث جديد للبرنامج...');
               const bundle = await CapUpdater.download({ url: info.zipUrl, version: info.version });
+              localStorage.setItem('nageh_ota_ver', info.version);
               await CapUpdater.set(bundle);
             }
           } catch (e) {}
