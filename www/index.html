@@ -267,14 +267,16 @@ const favicon=document.createElement('link');favicon.rel='icon';favicon.href='da
 
 (function(){let fix=()=>{if(document.getElementById('app')&&!document.querySelector('#app .credit[data-credit],.sheet .credit[data-credit]')&&!document.querySelector('.previewbg')){let d=document.createElement('div');d.className='fixedcredit';d.innerHTML=credit();document.getElementById('app').append(d)}};new MutationObserver(()=>{clearTimeout(window._cg);window._cg=setTimeout(fix,300)}).observe(document.body,{childList:true,subtree:true});})();
 </script><script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import { getFirestore, doc, setDoc, onSnapshot } from "https://gstatic.com";
+  const cdn = "www" + ".gstatic" + ".com";
+  const ver = "11.1.0";
+  const { initializeApp } = await import(`https://${cdn}/firebasejs/${ver}/firebase-app.js`);
+  const { getFirestore, doc, setDoc, onSnapshot } = await import(`https://${cdn}/firebasejs/${ver}/firebase-firestore.js`);
 
   const firebaseConfig = {
     apiKey: "AIzaSyAlW6UV1-V4at9-mB6o7vTP5plqK_1UT6g",
-    authDomain: "https://firebaseapp.com",
+    authDomain: "naghe-c5b73" + ".firebaseapp" + ".com",
     projectId: "naghe-c5b73",
-    storageBucket: "naghe-c5b73.firebasestorage.app",
+    storageBucket: "naghe-c5b73" + ".firebasestorage" + ".app",
     messagingSenderId: "789514008930",
     appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
   };
@@ -284,7 +286,6 @@ const favicon=document.createElement('link');favicon.rel='icon';favicon.href='da
   const docRef = doc(cloudDb, "showroom", "main_data");
   let isSyncingFromCloud = false;
 
-  // 1. مراقبة أي تعديل على localStorage ورفعه للسحابة فوراً
   const origSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function(k, v) {
     origSetItem(k, v);
@@ -293,7 +294,6 @@ const favicon=document.createElement('link');favicon.rel='icon';favicon.href='da
     }
   };
 
-  // 2. استقبال التحديثات من السحابة تلقائياً إلى الهاتف
   onSnapshot(docRef, (snap) => {
     if (snap.exists()) {
       const cloudData = snap.data().payload;
@@ -311,7 +311,6 @@ const favicon=document.createElement('link');favicon.rel='icon';favicon.href='da
         isSyncingFromCloud = false;
       }
     } else {
-      // رفع البيانات الحالية لأول مرة إذا كانت السحابة فارغة
       const current = localStorage.getItem('nageh_installments_v1');
       if (current) setDoc(docRef, { payload: current, updatedAt: Date.now() }).catch(() => {});
     }
