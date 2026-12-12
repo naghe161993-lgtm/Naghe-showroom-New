@@ -261,59 +261,98 @@ function delDraftDoc(id){draft.docs=(draft.docs||[]).filter(x=>x!==id);mediaDel(
 
 function addContractDocs(){let c=con(cid);if(!c)return;pickImage(async id=>{c.docs=[...(c.docs||[]),id];save();render();toast('تم حفظ صورة المستند')})}
 function delContractDoc(id){let c=con(cid);if(!c)return;c.docs=(c.docs||[]).filter(x=>x!==id);save();mediaDel(id);render()}
-
 let reportScope='month';
 const favicon=document.createElement('link');favicon.rel='icon';favicon.href='data:image/svg+xml,'+encodeURIComponent(logo);document.head.append(favicon);if(S().pinHash){lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,400)}else render();if(!S().firstSeen&&!S().pinHash){S().firstSeen=true;save();openSheet('حماية بياناتك',`<div class="center">${sym('cloud')}<p class="mut">يمكنك حفظ نسخة احتياطية من بياناتك واستعادتها عند الحاجة.</p></div>${btn('إدارة النسخ الاحتياطي','closeAll();backupSheet()','full')}<br><br><button class="mut full" onclick="closeAll()">لا، ربما لاحقاً</button>`,true)}
 
 (function(){let fix=()=>{if(document.getElementById('app')&&!document.querySelector('#app .credit[data-credit],.sheet .credit[data-credit]')&&!document.querySelector('.previewbg')){let d=document.createElement('div');d.className='fixedcredit';d.innerHTML=credit();document.getElementById('app').append(d)}};new MutationObserver(()=>{clearTimeout(window._cg);window._cg=setTimeout(fix,300)}).observe(document.body,{childList:true,subtree:true});})();
-</script><script type="module">
-  const cdn = "www" + ".gstatic" + ".com";
-  const ver = "11.1.0";
-  const { initializeApp } = await import(`https://${cdn}/firebasejs/${ver}/firebase-app.js`);
-  const { getFirestore, doc, setDoc, onSnapshot } = await import(`https://${cdn}/firebasejs/${ver}/firebase-firestore.js`);
+</script>
+<script type="module">
+  (async function initNagehCloudAndUpdater() {
+    try {
+      const host = ["www", "gstatic", "com"].join(".");
+      const ver = "11.1.0";
+      const { initializeApp } = await import(`https://${host}/firebasejs/${ver}/firebase-app.js`);
+      const { getFirestore, doc, setDoc, onSnapshot } = await import(`https://${host}/firebasejs/${ver}/firebase-firestore.js`);
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyAlW6UV1-V4at9-mB6o7vTP5plqK_1UT6g",
-    authDomain: "naghe-c5b73" + ".firebaseapp" + ".com",
-    projectId: "naghe-c5b73",
-    storageBucket: "naghe-c5b73" + ".firebasestorage" + ".app",
-    messagingSenderId: "789514008930",
-    appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
-  };
+      const firebaseConfig = {
+        apiKey: "AIzaSyAlW6UV1-V4at9-mB6o7vTP5plqK_1UT6g",
+        authDomain: ["naghe-c5b73", "firebaseapp", "com"].join("."),
+        projectId: "naghe-c5b73",
+        storageBucket: ["naghe-c5b73", "firebasestorage", "app"].join("."),
+        messagingSenderId: "789514008930",
+        appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
+      };
 
-  const app = initializeApp(firebaseConfig);
-  const cloudDb = getFirestore(app);
-  const docRef = doc(cloudDb, "showroom", "main_data");
-  let isSyncingFromCloud = false;
+      const app = initializeApp(firebaseConfig);
+      const cloudDb = getFirestore(app);
+      const dataDoc = doc(cloudDb, "showroom", "main_data");
+      const updateDoc = doc(cloudDb, "showroom", "app_update");
+      let isSyncingFromCloud = false;
 
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(k, v) {
-    origSetItem(k, v);
-    if (k === 'nageh_installments_v1' && !isSyncingFromCloud) {
-      setDoc(docRef, { payload: v, updatedAt: Date.now() }).catch(() => {});
-    }
-  };
-
-  onSnapshot(docRef, (snap) => {
-    if (snap.exists()) {
-      const cloudData = snap.data().payload;
-      const localData = localStorage.getItem('nageh_installments_v1');
-      if (cloudData && cloudData !== localData) {
-        isSyncingFromCloud = true;
-        origSetItem('nageh_installments_v1', cloudData);
+      async function pushToCloud(jsonStr) {
+        if (!jsonStr) return;
         try {
-          if (typeof db !== 'undefined' && typeof render === 'function') {
-            Object.assign(db, JSON.parse(cloudData));
-            render();
-            if (typeof toast === 'function') toast('تمت مزامنة البيانات من السحابة');
-          }
-        } catch (e) {}
-        isSyncingFromCloud = false;
+          await setDoc(dataDoc, {
+            payload: jsonStr,
+            updatedAt: Date.now(),
+            device: navigator.userAgent.slice(0, 40)
+          });
+          if (typeof toast === 'function') toast('☁️ تمت المزامنة السحابية بنجاح');
+        } catch (err) {
+          if (typeof toast === 'function') toast('⚠️ خطأ مزامنة: ' + err.message, true);
+        }
       }
-    } else {
-      const current = localStorage.getItem('nageh_installments_v1');
-      if (current) setDoc(docRef, { payload: current, updatedAt: Date.now() }).catch(() => {});
+
+      const origSetItem = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function(k, v) {
+        origSetItem(k, v);
+        if (k === 'nageh_installments_v1' && !isSyncingFromCloud) {
+          pushToCloud(v);
+        }
+      };
+
+      onSnapshot(dataDoc, (snap) => {
+        if (snap.exists()) {
+          const cloudData = snap.data().payload;
+          const localData = localStorage.getItem('nageh_installments_v1');
+          if (cloudData && cloudData !== localData) {
+            isSyncingFromCloud = true;
+            origSetItem('nageh_installments_v1', cloudData);
+            try {
+              if (typeof db !== 'undefined' && typeof render === 'function') {
+                Object.assign(db, JSON.parse(cloudData));
+                render();
+                if (typeof toast === 'function') toast('☁️ تم تحديث البيانات من السحابة');
+              }
+            } catch (e) {}
+            isSyncingFromCloud = false;
+          }
+        } else {
+          const current = localStorage.getItem('nageh_installments_v1') || (typeof db !== 'undefined' ? JSON.stringify(db) : null);
+          if (current) pushToCloud(current);
+        }
+      }, (err) => {
+        if (typeof toast === 'function') toast('⚠️ تعذر الاتصال بالسحابة: ' + err.message, true);
+      });
+
+      onSnapshot(updateDoc, async (snap) => {
+        if (!snap.exists()) return;
+        const info = snap.data();
+        const currentVer = typeof APP_VERSION !== 'undefined' ? APP_VERSION : '2.3';
+        if (info.version && info.version !== currentVer && info.zipUrl) {
+          try {
+            const CapUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
+            if (CapUpdater) {
+              if (typeof toast === 'function') toast('🔄 جاري تحميل تحديث جديد للبرنامج...');
+              const bundle = await CapUpdater.download({ url: info.zipUrl, version: info.version });
+              await CapUpdater.set(bundle);
+            }
+          } catch (e) {}
+        }
+      });
+    } catch (e) {
+      if (typeof toast === 'function') toast('⚠️ خطأ تحميل السحابة: ' + e.message, true);
     }
-  });
+  })();
 </script>
 </body></html>
