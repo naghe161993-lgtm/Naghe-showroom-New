@@ -104,8 +104,8 @@ jobs:
 
       - name: Create Web Update Bundle (update.zip)
         run: |
-          cd www
-          zip -r ../update.zip .
+          cd android/app/src/main/assets/public
+          zip -r ../../../../../update.zip .
 
       - name: Publish OTA Update Release on GitHub
         uses: softprops/action-gh-release@v2
