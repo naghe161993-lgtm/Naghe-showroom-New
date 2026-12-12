@@ -52,7 +52,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add Biometric Permission and Google Mirror
+      - name: Fix SDK Compatibility, Biometric Permission, and Mirror
         run: |
           node -e '
             const fs = require("fs");
@@ -76,6 +76,13 @@ jobs:
                 fs.writeFileSync(p, content);
               }
             });
+
+            const appGradlePath = "android/app/build.gradle";
+            if (fs.existsSync(appGradlePath)) {
+              let appGradle = fs.readFileSync(appGradlePath, "utf8");
+              appGradle += `\nconfigurations.all {\n    resolutionStrategy {\n        force "androidx.work:work-runtime:2.9.0"\n        force "androidx.work:work-runtime-ktx:2.9.0"\n    }\n}\n`;
+              fs.writeFileSync(appGradlePath, appGradle);
+            }
           '
 
       - name: Decode Keystore
