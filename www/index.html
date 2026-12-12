@@ -266,4 +266,55 @@ let reportScope='month';
 const favicon=document.createElement('link');favicon.rel='icon';favicon.href='data:image/svg+xml,'+encodeURIComponent(logo);document.head.append(favicon);if(S().pinHash){lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,400)}else render();if(!S().firstSeen&&!S().pinHash){S().firstSeen=true;save();openSheet('حماية بياناتك',`<div class="center">${sym('cloud')}<p class="mut">يمكنك حفظ نسخة احتياطية من بياناتك واستعادتها عند الحاجة.</p></div>${btn('إدارة النسخ الاحتياطي','closeAll();backupSheet()','full')}<br><br><button class="mut full" onclick="closeAll()">لا، ربما لاحقاً</button>`,true)}
 
 (function(){let fix=()=>{if(document.getElementById('app')&&!document.querySelector('#app .credit[data-credit],.sheet .credit[data-credit]')&&!document.querySelector('.previewbg')){let d=document.createElement('div');d.className='fixedcredit';d.innerHTML=credit();document.getElementById('app').append(d)}};new MutationObserver(()=>{clearTimeout(window._cg);window._cg=setTimeout(fix,300)}).observe(document.body,{childList:true,subtree:true});})();
-</script></body></html>
+</script><script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://gstatic.com";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAlW6UV1-V4at9-mB6o7vTP5plqK_1UT6g",
+    authDomain: "https://firebaseapp.com",
+    projectId: "naghe-c5b73",
+    storageBucket: "naghe-c5b73.firebasestorage.app",
+    messagingSenderId: "789514008930",
+    appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const cloudDb = getFirestore(app);
+  const docRef = doc(cloudDb, "showroom", "main_data");
+  let isSyncingFromCloud = false;
+
+  // 1. مراقبة أي تعديل على localStorage ورفعه للسحابة فوراً
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(k, v) {
+    origSetItem(k, v);
+    if (k === 'nageh_installments_v1' && !isSyncingFromCloud) {
+      setDoc(docRef, { payload: v, updatedAt: Date.now() }).catch(() => {});
+    }
+  };
+
+  // 2. استقبال التحديثات من السحابة تلقائياً إلى الهاتف
+  onSnapshot(docRef, (snap) => {
+    if (snap.exists()) {
+      const cloudData = snap.data().payload;
+      const localData = localStorage.getItem('nageh_installments_v1');
+      if (cloudData && cloudData !== localData) {
+        isSyncingFromCloud = true;
+        origSetItem('nageh_installments_v1', cloudData);
+        try {
+          if (typeof db !== 'undefined' && typeof render === 'function') {
+            Object.assign(db, JSON.parse(cloudData));
+            render();
+            if (typeof toast === 'function') toast('تمت مزامنة البيانات من السحابة');
+          }
+        } catch (e) {}
+        isSyncingFromCloud = false;
+      }
+    } else {
+      // رفع البيانات الحالية لأول مرة إذا كانت السحابة فارغة
+      const current = localStorage.getItem('nageh_installments_v1');
+      if (current) setDoc(docRef, { payload: current, updatedAt: Date.now() }).catch(() => {});
+    }
+  });
+</script>
+</body></html>
