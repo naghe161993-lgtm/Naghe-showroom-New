@@ -1,9 +1,12 @@
-name: Build Signed Release APK with Biometrics
+name: Build Signed APK & Auto OTA Update
 
 on:
   push:
     branches:
       - main
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -26,19 +29,21 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and Stable Biometric plugin
+      - name: Install dependencies and Plugins
         run: |
           npm install --legacy-peer-deps
           npm install @capacitor/android@^6.0.0 --legacy-peer-deps
           npm install @capgo/capacitor-native-biometric@^6.0.0 --legacy-peer-deps
+          npm install @capgo/capacitor-updater@^6.0.0 --legacy-peer-deps
 
-      - name: Configure HTTPS Scheme for Biometrics
+      - name: Configure Capacitor for HTTPS and Auto-Updater
         run: |
           node -e '
             const fs = require("fs");
             const file = "capacitor.config.json";
             let cfg = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { appId: "com.nageh.showroom.newapp", appName: "معرض الناجح", webDir: "www" };
             cfg.server = Object.assign({}, cfg.server, { androidScheme: "https" });
+            cfg.plugins = Object.assign({}, cfg.plugins, { CapacitorUpdater: { autoUpdate: false } });
             fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
           '
 
@@ -61,7 +66,7 @@ jobs:
               fs.writeFileSync(manifestPath, manifest);
             }
 
-            const mirrorUrl = "https://" + "https://googleapis.com";
+            const mirrorUrl = "https://googleapis.com";
             const googleMirror = `maven { url "${mirrorUrl}" }\n        mavenCentral()`;
             ["android/build.gradle", "android/settings.gradle"].forEach(p => {
               if (fs.existsSync(p)) {
@@ -80,11 +85,37 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file=${{ github.workspace }}/release-key.jks \
-            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
-            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
-            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ github.workspace }}/release-key.jks -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+
+      - name: Create Web Update Bundle (update.zip)
+        run: |
+          cd www
+          zip -r ../update.zip .
+
+      - name: Publish OTA Update Release on GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Update v1.0.${{ github.run_number }}
+          files: update.zip
+
+      - name: Notify Firebase of New App Version
+        run: |
+          node -e '
+            const ver = "1.0.${{ github.run_number }}";
+            const zipUrl = "https://github.com{{ github.repository }}/releases/download/v" + ver + "/update.zip";
+            const url = "https://googleapis.com";
+            fetch(url, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fields: {
+                  version: { stringValue: ver },
+                  zipUrl: { stringValue: zipUrl }
+                }
+              })
+            }).then(r => console.log("Firebase OTA updated:", r.status));
+          '
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
