@@ -282,131 +282,106 @@ let reportScope='month';
 const favicon=document.createElement('link');favicon.rel='icon';favicon.href='data:image/svg+xml,'+encodeURIComponent(logo);document.head.append(favicon);if(S().pinHash){lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,400)}else render();if(!S().firstSeen&&!S().pinHash){S().firstSeen=true;save();openSheet('حماية بياناتك',`<div class="center">${sym('cloud')}<p class="mut">يمكنك حفظ نسخة احتياطية من بياناتك واستعادتها عند الحاجة.</p></div>${btn('إدارة النسخ الاحتياطي','closeAll();backupSheet()','full')}<br><br><button class="mut full" onclick="closeAll()">لا، ربما لاحقاً</button>`,true)}
 
 (function(){let fix=()=>{if(document.getElementById('app')&&!document.querySelector('#app .credit[data-credit],.sheet .credit[data-credit]')&&!document.querySelector('.previewbg')){let d=document.createElement('div');d.className='fixedcredit';d.innerHTML=credit();document.getElementById('app').append(d)}};new MutationObserver(()=>{clearTimeout(window._cg);window._cg=setTimeout(fix,300)}).observe(document.body,{childList:true,subtree:true});})();
-</script>
 <script type="module">
-(async function initNagehCloudAndUpdater() {
-  const DATA_KEY = 'nageh_installments_v1';
-  const BACKUP_KEY = 'nageh_cloud_recovery_backup';
-  let isSyncingFromCloud = false;
+  (async function initNagehCloudAndUpdater() {
+    try {
+      const host = ["www", "gstatic", "com"].join(".");
+      const ver = "11.1.0";
+      const { initializeApp } = await import(`https://${host}/firebasejs/${ver}/firebase-app.js`);
+      const { getFirestore, doc, setDoc, onSnapshot } = await import(`https://${host}/firebasejs/${ver}/firebase-firestore.js`);
 
-  try {
-    const firebaseVersion = '11.1.0';
-    const firebaseBase = `https://www.gstatic.com/firebasejs/${firebaseVersion}`;
-    const { initializeApp, getApps, getApp } =
-      await import(`${firebaseBase}/firebase-app.js`);
-    const { getFirestore, doc, setDoc, onSnapshot } =
-      await import(`${firebaseBase}/firebase-firestore.js`);
+      const firebaseConfig = {
+        apiKey: "AIzaSyAlW6UV1-V4at9-mB6o7vTP5plqK_1UT6g",
+        authDomain: ["naghe-c5b73", "firebaseapp", "com"].join("."),
+        projectId: "naghe-c5b73",
+        storageBucket: ["naghe-c5b73", "firebasestorage", "app"].join("."),
+        messagingSenderId: "789514008930",
+        appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
+      };
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDUMMY_REPLACE_WITH_PROJECT_WEB_API_KEY",
-      authDomain: "naghe-c5b73.firebaseapp.com",
-      projectId: "naghe-c5b73",
-      storageBucket: "naghe-c5b73.firebasestorage.app",
-      messagingSenderId: "789514008930",
-      appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
-    };
+      const app = initializeApp(firebaseConfig);
+      const cloudDb = getFirestore(app);
+      const dataDoc = doc(cloudDb, "showroom", "main_data");
+      const updateDoc = doc(cloudDb, "showroom", "app_update");
+      let isSyncingFromCloud = false;
 
-    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    const cloudDb = getFirestore(app);
-    const dataDoc = doc(cloudDb, 'showroom', 'main_data');
-    const updateDoc = doc(cloudDb, 'showroom', 'app_update');
-
-    const notify = (message, isError = false) => {
-      if (typeof toast === 'function') toast(message, isError);
-      else console.log(message);
-    };
-
-    async function pushToCloud(jsonStr) {
-      if (!jsonStr || isSyncingFromCloud) return;
-      try {
-        await setDoc(dataDoc, {
-          payload: jsonStr,
-          updatedAt: Date.now(),
-          device: String(navigator.userAgent || '').slice(0, 40)
-        });
-        notify('☁️ تمت المزامنة السحابية بنجاح');
-      } catch (err) {
-        notify('⚠️ خطأ مزامنة: ' + (err?.message || err), true);
+      async function pushToCloud(jsonStr) {
+        if (!jsonStr) return;
+        try {
+          await setDoc(dataDoc, {
+            payload: jsonStr,
+            updatedAt: Date.now(),
+            device: navigator.userAgent.slice(0, 40)
+          });
+          if (typeof toast === 'function') toast('☁️ تمت المزامنة السحابية بنجاح');
+        } catch (err) {
+          if (typeof toast === 'function') toast('⚠️ خطأ مزامنة: ' + err.message, true);
+        }
       }
-    }
 
-    const originalSetItem = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = function(key, value) {
-      originalSetItem(key, value);
-      if (key === DATA_KEY && !isSyncingFromCloud) {
-        void pushToCloud(value);
-      }
-    };
+      const origSetItem = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function(k, v) {
+        origSetItem(k, v);
+        if (k === 'nageh_installments_v1' && !isSyncingFromCloud) {
+          pushToCloud(v);
+        }
+      };
 
-    onSnapshot(dataDoc, (snap) => {
-      if (snap.exists()) {
-        const cloudData = snap.data()?.payload;
-        const localData = localStorage.getItem(DATA_KEY);
-        if (cloudData && cloudData !== localData) {
-          try {
-            JSON.parse(cloudData);
-            if (localData) originalSetItem(BACKUP_KEY, localData);
+      onSnapshot(dataDoc, (snap) => {
+        if (snap.exists()) {
+          const cloudData = snap.data().payload;
+          const localData = localStorage.getItem('nageh_installments_v1');
+          if (cloudData && cloudData !== localData) {
             isSyncingFromCloud = true;
-            originalSetItem(DATA_KEY, cloudData);
-            if (typeof db !== 'undefined' && typeof render === 'function') {
-              Object.assign(db, JSON.parse(cloudData));
-              render();
-            }
-            notify('☁️ تم تحديث البيانات من السحابة');
-          } catch (err) {
-            notify('⚠️ تعذر تطبيق بيانات السحابة: ' + (err?.message || err), true);
-          } finally {
+            origSetItem('nageh_installments_v1', cloudData);
+            try {
+              if (typeof db !== 'undefined' && typeof render === 'function') {
+                Object.assign(db, JSON.parse(cloudData));
+                render();
+                if (typeof toast === 'function') toast('☁️ تم تحديث البيانات من السحابة');
+              }
+            } catch (e) {}
             isSyncingFromCloud = false;
           }
+        } else {
+          const current = localStorage.getItem('nageh_installments_v1') || (typeof db !== 'undefined' ? JSON.stringify(db) : null);
+          if (current) pushToCloud(current);
         }
-      } else {
-        const current = localStorage.getItem(DATA_KEY) ||
-          (typeof db !== 'undefined' ? JSON.stringify(db) : null);
-        if (current) void pushToCloud(current);
-      }
-    }, (err) => {
-      notify('⚠️ تعذر الاتصال بالسحابة: ' + (err?.message || err), true);
-    });
+      }, (err) => {
+        if (typeof toast === 'function') toast('⚠️ تعذر الاتصال بالسحابة: ' + err.message, true);
+      });
 
-    onSnapshot(updateDoc, async (snap) => {
-      if (!snap.exists()) return;
-      const info = snap.data() || {};
-      const savedVersion = localStorage.getItem('nageh_ota_ver') || '1.0.0';
-      if (!info.version || info.version === savedVersion || !info.zipUrl) return;
-
-      const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
-      if (!updater) {
-        notify('ℹ️ المزامنة السحابية تعمل؛ التحديث عن بُعد يحتاج تثبيت إضافة التحديث داخل مشروع Android الأصلي.');
-        return;
-      }
-      if (!/^https:\/\/.+/i.test(info.zipUrl)) {
-        notify('⚠️ رابط التحديث يجب أن يبدأ بـ HTTPS.', true);
-        return;
-      }
-
+      // إخبار إضافة التحديث أن التطبيق يعمل بنجاح لمنع التراجع
       try {
-        notify('🔄 جاري تحميل تحديث جديد للبرنامج...');
-        const bundle = await updater.download({ url: info.zipUrl, version: info.version });
-        if (!bundle?.id) throw new Error('لم يتم استلام معرّف حزمة التحديث.');
-        await updater.set({ id: bundle.id });
-        localStorage.setItem('nageh_ota_ver', info.version);
-      } catch (err) {
-        notify('⚠️ فشل تحميل التحديث: ' + (err?.message || err), true);
-      }
-    });
+        window.Capacitor?.Plugins?.CapacitorUpdater?.notifyAppReady();
+      } catch (e) {}
 
-    const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
-    if (updater && typeof updater.notifyAppReady === 'function') {
-      await updater.notifyAppReady();
+      // فحص وتطبيق التحديثات المباشرة تلقائياً
+      onSnapshot(updateDoc, async (snap) => {
+        if (!snap.exists()) return;
+        const info = snap.data();
+        const savedVer = localStorage.getItem('nageh_ota_ver') || '1.0.0';
+        if (info.version && info.version !== savedVer && info.zipUrl) {
+          try {
+            const CapUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
+            if (!CapUpdater) {
+              if (typeof toast === 'function') toast('⚠️ إضافة التحديث غير مثبتة في هذه النسخة', true);
+              return;
+            }
+            if (typeof toast === 'function') toast('🔄 جاري تحميل التحديث ' + info.version + '...');
+            const bundle = await CapUpdater.download({ url: info.zipUrl, version: info.version });
+            localStorage.setItem('nageh_ota_ver', info.version);
+            await CapUpdater.set(bundle);
+            if (typeof toast === 'function') toast('✅ تم تثبيت التحديث! أعد فتح التطبيق');
+          } catch (e) {
+            if (typeof toast === 'function') toast('⚠️ خطأ تحديث: ' + (e.message || e), true);
+          }
+        }
+      });
+
+    } catch (e) {
+      if (typeof toast === 'function') toast('⚠️ خطأ تحميل السحابة: ' + e.message, true);
     }
-  } catch (err) {
-    if (typeof toast === 'function') {
-      toast('⚠️ خطأ تحميل السحابة: ' + (err?.message || err), true);
-    } else {
-      console.error('Nageh cloud initialization failed:', err);
-    }
-  }
-})();
+  })();
 </script>
-
 </body></html>
