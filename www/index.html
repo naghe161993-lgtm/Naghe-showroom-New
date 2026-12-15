@@ -168,15 +168,23 @@ async function download(data,name,type='application/octet-stream'){let blob=data
 const enc=new TextEncoder;function xml(s){return esc(s)}function crc32(b){let c=0xffffffff;for(let x of b){c^=x;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}function zipStore(files){let chunks=[],central=[],offset=0;function bytes(n){let a=new Uint8Array(n);return[a,new DataView(a.buffer)]}for(let [name,content] of Object.entries(files)){let nm=enc.encode(name),b=enc.encode(content),crc=crc32(b),[h,v]=bytes(30);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,crc,true);v.setUint32(18,b.length,true);v.setUint32(22,b.length,true);v.setUint16(26,nm.length,true);chunks.push(h,nm,b);let [c,w]=bytes(46);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint32(16,crc,true);w.setUint32(20,b.length,true);w.setUint32(24,b.length,true);w.setUint16(28,nm.length,true);w.setUint32(42,offset,true);central.push(c,nm);offset+=h.length+nm.length+b.length}let size=central.reduce((a,b)=>a+b.length,0),[e,w]=bytes(22);w.setUint32(0,0x06054b50,true);w.setUint16(8,Object.keys(files).length,true);w.setUint16(10,Object.keys(files).length,true);w.setUint32(12,size,true);w.setUint32(16,offset,true);return new Blob([...chunks,...central,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}function xlsx(sheets,name){let ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pr='http://schemas.openxmlformats.org/package/2006/relationships',files={'[Content_Types].xml':`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,'_rels/.rels':`<Relationships xmlns="${pr}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,'xl/workbook.xml':`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets>${sheets.map((s,i)=>`<sheet name="${xml(s.name.slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`,'xl/_rels/workbook.xml.rels':`<Relationships xmlns="${pr}">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${rel}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`};sheets.forEach((s,i)=>{files[`xl/worksheets/sheet${i+1}.xml`]=`<worksheet xmlns="${ns}"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetData>${s.rows.map((row,j)=>`<row r="${j+1}">${row.map(v=>typeof v==='number'&&Number.isFinite(v)?`<c><v>${v}</v></c>`:`<c t="inlineStr"><is><t xml:space="preserve">${xml(String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,''))}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`});download(zipStore(files),name+'.xlsx')}
 function reportExcel(){let p=currentReport;xlsx([{name:p.title,rows:[[BRAND],[p.title],[p.f,p.t],...p.stats.map(([t,n])=>[t,n]),p.heads,...p.rows,[]]}],p.title)}function allExcel(){let f='0000-01-01',t='9999-12-31',sheets=reportTypes.map(x=>{let p=reportData(x[0],f,t);return{name:p.title,rows:[p.heads,...p.rows]}});for(let k of ['products','customers','guarantors','partners']){let keys=k==='products'?['name','model','chassis','engine','supplier','cost','sale','qty']:['name','phone','address','account','notes'];sheets.push({name:types[k].name,rows:[keys,...db[k].map(x=>keys.map(y=>x[y]??''))]})}sheets.push({name:'الخزينة',rows:[['النوع','البيان','المبلغ','التاريخ','ملاحظات'],...(db.cashMoves||[]).map(x=>[x.type==='in'?'إيراد':'مصروف',x.title,x.amount,x.date,x.notes||''])]});sheets.push({name:'حركات المخزون',rows:[['المنتج','النوع','الكمية','قبل','بعد','التاريخ','البيان'],...(db.stockMoves||[]).map(x=>[x.productName,x.type==='in'?'إضافة':'صرف',x.qty,x.before,x.after,x.date,x.note||''])]});xlsx(sheets,'بيانات المعرض')}
 
-function supplierBalance(id){let opening=N((db.suppliers||[]).find(x=>x.id===id)?.opening);let buys=sum((db.purchases||[]).filter(x=>x.supplier===id).map(x=>N(x.total)));let paid=sum((db.purchases||[]).filter(x=>x.supplier===id).map(x=>N(x.paid)))+sum((db.supplierPayments||[]).filter(x=>x.supplier===id).map(x=>N(x.amount)));return opening+buys-paid}
+const supplierKey=id=>String(id??'').trim();
+const supplierJsArg=v=>"'"+String(v??'').replace(/'/g,"\\'")+"'";
+function findSupplier(id){return (db.suppliers||[]).find(x=>supplierKey(x.id)===supplierKey(id))}
+function supplierRef(record){return record?.supplier??record?.supplierId??record?.supplier_id??record?.vendorId??record?.vendor_id??null}
+function findSupplierForPayment(record){let ref=supplierRef(record),byId=ref==null?null:findSupplier(ref);if(byId)return byId;let name=record?.supplierName??record?.vendorName??(typeof ref==='string'?ref:null);if(!name)return null;let matches=(db.suppliers||[]).filter(x=>String(x.name||'').trim().toLocaleLowerCase()===String(name).trim().toLocaleLowerCase());return matches.length===1?matches[0]:null}
+function supplierMatches(record,id){let ref=supplierRef(record);if(ref!=null&&supplierKey(ref)===supplierKey(id))return true;let resolved=findSupplierForPayment(record);return !!resolved&&supplierKey(resolved.id)===supplierKey(id)}
+function supplierBalance(id){let sid=supplierKey(id),supplier=findSupplier(id);if(!supplier)return 0;let opening=N(supplier.opening);let buys=sum((db.purchases||[]).filter(x=>supplierMatches(x,id)).map(x=>N(x.total)));let paid=sum((db.purchases||[]).filter(x=>supplierMatches(x,id)).map(x=>N(x.paid)))+sum((db.supplierPayments||[]).filter(x=>supplierMatches(x,id)).map(x=>N(x.amount)));return r(opening+buys-paid)}
 function suppliersPage(){let a=(db.suppliers||[]).filter(x=>[x.name,x.phone].join(' ').includes(query));let total=sum((db.suppliers||[]).map(x=>Math.max(0,supplierBalance(x.id))));page(header('حسابات الموردين',ib('plus',"supplierForm()",'إضافة مورد')+ib('shopping-cart',"purchaseForm()",'فاتورة شراء'),"go('manage')"),`<div class="grid2">${stat('عدد الموردين',a.length)}${stat('إجمالي المستحقات',fmt(total),'red')}</div><input class="search" value="${esc(query)}" placeholder="ابحث باسم المورد أو الهاتف" oninput="query=this.value;render()"><div class="section">الموردون</div>${a.map(x=>`<div class="card" onclick="supplierDetail('${x.id}')" style="cursor:pointer"><div class="row between"><b>${esc(x.name)}</b><b class="${supplierBalance(x.id)>0?'red':'green'}">${fmt(supplierBalance(x.id))} ${esc(S().currency)}</b></div><div class="small mut">${esc(x.phone||'بدون هاتف')} • ${esc(x.notes||'')}</div><div class="row" style="margin-top:9px"><button class="chip" onclick="event.stopPropagation();supplierPaymentForm('${x.id}')">＋ دفع مبلغ</button><button class="chip" onclick="event.stopPropagation();purchaseForm('${x.id}')">＋ شراء بضاعة</button></div></div>`).join('')||empty('لا يوجد موردون مسجلون','truck','أضف أول مورد لبدء تسجيل المشتريات.') }<div class="card row" onclick="purchaseForm()" style="cursor:pointer">${sym('shopping-cart')}<div class="grow"><b>تسجيل فاتورة شراء جديدة</b><div class="small mut">إضافة البضاعة للمخزون وتسجيل المديونية</div></div></div>`,true)}
 function supplierForm(id){let x=(db.suppliers||[]).find(z=>z.id===id)||{};openSheet(id?'تعديل المورد':'إضافة مورد جديد',`${field('sn','اسم المورد',x.name||'','text','اسم المورد')}${field('sp','رقم الهاتف',x.phone||'','tel','رقم الهاتف')}${field('so','رصيد افتتاحي مستحق للمورد',x.opening||0,'number','الرصيد الافتتاحي')}${field('sodate','تاريخ الرصيد الافتتاحي',x.openingDate||today(),'date','تاريخ الرصيد الافتتاحي')}${field('snotes','ملاحظات',x.notes||'','textarea','ملاحظات')}${btn('حفظ المورد','saveSupplier('+(id?`'${id}'`:'null')+')','full')}`)}
-function saveSupplier(id){let name=V('sn').trim(),opening=N(V('so'));if(!name||opening<0)return toast('أدخل اسم المورد ورصيداً افتتاحياً صحيحاً',true);db.suppliers=db.suppliers||[];let x={id:id||uid(),name,phone:V('sp').trim(),opening,openingDate:V('sodate')||today(),notes:V('snotes').trim()};let i=db.suppliers.findIndex(z=>z.id===id);if(i>=0)db.suppliers[i]=x;else db.suppliers.push(x);save();log(id?'تعديل مورد':'إضافة مورد',name,opening,'الموردون');closeAll();go('suppliers');toast('تم حفظ المورد')}
+function saveSupplier(id){let name=V('sn').trim(),opening=N(V('so'));if(!name||opening<0)return toast('أدخل اسم المورد ورصيداً افتتاحياً صحيحاً',true);db.suppliers=db.suppliers||[];let existing=id?findSupplier(id):null;let realId=existing?existing.id:(id||uid());let x={...(existing||{}),id:realId,name,phone:V('sp').trim(),opening,openingDate:V('sodate')||today(),notes:V('snotes').trim()};let i=db.suppliers.findIndex(z=>supplierKey(z.id)===supplierKey(realId));if(i>=0)db.suppliers[i]=x;else db.suppliers.push(x);save();log(id?'تعديل مورد':'إضافة مورد',name,opening,'الموردون');closeAll();go('suppliers');toast('تم حفظ المورد')}
 function purchaseForm(supplierId){if(!(db.suppliers||[]).length)return toast('أضف المورد أولاً',true);if(!(db.products||[]).length)return toast('أضف صنفاً في دليل المواد أولاً',true);let opts=(db.products||[]).map(p=>`<option value="${p.id}">${esc(p.name)} — المخزون ${fmt(p.qty||0)}</option>`).join('');let supp=(db.suppliers||[]).map(x=>`<option value="${x.id}" ${x.id===supplierId?'selected':''}>${esc(x.name)}</option>`).join('');openSheet('فاتورة شراء بضاعة',`<label class="field"><span>المورد</span><select id="psupplier">${supp}</select></label><label class="field"><span>الصنف</span><select id="pproduct">${opts}</select></label>${field('pqty','الكمية المشتراة','1','number','الكمية')}${field('pcost','سعر تكلفة الوحدة','','number','سعر الوحدة')}${field('pdate','',today(),'date','تاريخ الشراء')}${field('pinvoice','رقم الفاتورة (اختياري)','','text','رقم الفاتورة')}${field('ppaid','المبلغ المدفوع الآن','0','number','المدفوع الآن')}${field('pnotes','ملاحظات','','textarea','ملاحظات')}<div class="tile small">سيتم إضافة الكمية تلقائياً إلى مخزون الصنف، وتسجيل المدفوع كمصروف في الخزينة.</div>${btn('حفظ فاتورة الشراء','savePurchase()','full')}`)}
 function savePurchase(){let sid=V('psupplier'),pid=V('pproduct'),p=get('products',pid),qty=N(V('pqty')),cost=N(V('pcost')),paid=N(V('ppaid')),date=V('pdate'),total=qty*cost;let invoice=V('pinvoice').trim();if(!sid||!p||qty<=0||cost<=0||paid<0||paid>total||!date)return toast('راجع المورد والصنف والكمية والأسعار والمدفوع',true);if(invoice&&(db.purchases||[]).some(z=>z.supplier===sid&&String(z.invoice||'').trim().toLowerCase()===invoice.toLowerCase()))return toast('رقم الفاتورة مسجل لهذا المورد بالفعل؛ راجع الفواتير قبل التكرار',true);let before=N(p.qty||0),after=before+qty;let id=uid();p.qty=after;db.purchases=db.purchases||[];db.purchases.unshift({id,supplier:sid,product:pid,productName:p.name,qty,cost,total,paid,date,invoice,notes:V('pnotes').trim(),created:new Date().toISOString()});db.stockMoves=db.stockMoves||[];db.stockMoves.unshift({id:uid(),product:pid,productName:p.name,type:'in',qty,before,after,date,note:'شراء فاتورة '+(invoice||id),purchaseId:id,created:new Date().toISOString()});if(paid>0){db.cashMoves=db.cashMoves||[];db.cashMoves.unshift({id:uid(),type:'out',title:'دفعة شراء — '+p.name+' / '+(db.suppliers.find(x=>x.id===sid)?.name||''),amount:paid,date,notes:'فاتورة '+(invoice||id),sourceType:'purchase',sourceId:id,created:new Date().toISOString()})}save();log('فاتورة شراء',p.name+' — '+qty+' وحدة',total,'المشتريات');closeAll();supplierDetail(sid);toast('تم تسجيل الشراء وإضافة الكمية للمخزون')}
-function supplierPaymentForm(id){let x=(db.suppliers||[]).find(z=>z.id===id);if(!x)return;openSheet('تسجيل دفعة للمورد — '+esc(x.name),`<div class="tile">الرصيد المستحق: <b class="red">${fmt(supplierBalance(id))} ${esc(S().currency)}</b></div>${field('spay','المبلغ المدفوع','','number','المبلغ')}${field('spdate','',today(),'date','تاريخ الدفع')}${field('spmethod','طريقة الدفع','نقدي','text','طريقة الدفع')}${field('spnote','ملاحظات','','textarea','ملاحظات')}${btn('حفظ الدفعة', "saveSupplierPayment('${id}')", 'full')}`)}
-function saveSupplierPayment(id){let amount=N(V('spay')),date=V('spdate');if(amount<=0||!date||amount>supplierBalance(id))return toast('أدخل مبلغاً صحيحاً لا يتجاوز الرصيد المستحق',true);db.supplierPayments=db.supplierPayments||[];let paymentId=uid();db.supplierPayments.unshift({id:paymentId,supplier:id,amount,date,method:V('spmethod').trim(),notes:V('spnote').trim(),created:new Date().toISOString()});db.cashMoves=db.cashMoves||[];db.cashMoves.unshift({id:uid(),type:'out',title:'سداد مورد — '+((db.suppliers||[]).find(x=>x.id===id)?.name||''),amount,date,notes:V('spnote').trim(),sourceType:'supplierPayment',sourceId:paymentId,created:new Date().toISOString()});save();log('سداد مورد',((db.suppliers||[]).find(x=>x.id===id)?.name||''),amount,'الموردون');closeAll();supplierDetail(id);toast('تم تسجيل الدفعة وتحديث الرصيد')}
-function supplierDetail(id){let x=(db.suppliers||[]).find(z=>z.id===id);if(!x)return go('suppliers');let purchases=(db.purchases||[]).filter(z=>z.supplier===id),payments=(db.supplierPayments||[]).filter(z=>z.supplier===id),rows=[...(N(x.opening)>0?[{date:x.openingDate||'',type:'رصيد افتتاحي',detail:'الرصيد الافتتاحي المسجل للمورد',amount:N(x.opening),paid:0}]:[]),...purchases.map(z=>({date:z.date,type:'شراء '+(z.productName||''),detail:`${fmt(z.qty)} × ${fmt(z.cost)} — فاتورة ${z.invoice||'—'}`,amount:z.total,paid:z.paid||0})),...payments.map(z=>({date:z.date,type:'دفعة للمورد',detail:(z.method||'')+' '+(z.notes||''),amount:0,paid:z.amount}))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));let buys=sum(purchases.map(z=>z.total)),paid=sum(purchases.map(z=>z.paid))+sum(payments.map(z=>z.amount)),bal=supplierBalance(id);page(header('كشف حساب المورد',ib('plus',`supplierPaymentForm('${id}')`,'دفع مبلغ')+ib('shopping-cart',`purchaseForm('${id}')`,'شراء'),"go('suppliers')"),`<div class="card"><h2>${esc(x.name)}</h2><div class="small mut">${esc(x.phone||'')}</div><div class="grid3">${stat('المشتريات',fmt(buys))}${stat('المدفوع',fmt(paid),'green')}${stat('المتبقي',fmt(bal),bal>0?'red':'green')}</div><div class="small mut">الرصيد الافتتاحي: ${fmt(x.opening||0)}</div><div class="row" style="margin-top:10px"><button class="chip" onclick="supplierForm('${id}')">تعديل بيانات المورد</button><button class="chip" onclick="printSupplier('${id}')">طباعة الكشف</button></div></div><div class="section">حركة الحساب (${rows.length})</div>${rows.map(r=>`<div class="card"><div class="row between"><b>${esc(r.type)}</b><b>${r.amount?fmt(r.amount):'—'} ${esc(S().currency)}</b></div><div class="small mut">${dateStr(r.date)} • ${esc(r.detail)}</div><div class="small green">المدفوع: ${fmt(r.paid)}</div></div>`).join('')||empty('لا توجد حركات بعد','file')}`,true)}
+function supplierPaymentForm(id){let x=findSupplier(id);if(!x)return toast('لم يتم العثور على المورد. أعد فتح قائمة الموردين.',true);let sid=x.id;openSheet('تسجيل دفعة للمورد — '+esc(x.name),`<div class="tile">الرصيد المستحق: <b class="red">${fmt(supplierBalance(sid))} ${esc(S().currency)}</b></div>${field('spay','المبلغ المدفوع','','number','المبلغ')}${field('spdate','',today(),'date','تاريخ الدفع')}${field('spmethod','طريقة الدفع','نقدي','text','طريقة الدفع')}${field('spnote','ملاحظات','','textarea','ملاحظات')}${btn('حفظ الدفعة', 'saveSupplierPayment('+supplierJsArg(sid)+')', 'full')}`)}
+function saveSupplierPayment(id){let supplier=findSupplier(id);if(!supplier)return toast('لم يتم العثور على المورد المرتبط بهذه الدفعة. حدّث قائمة الموردين وحاول مجدداً.',true);let sid=supplier.id,amount=N(V('spay')),date=V('spdate');if(amount<=0||!date||amount>supplierBalance(sid))return toast('أدخل مبلغاً صحيحاً لا يتجاوز الرصيد المستحق',true);db.supplierPayments=db.supplierPayments||[];let paymentId=uid();db.supplierPayments.unshift({id:paymentId,supplier:sid,amount,date,method:V('spmethod').trim(),notes:V('spnote').trim(),created:new Date().toISOString()});db.cashMoves=db.cashMoves||[];db.cashMoves.unshift({id:uid(),type:'out',title:'سداد مورد — '+supplier.name,amount,date,notes:V('spnote').trim(),sourceType:'supplierPayment',sourceId:paymentId,created:new Date().toISOString()});if(!save())return;log('سداد مورد',supplier.name,amount,'الموردون');closeAll();supplierDetail(sid);toast('تم تسجيل الدفعة وتحديث الرصيد')}
+function editSupplierPayment(paymentId){let p=(db.supplierPayments||[]).find(z=>supplierKey(z.id)===supplierKey(paymentId));if(!p)return toast('لم يتم العثور على الدفعة',true);let supplier=findSupplierForPayment(p);if(!supplier)return toast('لم يتم العثور على المورد المرتبط بهذه الدفعة. راجع ربط المورد في سجل الدفعة.',true);openSheet('تعديل دفعة المورد',`${field('epay','المبلغ',p.amount,'number','المبلغ')}${field('epdate','',p.date||today(),'date','تاريخ الدفع')}${field('epmethod','طريقة الدفع',p.method||'نقدي','text','طريقة الدفع')}${field('epnote','ملاحظات',p.notes||'','textarea','ملاحظات')}${btn('حفظ التعديل', 'saveSupplierPaymentEdit('+supplierJsArg(p.id)+')','full')}`)}
+function saveSupplierPaymentEdit(paymentId){let p=(db.supplierPayments||[]).find(z=>supplierKey(z.id)===supplierKey(paymentId));if(!p)return toast('لم يتم العثور على الدفعة',true);let supplier=findSupplierForPayment(p);if(!supplier)return toast('لم يتم العثور على المورد المرتبط بهذه الدفعة. راجع ربط المورد في سجل الدفعة.',true);let amount=N(V('epay')),date=V('epdate');let maxAllowed=r(supplierBalance(supplier.id)+N(p.amount));if(amount<=0||!date||amount>maxAllowed)return toast('أدخل مبلغاً صحيحاً لا يتجاوز الرصيد بعد استبعاد الدفعة الحالية',true);p.supplier=supplier.id;p.amount=amount;p.date=date;p.method=V('epmethod').trim();p.notes=V('epnote').trim();let linked=(db.cashMoves||[]).filter(x=>x.sourceType==='supplierPayment'&&supplierKey(x.sourceId)===supplierKey(p.id));if(linked.length){let keep=linked[0];keep.type='out';keep.title='سداد مورد — '+supplier.name;keep.amount=amount;keep.date=date;keep.notes=p.notes;for(let duplicate of linked.slice(1))db.cashMoves=db.cashMoves.filter(x=>x!==duplicate)}else{db.cashMoves=db.cashMoves||[];db.cashMoves.unshift({id:uid(),type:'out',title:'سداد مورد — '+supplier.name,amount,date,notes:p.notes,sourceType:'supplierPayment',sourceId:p.id,created:new Date().toISOString()})}if(!save())return;log('تعديل دفعة مورد',supplier.name,amount,'الموردون');closeAll();supplierDetail(supplier.id);toast('تم تعديل الدفعة وتحديث الخزينة والرصيد')}
+function supplierDetail(id){let x=findSupplier(id);if(!x)return go('suppliers');id=x.id;let sid=supplierKey(id),purchases=(db.purchases||[]).filter(z=>supplierMatches(z,id)),payments=(db.supplierPayments||[]).filter(z=>supplierMatches(z,id)),rows=[...(N(x.opening)>0?[{date:x.openingDate||'',type:'رصيد افتتاحي',detail:'الرصيد الافتتاحي المسجل للمورد',amount:N(x.opening),paid:0}]:[]),...purchases.map(z=>({date:z.date,type:'شراء '+(z.productName||''),detail:`${fmt(z.qty)} × ${fmt(z.cost)} — فاتورة ${z.invoice||'—'}`,amount:z.total,paid:z.paid||0})),...payments.map(z=>({date:z.date,type:'دفعة للمورد',detail:(z.method||'')+' '+(z.notes||''),amount:0,paid:z.amount,paymentId:z.id}))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));let buys=sum(purchases.map(z=>z.total)),paid=sum(purchases.map(z=>z.paid))+sum(payments.map(z=>z.amount)),bal=supplierBalance(id);page(header('كشف حساب المورد',ib('plus',`supplierPaymentForm('${id}')`,'دفع مبلغ')+ib('shopping-cart',`purchaseForm('${id}')`,'شراء'),"go('suppliers')"),`<div class="card"><h2>${esc(x.name)}</h2><div class="small mut">${esc(x.phone||'')}</div><div class="grid3">${stat('المشتريات',fmt(buys))}${stat('المدفوع',fmt(paid),'green')}${stat('المتبقي',fmt(bal),bal>0?'red':'green')}</div><div class="small mut">الرصيد الافتتاحي: ${fmt(x.opening||0)}</div><div class="row" style="margin-top:10px"><button class="chip" onclick="supplierForm('${id}')">تعديل بيانات المورد</button><button class="chip" onclick="printSupplier('${id}')">طباعة الكشف</button></div></div><div class="section">حركة الحساب (${rows.length})</div>${rows.map(r=>`<div class="card"><div class="row between"><b>${esc(r.type)}</b><b>${r.amount?fmt(r.amount):'—'} ${esc(S().currency)}</b></div><div class="small mut">${dateStr(r.date)} • ${esc(r.detail)}</div><div class="small green">المدفوع: ${fmt(r.paid)}</div>${r.paymentId?`<div class="row" style="margin-top:8px"><button class="chip" onclick="editSupplierPayment('${r.paymentId}')">تعديل الدفعة</button></div>`:''}</div>`).join('')||empty('لا توجد حركات بعد','file')}`,true)}
 function printSupplier(id){let x=(db.suppliers||[]).find(z=>z.id===id);if(!x)return;let purchases=(db.purchases||[]).filter(z=>z.supplier===id),payments=(db.supplierPayments||[]).filter(z=>z.supplier===id);let rows=[...(N(x.opening)>0?[`<tr><td>${dateStr(x.openingDate)}</td><td>رصيد افتتاحي</td><td>${fmt(x.opening)}</td><td>0</td></tr>`]:[]),...purchases.map(z=>`<tr><td>${dateStr(z.date)}</td><td>شراء ${esc(z.productName)}</td><td>${fmt(z.total)}</td><td>${fmt(z.paid||0)}</td></tr>`),...payments.map(z=>`<tr><td>${dateStr(z.date)}</td><td>دفعة مورد</td><td>—</td><td>${fmt(z.amount)}</td></tr>`)].join('');let w=window.open('','_blank');if(!w)return toast('اسمح بفتح نافذة الطباعة',true);w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>كشف حساب المورد</title><body style="font-family:Tahoma;padding:24px"><h2>${esc(BRAND)}</h2><h3>كشف حساب المورد: ${esc(x.name)}</h3><table border="1" cellpadding="8" cellspacing="0" width="100%"><tr><th>التاريخ</th><th>البيان</th><th>المشتريات</th><th>المدفوع</th></tr>${rows}</table><h3>الرصيد المتبقي: ${fmt(supplierBalance(id))} ${esc(S().currency)}</h3><script>window.print()<\\/script></body></html>`);w.document.close()}
 function stockValuation(){let a=(db.products||[]).map(p=>({...p,qty:N(p.qty),cost:N(p.cost),sale:N(p.sale)})).filter(p=>p.qty!==0).sort((x,y)=>(x.name||'').localeCompare(y.name||'','ar'));let cost=sum(a.map(p=>p.qty*p.cost)),sale=sum(a.map(p=>p.qty*p.sale));page(header('تقييم المخزون',ib('printer',"window.print()",'طباعة'),"go('manage')"),`<div class="grid2">${stat('قيمة المخزون بالتكلفة',fmt(cost),'blue')}${stat('القيمة بسعر البيع',fmt(sale),'green')}</div><div class="small mut">تقدير حسابي بناءً على الكميات وأسعار التكلفة والبيع المسجلة لكل صنف، ولا يمثل جردًا فعليًا.</div><div class="section">تفاصيل الأصناف (${a.length})</div>${a.map(p=>`<div class="card"><b>${esc(p.name)}</b><div class="row between small"><span>الكمية: ${fmt(p.qty)}</span><span>تكلفة الوحدة: ${fmt(p.cost)}</span></div><div class="row between"><span class="mut small">إجمالي التكلفة</span><b>${fmt(p.qty*p.cost)} ${esc(S().currency)}</b></div><div class="row between small"><span>القيمة بسعر البيع</span><b class="green">${fmt(p.qty*p.sale)} ${esc(S().currency)}</b></div></div>`).join('')||empty('لا توجد كميات بالمخزون','box')}`,true)}
 function cashPage(){let a=[...(db.cashMoves||[])].sort((x,y)=>String(y.date).localeCompare(String(x.date))||String(y.created||'').localeCompare(String(x.created||''))),inc=sum(a.filter(x=>x.type==='in').map(x=>x.amount)),out=sum(a.filter(x=>x.type==='out').map(x=>x.amount)),bal=inc-out,tm=today(),mo=tm.slice(0,7),todayIn=sum(a.filter(x=>x.date===tm&&x.type==='in').map(x=>x.amount)),todayOut=sum(a.filter(x=>x.date===tm&&x.type==='out').map(x=>x.amount)),monthIn=sum(a.filter(x=>String(x.date||'').startsWith(mo)&&x.type==='in').map(x=>x.amount)),monthOut=sum(a.filter(x=>String(x.date||'').startsWith(mo)&&x.type==='out').map(x=>x.amount));page(header('الخزينة والحركة النقدية',ib('plus',"cashForm()",'إضافة حركة'),"go('manage')"),`<div class="grid3">${stat('إجمالي الإيرادات',fmt(inc),'green')}${stat('إجمالي المصروفات',fmt(out),'red')}${stat('الرصيد',fmt(bal),bal>=0?'blue':'red')}</div><div class="grid2">${stat('صافي حركة اليوم',fmt(todayIn-todayOut),(todayIn-todayOut)>=0?'green':'red')}${stat('صافي حركة الشهر',fmt(monthIn-monthOut),(monthIn-monthOut)>=0?'green':'red')}</div><div class="card"><div class="mut small">دفتر الخزينة اليدوي — سجّل هنا الحركات النقدية الأخرى، ولا تسجل دفعات الأقساط مرة ثانية حتى لا تتكرر في الحسابات.</div>${btn('＋ تسجيل إيراد أو مصروف','cashForm()','full')}</div><div class="section">سجل الحركات (${a.length})</div>${a.map(x=>`<div class="card row"><div class="grow"><b>${esc(x.title)}</b><div class="small mut">${dateStr(x.date)}${x.notes?' • '+esc(x.notes):''}</div><span class="small ${x.type==='in'?'green':'red'}">${x.type==='in'?'إيراد':'مصروف'}</span></div><b class="${x.type==='in'?'green':'red'}">${x.type==='in'?'+':'−'}${fmt(x.amount)} ${esc(S().currency)}</b>${ib('trash',`deleteCash('${x.id}')`,'حذف')}</div>`).join('')||empty('لا توجد حركات مسجلة','money','ابدأ بتسجيل أول إيراد أو مصروف.')}`,true)}function cashForm(){openSheet('تسجيل حركة نقدية',`<div class="chips"><button class="chip on" id="cin" onclick="cashType='in';this.classList.add('on');document.getElementById('cout').classList.remove('on')">إيراد</button><button class="chip" id="cout" onclick="cashType='out';this.classList.add('on');document.getElementById('cin').classList.remove('on')">مصروف</button></div>${field('ctitle','البيان (مثال: مصروف نقل أو إيراد متنوع)','','text','البيان')}${field('camount','المبلغ','','number','المبلغ')}${field('cdate', '',today(),'date','التاريخ')}${field('cnotes','ملاحظات اختيارية','','textarea','ملاحظات')}${btn('حفظ الحركة','saveCash()','full')}`);cashType='in'}let cashType='in';function saveCash(){let title=V('ctitle').trim(),amount=N(V('camount')),date=V('cdate');if(!title||amount<=0||!date)return toast('أدخل البيان والمبلغ والتاريخ بشكل صحيح',true);db.cashMoves=db.cashMoves||[];db.cashMoves.push({id:uid(),type:cashType,title,amount,date,notes:V('cnotes').trim(),created:new Date().toISOString()});log(cashType==='in'?'إيراد خزينة':'مصروف خزينة',title,amount,'الخزينة');closeAll();go('cash');toast('تم تسجيل الحركة')}function deleteCash(id){let x=(db.cashMoves||[]).find(z=>z.id===id);if(!x)return;if(x.sourceType)return toast('هذه الحركة مرتبطة بعملية مورد أو شراء؛ لا تحذفها من الخزينة حتى لا يختلف كشف الحساب. راجع العملية الأصلية.',true);confirmBox('حذف هذه الحركة من دفتر الخزينة؟',`db.cashMoves=db.cashMoves.filter(z=>z.id!=='${id}');save();closeAll();go('cash');toast('تم حذف الحركة')`)}
@@ -282,106 +290,131 @@ let reportScope='month';
 const favicon=document.createElement('link');favicon.rel='icon';favicon.href='data:image/svg+xml,'+encodeURIComponent(logo);document.head.append(favicon);if(S().pinHash){lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,400)}else render();if(!S().firstSeen&&!S().pinHash){S().firstSeen=true;save();openSheet('حماية بياناتك',`<div class="center">${sym('cloud')}<p class="mut">يمكنك حفظ نسخة احتياطية من بياناتك واستعادتها عند الحاجة.</p></div>${btn('إدارة النسخ الاحتياطي','closeAll();backupSheet()','full')}<br><br><button class="mut full" onclick="closeAll()">لا، ربما لاحقاً</button>`,true)}
 
 (function(){let fix=()=>{if(document.getElementById('app')&&!document.querySelector('#app .credit[data-credit],.sheet .credit[data-credit]')&&!document.querySelector('.previewbg')){let d=document.createElement('div');d.className='fixedcredit';d.innerHTML=credit();document.getElementById('app').append(d)}};new MutationObserver(()=>{clearTimeout(window._cg);window._cg=setTimeout(fix,300)}).observe(document.body,{childList:true,subtree:true});})();
+</script>
 <script type="module">
-  (async function initNagehCloudAndUpdater() {
-    try {
-      const host = ["www", "gstatic", "com"].join(".");
-      const ver = "11.1.0";
-      const { initializeApp } = await import(`https://${host}/firebasejs/${ver}/firebase-app.js`);
-      const { getFirestore, doc, setDoc, onSnapshot } = await import(`https://${host}/firebasejs/${ver}/firebase-firestore.js`);
+(async function initNagehCloudAndUpdater() {
+  const DATA_KEY = 'nageh_installments_v1';
+  const BACKUP_KEY = 'nageh_cloud_recovery_backup';
+  let isSyncingFromCloud = false;
 
-      const firebaseConfig = {
-        apiKey: "AIzaSyAlW6UV1-V4at9-mB6o7vTP5plqK_1UT6g",
-        authDomain: ["naghe-c5b73", "firebaseapp", "com"].join("."),
-        projectId: "naghe-c5b73",
-        storageBucket: ["naghe-c5b73", "firebasestorage", "app"].join("."),
-        messagingSenderId: "789514008930",
-        appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
-      };
+  try {
+    const firebaseVersion = '11.1.0';
+    const firebaseBase = `https://www.gstatic.com/firebasejs/${firebaseVersion}`;
+    const { initializeApp, getApps, getApp } =
+      await import(`${firebaseBase}/firebase-app.js`);
+    const { getFirestore, doc, setDoc, onSnapshot } =
+      await import(`${firebaseBase}/firebase-firestore.js`);
 
-      const app = initializeApp(firebaseConfig);
-      const cloudDb = getFirestore(app);
-      const dataDoc = doc(cloudDb, "showroom", "main_data");
-      const updateDoc = doc(cloudDb, "showroom", "app_update");
-      let isSyncingFromCloud = false;
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUMMY_REPLACE_WITH_PROJECT_WEB_API_KEY",
+      authDomain: "naghe-c5b73.firebaseapp.com",
+      projectId: "naghe-c5b73",
+      storageBucket: "naghe-c5b73.firebasestorage.app",
+      messagingSenderId: "789514008930",
+      appId: "1:789514008930:web:1dff8ab2eaac7f813ed43b"
+    };
 
-      async function pushToCloud(jsonStr) {
-        if (!jsonStr) return;
-        try {
-          await setDoc(dataDoc, {
-            payload: jsonStr,
-            updatedAt: Date.now(),
-            device: navigator.userAgent.slice(0, 40)
-          });
-          if (typeof toast === 'function') toast('☁️ تمت المزامنة السحابية بنجاح');
-        } catch (err) {
-          if (typeof toast === 'function') toast('⚠️ خطأ مزامنة: ' + err.message, true);
-        }
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const cloudDb = getFirestore(app);
+    const dataDoc = doc(cloudDb, 'showroom', 'main_data');
+    const updateDoc = doc(cloudDb, 'showroom', 'app_update');
+
+    const notify = (message, isError = false) => {
+      if (typeof toast === 'function') toast(message, isError);
+      else console.log(message);
+    };
+
+    async function pushToCloud(jsonStr) {
+      if (!jsonStr || isSyncingFromCloud) return;
+      try {
+        await setDoc(dataDoc, {
+          payload: jsonStr,
+          updatedAt: Date.now(),
+          device: String(navigator.userAgent || '').slice(0, 40)
+        });
+        notify('☁️ تمت المزامنة السحابية بنجاح');
+      } catch (err) {
+        notify('⚠️ خطأ مزامنة: ' + (err?.message || err), true);
       }
+    }
 
-      const origSetItem = localStorage.setItem.bind(localStorage);
-      localStorage.setItem = function(k, v) {
-        origSetItem(k, v);
-        if (k === 'nageh_installments_v1' && !isSyncingFromCloud) {
-          pushToCloud(v);
-        }
-      };
+    const originalSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function(key, value) {
+      originalSetItem(key, value);
+      if (key === DATA_KEY && !isSyncingFromCloud) {
+        void pushToCloud(value);
+      }
+    };
 
-      onSnapshot(dataDoc, (snap) => {
-        if (snap.exists()) {
-          const cloudData = snap.data().payload;
-          const localData = localStorage.getItem('nageh_installments_v1');
-          if (cloudData && cloudData !== localData) {
+    onSnapshot(dataDoc, (snap) => {
+      if (snap.exists()) {
+        const cloudData = snap.data()?.payload;
+        const localData = localStorage.getItem(DATA_KEY);
+        if (cloudData && cloudData !== localData) {
+          try {
+            JSON.parse(cloudData);
+            if (localData) originalSetItem(BACKUP_KEY, localData);
             isSyncingFromCloud = true;
-            origSetItem('nageh_installments_v1', cloudData);
-            try {
-              if (typeof db !== 'undefined' && typeof render === 'function') {
-                Object.assign(db, JSON.parse(cloudData));
-                render();
-                if (typeof toast === 'function') toast('☁️ تم تحديث البيانات من السحابة');
-              }
-            } catch (e) {}
+            originalSetItem(DATA_KEY, cloudData);
+            if (typeof db !== 'undefined' && typeof render === 'function') {
+              Object.assign(db, JSON.parse(cloudData));
+              render();
+            }
+            notify('☁️ تم تحديث البيانات من السحابة');
+          } catch (err) {
+            notify('⚠️ تعذر تطبيق بيانات السحابة: ' + (err?.message || err), true);
+          } finally {
             isSyncingFromCloud = false;
           }
-        } else {
-          const current = localStorage.getItem('nageh_installments_v1') || (typeof db !== 'undefined' ? JSON.stringify(db) : null);
-          if (current) pushToCloud(current);
         }
-      }, (err) => {
-        if (typeof toast === 'function') toast('⚠️ تعذر الاتصال بالسحابة: ' + err.message, true);
-      });
+      } else {
+        const current = localStorage.getItem(DATA_KEY) ||
+          (typeof db !== 'undefined' ? JSON.stringify(db) : null);
+        if (current) void pushToCloud(current);
+      }
+    }, (err) => {
+      notify('⚠️ تعذر الاتصال بالسحابة: ' + (err?.message || err), true);
+    });
 
-      // إخبار إضافة التحديث أن التطبيق يعمل بنجاح لمنع التراجع
+    onSnapshot(updateDoc, async (snap) => {
+      if (!snap.exists()) return;
+      const info = snap.data() || {};
+      const savedVersion = localStorage.getItem('nageh_ota_ver') || '1.0.0';
+      if (!info.version || info.version === savedVersion || !info.zipUrl) return;
+
+      const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+      if (!updater) {
+        notify('ℹ️ المزامنة السحابية تعمل؛ التحديث عن بُعد يحتاج تثبيت إضافة التحديث داخل مشروع Android الأصلي.');
+        return;
+      }
+      if (!/^https:\/\/.+/i.test(info.zipUrl)) {
+        notify('⚠️ رابط التحديث يجب أن يبدأ بـ HTTPS.', true);
+        return;
+      }
+
       try {
-        window.Capacitor?.Plugins?.CapacitorUpdater?.notifyAppReady();
-      } catch (e) {}
+        notify('🔄 جاري تحميل تحديث جديد للبرنامج...');
+        const bundle = await updater.download({ url: info.zipUrl, version: info.version });
+        if (!bundle?.id) throw new Error('لم يتم استلام معرّف حزمة التحديث.');
+        await updater.set({ id: bundle.id });
+        localStorage.setItem('nageh_ota_ver', info.version);
+      } catch (err) {
+        notify('⚠️ فشل تحميل التحديث: ' + (err?.message || err), true);
+      }
+    });
 
-      // فحص وتطبيق التحديثات المباشرة تلقائياً
-      onSnapshot(updateDoc, async (snap) => {
-        if (!snap.exists()) return;
-        const info = snap.data();
-        const savedVer = localStorage.getItem('nageh_ota_ver') || '1.0.0';
-        if (info.version && info.version !== savedVer && info.zipUrl) {
-          try {
-            const CapUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
-            if (!CapUpdater) {
-              if (typeof toast === 'function') toast('⚠️ إضافة التحديث غير مثبتة في هذه النسخة', true);
-              return;
-            }
-            if (typeof toast === 'function') toast('🔄 جاري تحميل التحديث ' + info.version + '...');
-            const bundle = await CapUpdater.download({ url: info.zipUrl, version: info.version });
-            localStorage.setItem('nageh_ota_ver', info.version);
-            await CapUpdater.set(bundle);
-            if (typeof toast === 'function') toast('✅ تم تثبيت التحديث! أعد فتح التطبيق');
-          } catch (e) {
-            if (typeof toast === 'function') toast('⚠️ خطأ تحديث: ' + (e.message || e), true);
-          }
-        }
-      });
-
-    } catch (e) {
-      if (typeof toast === 'function') toast('⚠️ خطأ تحميل السحابة: ' + e.message, true);
+    const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+    if (updater && typeof updater.notifyAppReady === 'function') {
+      await updater.notifyAppReady();
     }
-  })();
+  } catch (err) {
+    if (typeof toast === 'function') {
+      toast('⚠️ خطأ تحميل السحابة: ' + (err?.message || err), true);
+    } else {
+      console.error('Nageh cloud initialization failed:', err);
+    }
+  }
+})();
 </script>
+
 </body></html>
