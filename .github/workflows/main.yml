@@ -44,7 +44,9 @@ jobs:
 
       - name: Add and Sync Android
         run: |
-          npx cap add android
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
           npx cap sync android
 
       - name: Add Biometric Permission and Google Mirror
