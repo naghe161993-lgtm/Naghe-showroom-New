@@ -1,92 +1,199 @@
+
 name: Build Stable Signed Release APK
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
+      # 1. تحميل المشروع
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # 2. إعداد Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      # 3. إعداد Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and Biometric plugin
+      # 4. تثبيت Capacitor والإضافات المطلوبة
+      - name: Install Capacitor and Required Plugins
         run: |
           npm install --legacy-peer-deps
+
+          npm install @capacitor/core@^6.0.0 --legacy-peer-deps
+          npm install @capacitor/cli@^6.0.0 --legacy-peer-deps
           npm install @capacitor/android@^6.0.0 --legacy-peer-deps
+
           npm install @capgo/capacitor-native-biometric@^6.0.0 --legacy-peer-deps
 
-      - name: Configure HTTPS Scheme for Biometrics
+          npm install @capacitor/share@^6.0.0 --legacy-peer-deps
+          npm install @capacitor/filesystem@^6.0.0 --legacy-peer-deps
+
+      # 5. ضبط HTTPS لدعم التحقق بالبصمة
+      - name: Configure HTTPS Scheme
         run: |
           node -e '
             const fs = require("fs");
             const file = "capacitor.config.json";
-            let cfg = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { appId: "com.nageh.showroom.newapp", appName: "معرض الناجح", webDir: "www" };
-            cfg.server = Object.assign({}, cfg.server, { androidScheme: "https" });
+
+            let cfg = fs.existsSync(file)
+              ? JSON.parse(fs.readFileSync(file, "utf8"))
+              : {
+                  appId: "com.nageh.showroom.newapp",
+                  appName: "معرض الناجح",
+                  webDir: "www"
+                };
+
+            cfg.server = Object.assign({}, cfg.server, {
+              androidScheme: "https"
+            });
+
             fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
           '
 
+      # 6. إنشاء مشروع Android ومزامنة الإضافات
       - name: Add and Sync Android
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+
           npx cap sync android
 
-      - name: Add Biometric Permission and Google Mirror
+      # 7. التحقق من تسجيل الإضافات فعلياً
+      - name: Verify Required Native Plugins
         run: |
           node -e '
             const fs = require("fs");
-            const manifestPath = "android/app/src/main/AndroidManifest.xml";
-            let manifest = fs.readFileSync(manifestPath, "utf8");
-            if (!manifest.includes("USE_BIOMETRIC")) {
-              manifest = manifest.replace(
-                "<uses-permission android:name=\"android.permission.INTERNET\" />",
-                "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.USE_BIOMETRIC\" />"
-              );
-              fs.writeFileSync(manifestPath, manifest);
+
+            const file = "android/app/src/main/assets/capacitor.plugins.json";
+
+            if (!fs.existsSync(file)) {
+              console.error("Capacitor plugins file not found!");
+              process.exit(1);
             }
 
-            const mirrorDomain = "maven-central.storage-download" + ".googleapis" + ".com";
+            const plugins = JSON.parse(fs.readFileSync(file, "utf8"));
+            const names = plugins.map(p => p.name);
+
+            console.log("Registered plugins:", names);
+
+            const required = [
+              "@capacitor/share",
+              "@capacitor/filesystem",
+              "@capgo/capacitor-native-biometric"
+            ];
+
+            for (const name of required) {
+              if (!names.includes(name)) {
+                console.error("Missing plugin: " + name);
+                process.exit(1);
+              }
+            }
+
+            console.log("All required plugins registered successfully.");
+          '
+
+      # 8. إضافة صلاحية البصمة وضبط مستودعات Gradle
+      - name: Configure Android Manifest and Repositories
+        run: |
+          node -e '
+            const fs = require("fs");
+
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let manifest = fs.readFileSync(manifestPath, "utf8");
+
+            const permissions = [
+              "android.permission.INTERNET",
+              "android.permission.USE_BIOMETRIC"
+            ];
+
+            for (const permission of permissions) {
+              const tag = `<uses-permission android:name="${permission}" />`;
+
+              if (!manifest.includes(permission)) {
+                manifest = manifest.replace(
+                  "<application",
+                  tag + "\n    <application"
+                );
+              }
+            }
+
+            fs.writeFileSync(manifestPath, manifest);
+
+            const mirrorDomain =
+              "maven-central.storage-download" +
+              ".googleapis" +
+              ".com";
+
             const mirrorUrl = "https://" + mirrorDomain + "/maven2/";
-            const googleMirror = `maven { url "${mirrorUrl}" }\n        mavenCentral()`;
+
+            const googleMirror =
+              `maven { url "${mirrorUrl}" }\n        mavenCentral()`;
+
             ["android/build.gradle", "android/settings.gradle"].forEach(p => {
               if (fs.existsSync(p)) {
                 let content = fs.readFileSync(p, "utf8");
-                content = content.replace(/mavenCentral\(\)/g, googleMirror);
+
+                if (!content.includes(mirrorUrl)) {
+                  content = content.replace(
+                    /mavenCentral\(\)/g,
+                    googleMirror
+                  );
+                }
+
                 fs.writeFileSync(p, content);
               }
             });
           '
 
+      # 9. تجهيز مفتاح التوقيع
       - name: Decode Keystore
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ github.workspace }}/release-key.jks
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "${{ github.workspace }}/release-key.jks"
 
+          test -s "${{ github.workspace }}/release-key.jks"
+
+      # 10. بناء APK بتوقيع الإصدار
       - name: Build Signed Release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ github.workspace }}/release-key.jks -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
 
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="${{ github.workspace }}/release-key.jks" \
+            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+
+      # 11. التحقق من وجود APK
+      - name: Verify APK
+        run: |
+          test -s android/app/build/outputs/apk/release/app-release.apk
+
+          echo "Signed APK created successfully."
+
+      # 12. رفع APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release-signed
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
