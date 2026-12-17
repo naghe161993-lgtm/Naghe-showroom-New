@@ -17,6 +17,8 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const firestore = getFirestore(app);
 const cloudRef = doc(firestore, 'showrooms', 'nageh-main');
+// UID الوحيد المسموح له باستخدام بيانات المعرض؛ وتُفرض الحماية أيضًا من Firestore Rules.
+const ALLOWED_ACCOUNT_UID = '6DU0x6pXs5emKbShAxXNiegrAwk2';
 const LOCAL_KEY = 'nageh_installments_v1';
 const META_KEY = 'nageh_cloud_sync_meta_v1';
 const MAX_DOC_BYTES = 850 * 1024;
@@ -187,7 +189,12 @@ async function startCloud(user) {
 try { await setPersistence(auth, browserLocalPersistence); } catch {}
 onAuthStateChanged(auth, user=>{
   if (!user) { currentUser=null; if (unsubscribe) unsubscribe(); loginScreen(); return; }
+  if (user.uid !== ALLOWED_ACCOUNT_UID) {
+    currentUser = null;
+    showCloudNotice('هذا الحساب غير مصرح له بفتح بيانات معرض الناجح.', true);
+    signOut(auth).finally(() => loginScreen('استخدم حساب المعرض المعتمد فقط.'));
+    return;
+  }
   currentUser=user;
-  window.nagehBootAfterCloud?.();
   startCloud(user);
 });
