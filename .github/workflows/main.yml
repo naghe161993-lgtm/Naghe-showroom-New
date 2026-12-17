@@ -19,12 +19,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. إعداد Node.js
+      # 2. إعداد Node.js بدون cache لتجنب خطأ package-lock.json
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       # 3. إعداد Java
       - name: Setup Java
@@ -33,7 +32,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # 4. تثبيت اعتماديات المشروع والإضافات
+      # 4. تثبيت Capacitor والإضافات
       - name: Install Dependencies and Plugins
         run: |
           npm install --legacy-peer-deps
@@ -47,7 +46,7 @@ jobs:
 
           npm install @capgo/capacitor-native-biometric@^6.0.0 --legacy-peer-deps
 
-      # 5. التأكد من تثبيت الحزم
+      # 5. التحقق من تثبيت الحزم
       - name: Verify NPM Dependencies
         run: |
           npm ls @capacitor/core \
@@ -57,7 +56,7 @@ jobs:
             @capacitor/filesystem \
             @capgo/capacitor-native-biometric
 
-      # 6. ضبط HTTPS للبصمة
+      # 6. ضبط HTTPS
       - name: Configure Capacitor HTTPS
         run: |
           node <<'NODE'
@@ -78,7 +77,7 @@ jobs:
 
           fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
 
-          console.log('Capacitor HTTPS configured');
+          console.log('HTTPS configured');
           NODE
 
       # 7. إنشاء Android ومزامنة الإضافات
@@ -90,7 +89,7 @@ jobs:
 
           npx cap sync android
 
-      # 8. التحقق من تسجيل الإضافات الأصلية
+      # 8. التحقق من تسجيل الإضافات
       - name: Verify Native Plugins
         run: |
           node <<'NODE'
@@ -100,22 +99,20 @@ jobs:
             'android/app/src/main/assets/capacitor.plugins.json';
 
           if (!fs.existsSync(file)) {
-            throw new Error('capacitor.plugins.json was not generated');
+            throw new Error('capacitor.plugins.json not found');
           }
 
           const plugins = JSON.parse(fs.readFileSync(file, 'utf8'));
 
           if (!Array.isArray(plugins)) {
-            throw new Error('Invalid Capacitor plugins format');
+            throw new Error('Invalid plugins file format');
           }
 
-          // في Capacitor 6 اسم الحزمة موجود في pkg
           const names = plugins.map(p =>
             p.pkg || p.name || p.id || ''
           );
 
-          console.log('Registered native plugins:');
-          console.log(names);
+          console.log('Registered plugins:', names);
 
           const required = [
             '@capacitor/share',
@@ -127,22 +124,21 @@ jobs:
             name => !names.includes(name)
           );
 
-          if (missing.length > 0) {
-            console.error('Missing native plugins:', missing);
+          if (missing.length) {
+            console.error('Missing plugins:', missing);
             process.exit(1);
           }
 
-          console.log('SUCCESS: All native plugins are registered.');
+          console.log('All required plugins registered.');
           NODE
 
-      # 9. إضافة إذن البصمة
+      # 9. إضافة صلاحيات Android
       - name: Configure Android Permissions
         run: |
           node <<'NODE'
           const fs = require('fs');
 
           const file = 'android/app/src/main/AndroidManifest.xml';
-
           let manifest = fs.readFileSync(file, 'utf8');
 
           const permissions = [
@@ -163,11 +159,10 @@ jobs:
           }
 
           fs.writeFileSync(file, manifest);
-
           console.log('Android permissions configured');
           NODE
 
-      # 10. التأكد من وجود أسرار التوقيع
+      # 10. التأكد من أسرار التوقيع
       - name: Verify Signing Secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -175,25 +170,12 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" || {
-            echo "Missing KEYSTORE_BASE64"
-            exit 1
-          }
+          test -n "$KEYSTORE_BASE64" || exit 1
+          test -n "$KEYSTORE_PASSWORD" || exit 1
+          test -n "$KEY_ALIAS" || exit 1
+          test -n "$KEY_PASSWORD" || exit 1
 
-          test -n "$KEYSTORE_PASSWORD" || {
-            echo "Missing KEYSTORE_PASSWORD"
-            exit 1
-          }
-
-          test -n "$KEY_ALIAS" || {
-            echo "Missing KEY_ALIAS"
-            exit 1
-          }
-
-          test -n "$KEY_PASSWORD" || {
-            echo "Missing KEY_PASSWORD"
-            exit 1
-          }
+          echo "Signing secrets verified"
 
       # 11. تجهيز مفتاح التوقيع
       - name: Decode Keystore
@@ -221,14 +203,14 @@ jobs:
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
-      # 13. التأكد من إنشاء APK
+      # 13. التحقق من ملف APK
       - name: Verify Release APK
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
 
           test -s "$APK"
 
-          echo "Release APK successfully created"
+          echo "APK created successfully"
           ls -lh "$APK"
 
       # 14. رفع APK
