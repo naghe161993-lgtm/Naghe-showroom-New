@@ -1,0 +1,193 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+import { getFirestore, doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+
+// إعداد Firebase الخاص بتطبيق معرض الناجح
+const firebaseConfig = {
+  apiKey: 'AIzaSyAlW6UV1-V4at9-mB6o7vTP5plqK_1UT6g',
+  authDomain: 'naghe-c5b73.firebaseapp.com',
+  projectId: 'naghe-c5b73',
+  storageBucket: 'naghe-c5b73.firebasestorage.app',
+  messagingSenderId: '789514008930',
+  appId: '1:789514008930:web:fe87b84e8a7082333ed43b',
+  measurementId: 'G-57J4BV9XNK'
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const firestore = getFirestore(app);
+const cloudRef = doc(firestore, 'showrooms', 'nageh-main');
+const LOCAL_KEY = 'nageh_installments_v1';
+const META_KEY = 'nageh_cloud_sync_meta_v1';
+const MAX_DOC_BYTES = 850 * 1024;
+let unsubscribe = null;
+let knownRevision = null;
+let busy = false;
+let dirty = false;
+let timer = null;
+let pendingCloud = null;
+let currentUser = null;
+let firstSnapshot = true;
+let applyingCloud = false;
+
+const $ = id => document.getElementById(id);
+const meta = () => { try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch { return {}; } };
+const setMeta = x => localStorage.setItem(META_KEY, JSON.stringify(x));
+const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function loginScreen(message='') {
+  const root = $('app');
+  root.innerHTML = `<div style="min-height:100dvh;display:grid;place-items:center;padding:22px;background:#f6f7f9;color:#172033;font-family:Tahoma,Arial">
+    <section style="width:min(100%,430px);background:white;border:1px solid #e1e5ed;border-radius:24px;padding:24px;box-shadow:0 10px 35px #15254a12" dir="rtl">
+      <div style="text-align:center;font-size:25px;font-weight:800;color:#5362d4">معرض الناجح</div>
+      <p style="text-align:center;color:#687687">تسجيل الدخول إلى حساب المعرض الموحد</p>
+      ${message?`<div style="background:#fff0f0;color:#b42318;border-radius:12px;padding:10px;margin:12px 0">${escapeHtml(message)}</div>`:''}
+      <label style="display:block;margin:14px 0 6px">البريد الإلكتروني</label><input id="nagehEmail" type="email" autocomplete="username" style="width:100%;padding:14px;border:1px solid #ccd3df;border-radius:12px;box-sizing:border-box">
+      <label style="display:block;margin:14px 0 6px">كلمة المرور</label><input id="nagehPassword" type="password" autocomplete="current-password" style="width:100%;padding:14px;border:1px solid #ccd3df;border-radius:12px;box-sizing:border-box">
+      <button id="nagehLogin" style="width:100%;padding:14px;margin-top:18px;background:#5968d8;color:white;border:0;border-radius:13px;font-weight:bold">دخول</button>
+      <p style="font-size:12px;color:#687687;line-height:1.7">استخدم حساب المعرض الذي أنشأته في Firebase. لا تنشئ حسابات موظفين إضافية.</p>
+    </section></div>`;
+  $('nagehLogin').onclick = async () => {
+    const email = $('nagehEmail').value.trim(); const password = $('nagehPassword').value;
+    if (!email || !password) return loginScreen('أدخل البريد الإلكتروني وكلمة المرور.');
+    $('nagehLogin').disabled = true; $('nagehLogin').textContent = 'جارٍ تسجيل الدخول…';
+    try { await signInWithEmailAndPassword(auth, email, password); }
+    catch (e) { loginScreen(authMessage(e)); }
+  };
+}
+function authMessage(e) {
+  const c = e?.code || '';
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if (c.includes('network')) return 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجددًا.';
+  if (c.includes('operation-not-allowed')) return 'فعّل طريقة Email/Password من Firebase Authentication.';
+  return `تعذر تسجيل الدخول (${c || 'خطأ غير معروف'}). تحقق من إعدادات Firebase.`;
+}
+function showCloudNotice(text, error=false) {
+  let n = $('nagehCloudNotice');
+  if (!n) { n=document.createElement('div'); n.id='nagehCloudNotice'; n.style.cssText='position:fixed;z-index:10000;top:8px;left:8px;right:8px;max-width:740px;margin:auto;padding:10px 13px;border-radius:12px;font:13px Tahoma;box-shadow:0 3px 14px #0002'; document.body.append(n); }
+  n.style.background=error?'#fff0f0':'#eaf7ef'; n.style.color=error?'#a32121':'#17633b'; n.textContent=text;
+}
+function removeNotice(){ $('nagehCloudNotice')?.remove(); }
+function payloadFromLocal() {
+  const db = window.nagehGetDB();
+  const clean = structuredClone(db || {});
+  // الصور والمرفقات تبقى محلية ولا تُرفع إلى Firestore.
+  delete clean.media;
+  return clean;
+}
+function payloadBytes(payload) { return new TextEncoder().encode(JSON.stringify(payload)).length; }
+function applyCloud(payload) {
+  const local = window.nagehGetDB() || {};
+  // لا نستبدل مخزن الصور المحلي عند تنزيل بيانات السحابة.
+  if (local.media) payload.media = local.media;
+  applyingCloud = true;
+  try { window.nagehSetDB(payload); localStorage.setItem(LOCAL_KEY, JSON.stringify(window.nagehGetDB())); }
+  finally { applyingCloud = false; }
+}
+function localHasBusinessData() {
+  const d = window.nagehGetDB() || {};
+  return ['customers','products','partners','contracts','suppliers','purchases','creditSales','creditPayments','cashMoves'].some(k => Array.isArray(d[k]) && d[k].length);
+}
+async function initializeCloudFromThisPhone() {
+  const payload = payloadFromLocal();
+  const bytes = payloadBytes(payload);
+  if (bytes > MAX_DOC_BYTES) throw new Error('حجم البيانات أكبر من الحد الآمن لمستند Firestore. يلزم تقسيم البيانات إلى عدة مستندات قبل الرفع.');
+  await runTransaction(firestore, async tx => {
+    const snap = await tx.get(cloudRef);
+    if (snap.exists()) throw new Error('البيانات السحابية أُنشئت بالفعل على جهاز آخر. لن نستبدلها.');
+    tx.set(cloudRef, { payload: JSON.stringify(payload), revision: 1, schema: 1, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
+  });
+  knownRevision = 1; setMeta({revision:1}); showCloudNotice('تم إنشاء النسخة السحابية الأولى من بيانات هذا الهاتف.');
+}
+async function uploadLocal(force=false) {
+  if (!currentUser || busy) return;
+  const payload = payloadFromLocal();
+  const bytes = payloadBytes(payload);
+  if (bytes > MAX_DOC_BYTES) { showCloudNotice('تعذر الرفع: حجم البيانات تجاوز الحد الآمن. لا توجد بيانات محذوفة.', true); return; }
+  busy = true;
+  let committedRevision = null;
+  try {
+    await runTransaction(firestore, async tx => {
+      const snap = await tx.get(cloudRef);
+      if (!snap.exists()) throw new Error('لا توجد نسخة سحابية. استخدم إنشاء النسخة الأولى.');
+      const remote = snap.data();
+      const rev = Number(remote.revision || 0);
+      if (!force && knownRevision !== null && rev !== knownRevision) throw new Error('CONFLICT');
+      const next = rev + 1;
+      committedRevision = next;
+      tx.set(cloudRef, { payload: JSON.stringify(payload), revision: next, schema: 1, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
+    });
+    knownRevision = committedRevision; setMeta({revision:committedRevision});
+    dirty = false; pendingCloud = null; showCloudNotice('تمت مزامنة بيانات هذا الهاتف مع السحابة.');
+  } catch (e) {
+    if (e.message === 'CONFLICT') { dirty = true; showConflict(); }
+    else showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}`, true);
+  } finally { busy = false; }
+}
+function showConflict() {
+  if ($('nagehConflict')) return;
+  const local = payloadFromLocal();
+  const wrap = document.createElement('div'); wrap.id='nagehConflict';
+  wrap.style.cssText='position:fixed;inset:0;background:#0008;z-index:10001;display:grid;place-items:center;padding:18px;font-family:Tahoma';
+  wrap.innerHTML=`<section dir="rtl" style="background:white;color:#172033;border-radius:20px;padding:20px;width:min(100%,430px)">
+    <h3>يوجد تعديل أحدث على هاتف آخر</h3><p style="line-height:1.8">أوقفنا الرفع التلقائي حتى لا نمسح تعديلات الجهاز الآخر. اختر أي نسخة تريد اعتمادها. سيتم الاحتفاظ بنسخة محلية من البيانات الحالية قبل الاستبدال.</p>
+    <button id="nagehUseCloud" style="width:100%;padding:12px;margin:6px 0;background:#5968d8;color:white;border:0;border-radius:12px">اعتماد بيانات السحابة على هذا الهاتف</button>
+    <button id="nagehKeepLocal" style="width:100%;padding:12px;margin:6px 0;background:#fff;border:1px solid #5968d8;color:#3948b4;border-radius:12px">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
+    <button id="nagehCancelConflict" style="width:100%;padding:10px;margin-top:6px;border:0;background:#f1f2f5;border-radius:12px">ليس الآن</button></section>`;
+  document.body.append(wrap);
+  $('nagehUseCloud').onclick=async()=>{try{const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');const d=snap.data();const remote=JSON.parse(d.payload||'{}');localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision});dirty=false;pendingCloud=null;wrap.remove();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.');}catch(e){showCloudNotice('تعذر تنزيل النسخة السحابية: '+e.message,true)}};
+  $('nagehKeepLocal').onclick=async()=>{const snap=await getDoc(cloudRef);if(snap.exists())knownRevision=Number(snap.data().revision||0);wrap.remove();await uploadLocal(true);};
+  $('nagehCancelConflict').onclick=()=>wrap.remove();
+}
+function queueSync() {
+  if (applyingCloud || !currentUser) return;
+  dirty = true; clearTimeout(timer); timer=setTimeout(()=>uploadLocal(false),1800);
+}
+window.nagehCloudQueue = queueSync;
+async function startCloud(user) {
+  currentUser=user; firstSnapshot=true; dirty=false; pendingCloud=null;
+  if (unsubscribe) unsubscribe();
+  try {
+    const snap=await getDoc(cloudRef);
+    if (!snap.exists()) {
+      if (localHasBusinessData()) {
+        const ok=confirm('لم نعثر على نسخة سحابية لهذا المعرض. هل هذا هو الهاتف الذي يحتوي على البيانات الأصلية وتريد رفع بياناته الحالية لأول مرة؟ لا توافق من هاتف جديد فارغ.');
+        if (!ok) { showCloudNotice('لم تُنشأ النسخة السحابية. افتح التطبيق من الهاتف الذي يحتوي على بيانات المعرض الأصلية أولاً.',true); return; }
+        await initializeCloudFromThisPhone();
+      } else {
+        showCloudNotice('لا توجد نسخة سحابية بعد، وهذا الهاتف لا يحتوي على بيانات أصلية. افتح التطبيق أولاً من الهاتف الذي يحتوي على بيانات المعرض.',true); return;
+      }
+    } else {
+      const d=snap.data();
+      if (localHasBusinessData() && meta().revision == null) {
+        const ok=confirm('توجد بيانات محلية على هذا الهاتف ونسخة سحابية موجودة. هل تريد تنزيل النسخة السحابية؟ سيتم الاحتفاظ بنسخة استرداد من البيانات المحلية قبل الاستبدال.');
+        if (!ok) { showCloudNotice('لم يتم استبدال البيانات المحلية. راجع النسخة قبل المتابعة.',true); return; }
+        localStorage.setItem('nageh_first_cloud_recovery_'+Date.now(),JSON.stringify(payloadFromLocal()));
+      }
+      applyCloud(JSON.parse(d.payload||'{}'));
+      knownRevision=Number(d.revision||0); setMeta({revision:knownRevision});
+      showCloudNotice('تم تحميل بيانات المعرض من السحابة.');
+    }
+    unsubscribe=onSnapshot(cloudRef, snap2=>{
+      if (!snap2.exists()) return;
+      const d2=snap2.data(); const rev=Number(d2.revision||0);
+      if (knownRevision===null) { knownRevision=rev; setMeta({revision:rev}); firstSnapshot=false; return; }
+      if (rev===knownRevision) { firstSnapshot=false; return; }
+      if (dirty) { pendingCloud=d2; showConflict(); return; }
+      try { applyCloud(JSON.parse(d2.payload||'{}')); knownRevision=rev; setMeta({revision:rev}); showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.'); }
+      catch(e) { showCloudNotice('تعذر تطبيق التحديث السحابي: '+e.message,true); }
+      firstSnapshot=false;
+    }, err=>showCloudNotice('انقطع الاتصال بالمزامنة: '+err.message,true));
+  } catch(e) {
+    const msg = e.code==='permission-denied' ? 'رفضت قواعد Firestore الوصول. يجب ضبط قواعد الأمان لحساب المعرض.' : (e.message||e.code||'خطأ غير معروف');
+    showCloudNotice('تعذر بدء المزامنة: '+msg,true);
+  }
+}
+
+try { await setPersistence(auth, browserLocalPersistence); } catch {}
+onAuthStateChanged(auth, user=>{
+  if (!user) { currentUser=null; if (unsubscribe) unsubscribe(); loginScreen(); return; }
+  currentUser=user;
+  window.nagehBootAfterCloud?.();
+  startCloud(user);
+});
