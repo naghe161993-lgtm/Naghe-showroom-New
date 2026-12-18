@@ -32,6 +32,7 @@ let pendingCloud = null;
 let currentUser = null;
 let firstSnapshot = true;
 let applyingCloud = false;
+let cloudNoticeTimer = null;
 
 const $ = id => document.getElementById(id);
 const meta = () => { try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch { return {}; } };
@@ -67,10 +68,13 @@ function authMessage(e) {
 }
 function showCloudNotice(text, error=false) {
   let n = $('nagehCloudNotice');
-  if (!n) { n=document.createElement('div'); n.id='nagehCloudNotice'; n.style.cssText='position:fixed;z-index:10000;top:8px;left:8px;right:8px;max-width:740px;margin:auto;padding:10px 13px;border-radius:12px;font:13px Tahoma;box-shadow:0 3px 14px #0002'; document.body.append(n); }
+  if (!n) { n=document.createElement('div'); n.id='nagehCloudNotice'; n.style.cssText='position:fixed;z-index:10000;top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 88px);left:12px;right:12px;max-width:560px;margin:auto;padding:10px 13px;border-radius:12px;font:13px Tahoma;line-height:1.6;text-align:center;box-shadow:0 3px 14px #0002;pointer-events:none;'; document.body.append(n); }
+  if (cloudNoticeTimer) clearTimeout(cloudNoticeTimer);
   n.style.background=error?'#fff0f0':'#eaf7ef'; n.style.color=error?'#a32121':'#17633b'; n.textContent=text;
+  // رسائل النجاح تختفي سريعًا، ورسائل الخطأ تبقى مدة أطول لقراءتها.
+  cloudNoticeTimer = setTimeout(() => { n.remove(); cloudNoticeTimer=null; }, error ? 5000 : 2500);
 }
-function removeNotice(){ $('nagehCloudNotice')?.remove(); }
+function removeNotice(){ if (cloudNoticeTimer) clearTimeout(cloudNoticeTimer); cloudNoticeTimer=null; $('nagehCloudNotice')?.remove(); }
 function payloadFromLocal() {
   const db = window.nagehGetDB();
   const clean = structuredClone(db || {});
