@@ -19,7 +19,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. إعداد Node.js بدون cache لتجنب خطأ package-lock.json
+      # 2. إعداد Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -46,6 +46,8 @@ jobs:
 
           npm install @capgo/capacitor-native-biometric@^6.0.0 --legacy-peer-deps
 
+          npm install @bcyesil/capacitor-plugin-printer@0.0.5 --legacy-peer-deps
+
       # 5. التحقق من تثبيت الحزم
       - name: Verify NPM Dependencies
         run: |
@@ -54,7 +56,8 @@ jobs:
             @capacitor/android \
             @capacitor/share \
             @capacitor/filesystem \
-            @capgo/capacitor-native-biometric
+            @capgo/capacitor-native-biometric \
+            @bcyesil/capacitor-plugin-printer
 
       # 6. ضبط HTTPS
       - name: Configure Capacitor HTTPS
@@ -89,7 +92,7 @@ jobs:
 
           npx cap sync android
 
-      # 8. التحقق من تسجيل الإضافات
+      # 8. التحقق من تسجيل الإضافات الأصلية
       - name: Verify Native Plugins
         run: |
           node <<'NODE'
@@ -117,7 +120,8 @@ jobs:
           const required = [
             '@capacitor/share',
             '@capacitor/filesystem',
-            '@capgo/capacitor-native-biometric'
+            '@capgo/capacitor-native-biometric',
+            '@bcyesil/capacitor-plugin-printer'
           ];
 
           const missing = required.filter(
