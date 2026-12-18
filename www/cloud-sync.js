@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+import { getFirestore, doc, collection, getDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
 // إعداد Firebase الخاص بتطبيق معرض الناجح
 const firebaseConfig = {
@@ -21,7 +21,8 @@ const cloudRef = doc(firestore, 'showrooms', 'nageh-main');
 const ALLOWED_ACCOUNT_UID = '6DU0x6pXs5emKbShAxXNiegrAwk2';
 const LOCAL_KEY = 'nageh_installments_v1';
 const META_KEY = 'nageh_cloud_sync_meta_v1';
-const MAX_DOC_BYTES = 850 * 1024;
+// تقسيم الحمولة إلى أجزاء مستقلة؛ لا يوجد حد إجمالي مفروض من التطبيق.
+const CHUNK_CHARS = 160000;
 let unsubscribe = null;
 let knownRevision = null;
 let busy = false;
@@ -77,7 +78,28 @@ function payloadFromLocal() {
   delete clean.media;
   return clean;
 }
-function payloadBytes(payload) { return new TextEncoder().encode(JSON.stringify(payload)).length; }
+function payloadParts(payload) {
+  const serialized = JSON.stringify(payload);
+  const parts = [];
+  for (let i = 0; i < serialized.length; i += CHUNK_CHARS) parts.push(serialized.slice(i, i + CHUNK_CHARS));
+  return { serialized, parts: parts.length ? parts : ['{}'] };
+}
+async function uploadParts(generation, parts) {
+  for (let i = 0; i < parts.length; i++) {
+    await setDoc(doc(collection(cloudRef, 'chunks'), `${generation}_${i}`), { generation, index: i, data: parts[i] });
+  }
+}
+async function downloadPayload(metaDoc) {
+  if (metaDoc.payload) return JSON.parse(metaDoc.payload);
+  if (!metaDoc.generation || !Number.isInteger(metaDoc.chunkCount)) throw new Error('بيانات السحابة غير مكتملة أو بتنسيق غير معروف.');
+  let serialized = '';
+  for (let i = 0; i < metaDoc.chunkCount; i++) {
+    const partSnap = await getDoc(doc(collection(cloudRef, 'chunks'), `${metaDoc.generation}_${i}`));
+    if (!partSnap.exists() || partSnap.data().generation !== metaDoc.generation) throw new Error(`الجزء ${i + 1} غير موجود؛ لم يتم تغيير البيانات المحلية.`);
+    serialized += partSnap.data().data || '';
+  }
+  return JSON.parse(serialized);
+}
 function applyCloud(payload) {
   const local = window.nagehGetDB() || {};
   // لا نستبدل مخزن الصور المحلي عند تنزيل بيانات السحابة.
@@ -92,23 +114,26 @@ function localHasBusinessData() {
 }
 async function initializeCloudFromThisPhone() {
   const payload = payloadFromLocal();
-  const bytes = payloadBytes(payload);
-  if (bytes > MAX_DOC_BYTES) throw new Error('حجم البيانات أكبر من الحد الآمن لمستند Firestore. يلزم تقسيم البيانات إلى عدة مستندات قبل الرفع.');
+  const { parts } = payloadParts(payload);
+  const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
+  await uploadParts(generation, parts);
   await runTransaction(firestore, async tx => {
     const snap = await tx.get(cloudRef);
     if (snap.exists()) throw new Error('البيانات السحابية أُنشئت بالفعل على جهاز آخر. لن نستبدلها.');
-    tx.set(cloudRef, { payload: JSON.stringify(payload), revision: 1, schema: 1, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
+    tx.set(cloudRef, { generation, chunkCount: parts.length, revision: 1, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
   });
-  knownRevision = 1; setMeta({revision:1}); showCloudNotice('تم إنشاء النسخة السحابية الأولى من بيانات هذا الهاتف.');
+  knownRevision = 1; setMeta({revision:1}); showCloudNotice(`تم إنشاء النسخة السحابية الأولى بنجاح (${parts.length} جزء).`);
 }
 async function uploadLocal(force=false) {
   if (!currentUser || busy) return;
-  const payload = payloadFromLocal();
-  const bytes = payloadBytes(payload);
-  if (bytes > MAX_DOC_BYTES) { showCloudNotice('تعذر الرفع: حجم البيانات تجاوز الحد الآمن. لا توجد بيانات محذوفة.', true); return; }
   busy = true;
   let committedRevision = null;
   try {
+    const payload = payloadFromLocal();
+    const { parts } = payloadParts(payload);
+    const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
+    // تُرفع كل الأجزاء أولاً؛ لا يُحدّث مؤشر النسخة إلا بعد اكتمالها كلها.
+    await uploadParts(generation, parts);
     await runTransaction(firestore, async tx => {
       const snap = await tx.get(cloudRef);
       if (!snap.exists()) throw new Error('لا توجد نسخة سحابية. استخدم إنشاء النسخة الأولى.');
@@ -117,10 +142,10 @@ async function uploadLocal(force=false) {
       if (!force && knownRevision !== null && rev !== knownRevision) throw new Error('CONFLICT');
       const next = rev + 1;
       committedRevision = next;
-      tx.set(cloudRef, { payload: JSON.stringify(payload), revision: next, schema: 1, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
+      tx.set(cloudRef, { generation, chunkCount: parts.length, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
     });
     knownRevision = committedRevision; setMeta({revision:committedRevision});
-    dirty = false; pendingCloud = null; showCloudNotice('تمت مزامنة بيانات هذا الهاتف مع السحابة.');
+    dirty = false; pendingCloud = null; showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`);
   } catch (e) {
     if (e.message === 'CONFLICT') { dirty = true; showConflict(); }
     else showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}`, true);
@@ -137,7 +162,7 @@ function showConflict() {
     <button id="nagehKeepLocal" style="width:100%;padding:12px;margin:6px 0;background:#fff;border:1px solid #5968d8;color:#3948b4;border-radius:12px">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
     <button id="nagehCancelConflict" style="width:100%;padding:10px;margin-top:6px;border:0;background:#f1f2f5;border-radius:12px">ليس الآن</button></section>`;
   document.body.append(wrap);
-  $('nagehUseCloud').onclick=async()=>{try{const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');const d=snap.data();const remote=JSON.parse(d.payload||'{}');localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision});dirty=false;pendingCloud=null;wrap.remove();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.');}catch(e){showCloudNotice('تعذر تنزيل النسخة السحابية: '+e.message,true)}};
+  $('nagehUseCloud').onclick=async()=>{try{const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');const d=snap.data();const remote=await downloadPayload(d);localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision});dirty=false;pendingCloud=null;wrap.remove();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.');}catch(e){showCloudNotice('تعذر تنزيل النسخة السحابية: '+e.message,true)}};
   $('nagehKeepLocal').onclick=async()=>{const snap=await getDoc(cloudRef);if(snap.exists())knownRevision=Number(snap.data().revision||0);wrap.remove();await uploadLocal(true);};
   $('nagehCancelConflict').onclick=()=>wrap.remove();
 }
@@ -166,17 +191,17 @@ async function startCloud(user) {
         if (!ok) { showCloudNotice('لم يتم استبدال البيانات المحلية. راجع النسخة قبل المتابعة.',true); return; }
         localStorage.setItem('nageh_first_cloud_recovery_'+Date.now(),JSON.stringify(payloadFromLocal()));
       }
-      applyCloud(JSON.parse(d.payload||'{}'));
+      applyCloud(await downloadPayload(d));
       knownRevision=Number(d.revision||0); setMeta({revision:knownRevision});
       showCloudNotice('تم تحميل بيانات المعرض من السحابة.');
     }
-    unsubscribe=onSnapshot(cloudRef, snap2=>{
+    unsubscribe=onSnapshot(cloudRef, async snap2=>{
       if (!snap2.exists()) return;
       const d2=snap2.data(); const rev=Number(d2.revision||0);
       if (knownRevision===null) { knownRevision=rev; setMeta({revision:rev}); firstSnapshot=false; return; }
       if (rev===knownRevision) { firstSnapshot=false; return; }
       if (dirty) { pendingCloud=d2; showConflict(); return; }
-      try { applyCloud(JSON.parse(d2.payload||'{}')); knownRevision=rev; setMeta({revision:rev}); showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.'); }
+      try { applyCloud(await downloadPayload(d2)); knownRevision=rev; setMeta({revision:rev}); showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.'); }
       catch(e) { showCloudNotice('تعذر تطبيق التحديث السحابي: '+e.message,true); }
       firstSnapshot=false;
     }, err=>showCloudNotice('انقطع الاتصال بالمزامنة: '+err.message,true));
