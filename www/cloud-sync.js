@@ -114,7 +114,7 @@ function applyCloud(payload) {
 }
 function localHasBusinessData() {
   const d = window.nagehGetDB() || {};
-  return ['customers','products','partners','contracts','suppliers','purchases','supplierSales','supplierPayments','creditSales','creditPayments','employees','employeeTransactions','cashMoves'].some(k => Array.isArray(d[k]) && d[k].length);
+  return ['customers','products','partners','contracts','suppliers','purchases','supplierSales','supplierPayments','supplierReturns','supplierDiscounts','creditSales','creditPayments','employees','employeeTransactions','cashMoves'].some(k => Array.isArray(d[k]) && d[k].length);
 }
 async function initializeCloudFromThisPhone() {
   const payload = payloadFromLocal();
