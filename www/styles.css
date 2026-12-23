@@ -90,7 +90,7 @@ body.dark .btn.call-action,body.dark .chip.call-action{background:#087f70;color:
 .brand-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;min-height:66px;padding:8px 12px}
 .brand-spacer{display:block;min-width:1px}
 .brand-center{display:flex;align-items:center;justify-content:center;gap:8px;direction:rtl;white-space:nowrap}
-.brand-center .logo{width:45px;height:45px;object-fit:contain;flex-shrink:0}
+.brand-center .logo{width:45px;height:45px;object-fit:contain;flex-shrink:0}.brand-word-image{width:126px;height:58px;object-fit:contain;display:block;flex-shrink:0}
 .brand-word{margin:0!important;font-family:"Aref Ruqaa","Traditional Arabic","Noto Naskh Arabic",serif!important;font-size:31px!important;font-weight:700!important;line-height:1.25!important;letter-spacing:.2px;background:linear-gradient(135deg,#145a42 0%,#d5a33a 48%,#a92732 100%);color:#a77a22;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 1px 0 #ffffff35;transform:rotate(-2deg)}
 .brand-actions{justify-self:end;gap:5px;direction:ltr}
 .brand-actions .ic{padding:3px}
@@ -101,4 +101,4 @@ body.dark .btn.call-action,body.dark .chip.call-action{background:#087f70;color:
 .cash-breakdown-list{display:grid;gap:9px;margin:12px 0}
 .cash-breakdown-item{display:flex;align-items:center;gap:10px;padding:13px 14px;border:1px solid var(--line);border-radius:15px;background:var(--card)}
 .cash-breakdown-item b:last-child{white-space:nowrap}
-@media(max-width:390px){.brand-header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-inline:8px}.brand-center{gap:5px}.brand-center .logo{width:39px;height:39px}.brand-word{font-size:27px!important}.brand-actions .ic svg{width:19px;height:19px}}
+@media(max-width:390px){.brand-header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-inline:8px}.brand-center{gap:5px}.brand-center .logo{width:39px;height:39px}.brand-word-image{width:104px;height:50px}.brand-actions .ic svg{width:19px;height:19px}}
