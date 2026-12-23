@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+import { getFirestore, doc, collection, getDoc, getDocs, deleteDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
 // إعداد Firebase الخاص بتطبيق معرض الناجح
 const firebaseConfig = {
@@ -88,6 +88,10 @@ function payloadParts(payload) {
   for (let i = 0; i < serialized.length; i += CHUNK_CHARS) parts.push(serialized.slice(i, i + CHUNK_CHARS));
   return { serialized, parts: parts.length ? parts : ['{}'] };
 }
+async function cleanupOldGeneration(oldGeneration, newGeneration) {
+  if (!oldGeneration || oldGeneration === newGeneration) return;
+  try { const snap = await getDocs(collection(cloudRef, 'chunks')); const jobs=[]; snap.forEach(d=>{ if(d.data()?.generation===oldGeneration) jobs.push(deleteDoc(d.ref)); }); await Promise.all(jobs); } catch(e) { console.warn('Old cloud chunks cleanup deferred:',e); }
+}
 async function uploadParts(generation, parts) {
   for (let i = 0; i < parts.length; i++) {
     await setDoc(doc(collection(cloudRef, 'chunks'), `${generation}_${i}`), { generation, index: i, data: parts[i] });
@@ -114,7 +118,7 @@ function applyCloud(payload) {
 }
 function localHasBusinessData() {
   const d = window.nagehGetDB() || {};
-  return ['customers','products','partners','contracts','suppliers','purchases','supplierSales','supplierPayments','supplierReturns','supplierDiscounts','creditSales','creditPayments','employees','employeeTransactions','cashMoves'].some(k => Array.isArray(d[k]) && d[k].length);
+  return ['customers','products','productUnits','traderInvoices','partners','contracts','guarantors','suppliers','purchases','supplierSales','supplierPayments','supplierReturns','supplierDiscounts','creditSales','creditPayments','creditDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'].some(k => Array.isArray(d[k]) && d[k].length);
 }
 async function initializeCloudFromThisPhone() {
   const payload = payloadFromLocal();
@@ -135,6 +139,7 @@ async function uploadLocal(force=false) {
   try {
     const payload = payloadFromLocal();
     const { parts } = payloadParts(payload);
+    let oldGeneration=null; try { const oldSnap=await getDoc(cloudRef); if(oldSnap.exists()) oldGeneration=oldSnap.data().generation||null; } catch {}
     const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
     // تُرفع كل الأجزاء أولاً؛ لا يُحدّث مؤشر النسخة إلا بعد اكتمالها كلها.
     await uploadParts(generation, parts);
@@ -149,6 +154,7 @@ async function uploadLocal(force=false) {
       tx.set(cloudRef, { generation, chunkCount: parts.length, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
     });
     knownRevision = committedRevision; setMeta({revision:committedRevision});
+    await cleanupOldGeneration(oldGeneration,generation);
     dirty = false; pendingCloud = null; showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`);
   } catch (e) {
     if (e.message === 'CONFLICT') { dirty = true; showConflict(); }
@@ -175,6 +181,8 @@ function queueSync() {
   dirty = true; clearTimeout(timer); timer=setTimeout(()=>uploadLocal(false),1800);
 }
 window.nagehCloudQueue = queueSync;
+window.addEventListener('online',()=>{if(currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),700)}});
+window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),500)}});
 async function startCloud(user) {
   currentUser=user; firstSnapshot=true; dirty=false; pendingCloud=null;
   if (unsubscribe) unsubscribe();
