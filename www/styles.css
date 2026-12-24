@@ -473,3 +473,109 @@ body.dark .customer-credit-heading{color:#e4ca88}
 body.dark .person-photo-editor{background:#18293d;border-color:#31465e}
 body.dark .person-photo-editor-copy>b{color:#e6eef8}
 .person-profile-heading{display:flex;align-items:center;gap:12px;min-width:0}
+
+/* v2.9.7 — premium employee and cash-debt screens */
+.employee-list-summary{margin:0 0 13px;padding:15px;border:1.5px solid #c49a42;border-radius:21px;background:linear-gradient(125deg,#173b62 0%,#102b49 76%,#0b2139 100%);color:#fff;box-shadow:0 8px 20px #17365d1c}
+.employee-list-summary-heading,.cash-debt-summary-head{display:flex;align-items:center;gap:11px}
+.employee-list-summary-heading>span,.cash-debt-summary-head>span{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid #d6b35d;border-radius:13px;background:#ffffff13;color:#f4d98f;flex:0 0 auto}
+.employee-list-summary-heading svg,.cash-debt-summary-head svg{width:23px;height:23px}
+.employee-list-summary-heading>div,.cash-debt-summary-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.employee-list-summary-heading b,.cash-debt-summary-head b{font-size:15px;color:#fff}
+.employee-list-summary-heading small,.cash-debt-summary-head small{font-size:10px;color:#dbe5ef;line-height:1.4}
+.employee-list-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff38;text-align:center}
+.employee-list-summary-grid>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.employee-list-summary-grid small{font-size:10px;color:#dbe5ef}
+.employee-list-summary-grid b{font-size:15px;color:#fff;overflow-wrap:anywhere}
+.employee-list-net{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:12px;padding:10px;border:1px solid #ffffff37;border-radius:14px;background:#ffffff0d;text-align:center}
+.employee-list-net small{font-size:10px;color:#dbe5ef}
+.employee-list-net strong{font-size:23px;color:#fff;line-height:1.2}
+.employee-list-net b{font-size:11px;color:#f4d98f}
+.employee-section-title,.cash-debt-section-title{margin-top:17px}
+.employee-list-card{margin:0 0 11px;padding:13px;border:1px solid #dce3eb;border-radius:19px;box-shadow:0 4px 13px #17365d0b;cursor:pointer}
+.employee-list-top,.cash-debt-card-top{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.employee-list-person,.cash-debt-person{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.employee-list-person-copy,.cash-debt-person>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.employee-list-person-copy>b,.cash-debt-person b{font-size:15px;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
+.employee-list-person-copy>small,.cash-debt-person small{font-size:10px;color:var(--mut);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48vw}
+.employee-list-balance,.cash-debt-amount{display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:42%;text-align:left}
+.employee-list-balance strong,.cash-debt-amount strong{font-size:18px;line-height:1.2;white-space:nowrap}
+.employee-list-balance small,.cash-debt-amount small{font-size:10px;line-height:1.3;text-align:left}
+.employee-list-balance.is-negative strong,.employee-list-balance.is-negative small{color:#c6535a}
+.employee-list-balance.is-positive strong,.employee-list-balance.is-positive small{color:#168b65}
+.employee-list-balance.is-zero strong,.employee-list-balance.is-zero small{color:#53657a}
+.employee-list-metrics,.cash-debt-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;padding:9px 4px;border-top:1px solid #edf0f4;border-bottom:1px solid #edf0f4;text-align:center}
+.employee-list-metrics>div,.cash-debt-metrics>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.employee-list-metrics small,.cash-debt-metrics small{font-size:10px;color:var(--mut)}
+.employee-list-metrics b,.cash-debt-metrics b{font-size:13px;overflow-wrap:anywhere}
+.employee-list-actions,.cash-debt-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.employee-list-actions .chip,.cash-debt-actions .chip{min-width:0;padding:8px 4px;font-size:10px;line-height:1.3;white-space:normal}
+.employee-profile-hero{margin:0 0 11px;padding:18px 16px 15px;border:1.5px solid #c49a42;border-radius:22px;background:linear-gradient(125deg,#173b62 0%,#102b49 72%,#0b2139 100%);color:#fff;box-shadow:0 9px 22px #17365d24;overflow:hidden}
+.employee-profile-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.employee-profile-person{display:flex;align-items:center;gap:13px;min-width:0}
+.employee-profile-person .person-avatar{border:2px solid #d5ad55;box-shadow:0 3px 12px #06182c55}
+.employee-profile-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+.employee-profile-text>b{font-size:19px;line-height:1.4;color:#fff;overflow-wrap:anywhere}
+.employee-profile-text>.ltr{font-size:13px;color:#f0f4fa}
+.employee-status{display:inline-flex;align-self:flex-start;margin-top:3px;padding:4px 9px;border-radius:20px;font-size:10px;font-weight:800}
+.employee-status.is-negative{background:#c94d55;color:#fff}
+.employee-status.is-positive{background:#078a61;color:#fff}
+.employee-status.is-zero{background:#64748b;color:#fff}
+.employee-photo-change{display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;border:1px solid #c49a42;border-radius:12px;background:#ffffff15;color:#fff}
+.employee-photo-change svg{width:19px;height:19px}
+.employee-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:15px;padding-top:12px;border-top:1px solid #ffffff38;text-align:center}
+.employee-profile-stats>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.employee-profile-stats span{font-size:10px;color:#e0e9f2}
+.employee-profile-stats b{font-size:18px;line-height:1.25;color:#fff;font-weight:850;overflow-wrap:anywhere}
+.employee-balance-panel{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 10px;padding:14px 12px;border:1px solid #c49a42;border-radius:18px;background:linear-gradient(110deg,#fffaf0,#fff2d8);text-align:center}
+.employee-balance-panel small{font-size:10px;color:#56677a}
+.employee-balance-panel strong{font-size:27px;line-height:1.25}
+.employee-balance-panel b{font-size:12px}
+.employee-balance-panel.is-negative strong,.employee-balance-panel.is-negative b{color:#c6535a}
+.employee-balance-panel.is-positive strong,.employee-balance-panel.is-positive b{color:#168b65}
+.employee-balance-panel.is-zero strong,.employee-balance-panel.is-zero b{color:#53657a}
+.employee-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 10px}
+.employee-info-grid>div{display:flex;flex-direction:column;gap:4px;padding:11px 10px;border:1px solid #e1e7ed;border-radius:14px;background:#f7f9fc;min-width:0}
+.employee-info-grid small{font-size:10px;color:#68798b}
+.employee-info-grid b{font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.employee-task-card{margin:0 0 11px;padding:12px;border:1px solid #e0e6ed;border-radius:16px;background:var(--card);color:var(--ink);font-size:12px;line-height:1.7;white-space:pre-wrap}
+.employee-task-heading{display:flex;align-items:center;gap:8px;margin-bottom:7px;color:#173b62}
+.employee-task-heading svg{width:19px;height:19px}
+.employee-profile-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+.employee-profile-actions .chip{flex:1;min-width:calc(50% - 7px);padding:9px 7px}
+.employee-delete-chip{color:#c6535a;border-color:#e5b9bc}
+.employee-detail-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.employee-detail-action{display:flex;align-items:center;gap:9px;min-width:0;padding:11px;border:1px solid #dce3eb;border-radius:17px;background:var(--card);color:var(--ink);text-align:right;box-shadow:0 3px 10px #17365d0a}
+.employee-detail-action>.sym{width:42px;height:42px;flex:0 0 auto;border:1px solid #c49a42;border-radius:13px;background:linear-gradient(145deg,#17365d,#102b49);color:#fff}
+.employee-detail-action>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.employee-detail-action b{font-size:12px}
+.employee-detail-action small{font-size:9px;color:var(--mut);line-height:1.35}
+.employee-movement-card{margin:0 0 9px;padding:12px;border:1px solid #e1e7ed;border-right:4px solid #d94848;border-radius:15px;background:var(--card)}
+.employee-movement-card.is-returned{border-right-color:#15966f}
+.employee-movement-actions{display:flex;gap:7px;margin-top:8px}
+.cash-debt-summary{margin:0 0 13px;padding:15px;border:1.5px solid #c49a42;border-radius:21px;background:linear-gradient(125deg,#173b62 0%,#102b49 76%,#0b2139 100%);color:#fff;box-shadow:0 8px 20px #17365d1c}
+.cash-debt-total{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:13px;padding:12px 8px;border:1px solid #ffffff37;border-radius:15px;background:#ffffff0d;text-align:center}
+.cash-debt-total small{font-size:10px;color:#dbe5ef}
+.cash-debt-total strong{font-size:27px;line-height:1.2;color:#ffd978}
+.cash-debt-total b{font-size:11px;color:#fff}
+.cash-debt-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;padding-top:11px;border-top:1px solid #ffffff38;text-align:center}
+.cash-debt-summary-grid>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cash-debt-summary-grid small{font-size:10px;color:#dbe5ef}
+.cash-debt-summary-grid b{font-size:13px;color:#fff;overflow-wrap:anywhere}
+.cash-debt-card{margin:0 0 11px;padding:13px;border:1px solid #dce3eb;border-radius:19px;box-shadow:0 4px 13px #17365d0b;cursor:pointer}
+.cash-debt-amount strong{color:#c6535a}
+.cash-debt-amount small{color:#a64b51}
+.cash-debt-collect{border-color:#9bd8bd!important;color:#087f5b!important;background:#effaf4!important}
+.cash-debt-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dark .employee-list-card,.dark .employee-info-grid>div,.dark .employee-task-card,.dark .employee-movement-card,.dark .cash-debt-card{background:#18293d;border-color:#31465e}
+.dark .employee-info-grid small{color:#b5c2d1}
+.dark .employee-task-heading{color:#e7c66f}
+.dark .employee-balance-panel{background:linear-gradient(110deg,#29384a,#263449);border-color:#8f733b}
+@media(max-width:420px){
+  .employee-list-card,.cash-debt-card{padding:11px}
+  .employee-list-summary-grid b{font-size:12px}
+  .employee-list-balance strong,.cash-debt-amount strong{font-size:15px}
+  .employee-profile-stats b{font-size:16px}
+  .employee-detail-action{padding:9px 7px;gap:6px}
+  .employee-detail-action>.sym{width:36px;height:36px}
+  .employee-list-actions .chip,.cash-debt-actions .chip{font-size:9px}
+}
