@@ -455,3 +455,21 @@ body.dark .customer-credit-heading{color:#e4ca88}
 .dark .manage-trash-card{border-color:#74484c}
 @media(max-width:390px){.manage-action-grid,.manage-record-grid{gap:7px}.manage-action-card{gap:7px;min-height:100px;padding:10px 8px}.manage-action-icon{width:37px;height:37px;flex-basis:37px}.manage-action-icon svg{width:20px;height:20px}.manage-action-copy>b{font-size:11px}.manage-action-copy>small,.manage-action-copy>em{font-size:8px}.manage-record-card{min-height:137px;padding:10px}.manage-record-card>b{font-size:13px}}
 .dark .manage-hero{border-color:#b18b3b}
+
+
+/* v2.9.6 — employee, guarantor and partner profile photos */
+.person-avatar{display:inline-flex;align-items:center;justify-content:center;object-fit:cover;object-position:center;border-radius:50%;border:2px solid var(--gold,#c49a42);background:#edf2f8;flex:0 0 auto;overflow:hidden;box-shadow:0 3px 10px #102b4920}
+.person-avatar-fallback{background:linear-gradient(145deg,#17365d,#102b49);color:#fff}
+.person-avatar-fallback svg{width:52%;height:52%;stroke:#fff;stroke-width:1.8}
+.person-identity{display:inline-flex;align-items:center;gap:9px;min-width:0;vertical-align:middle}
+.person-identity-text{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:2px}
+.person-photo-editor{display:flex;align-items:center;gap:14px;padding:13px;margin:12px 0;border:1px solid #d8e2ee;border-radius:18px;background:linear-gradient(135deg,#f7f9fc,#edf2f8)}
+.person-photo-editor-copy{min-width:0;flex:1}
+.person-photo-editor-copy>b{color:#17365d}
+.person-photo-editor .chip{display:inline-flex;align-items:center;gap:5px}
+.person-photo-editor .chip svg{width:17px;height:17px}
+.person-header-title{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:min(62vw,460px)}
+.person-header-title>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.dark .person-photo-editor{background:#18293d;border-color:#31465e}
+body.dark .person-photo-editor-copy>b{color:#e6eef8}
+.person-profile-heading{display:flex;align-items:center;gap:12px;min-width:0}
