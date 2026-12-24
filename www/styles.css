@@ -579,3 +579,62 @@ body.dark .person-photo-editor-copy>b{color:#e6eef8}
   .employee-detail-action>.sym{width:36px;height:36px}
   .employee-list-actions .chip,.cash-debt-actions .chip{font-size:9px}
 }
+
+
+/* v2.9.8: compact icon-only primary navigation to reclaim screen space */
+.bottom{
+  border-top:1px solid #dce4ed;
+  padding:0;
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+  box-shadow:0 -4px 16px #132d4d0b;
+}
+.bottom .nav{
+  display:flex;
+  align-items:center;
+  justify-content:space-around;
+  gap:5px;
+  padding:4px 9px;
+  min-height:52px;
+}
+.bottom .nav button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:1 1 0;
+  min-width:0;
+  min-height:44px;
+  padding:0;
+  margin:0;
+  font-size:0;
+  line-height:0;
+  text-align:center;
+  color:#64758a;
+  -webkit-tap-highlight-color:transparent;
+}
+.bottom .nav button .ic{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:40px;
+  margin:0 auto;
+  padding:0;
+  border-radius:13px;
+}
+.bottom .nav button .ic svg{width:22px;height:22px}
+.bottom .nav button.on .ic{
+  background:linear-gradient(145deg,#17365d,#102b49);
+  border:1px solid #c49a35;
+  color:#fff;
+  box-shadow:0 3px 9px #17365d20;
+}
+.bottom .nav button:focus-visible .ic{outline:2px solid #c49a35;outline-offset:2px}
+.home-wrap{padding-bottom:78px}
+@media(max-width:380px){
+  .bottom .nav{min-height:48px;padding:3px 7px}
+  .bottom .nav button{min-height:42px}
+  .bottom .nav button .ic{width:42px;height:38px;border-radius:12px}
+  .bottom .nav button .ic svg{width:21px;height:21px}
+  .home-wrap{padding-bottom:72px}
+}
+@media(min-width:700px){.home-wrap{padding-bottom:78px}}
