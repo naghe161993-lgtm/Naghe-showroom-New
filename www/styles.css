@@ -117,3 +117,34 @@ header.brand-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax
 .header-search .ic svg{width:19px;height:19px}
 .header-search:active{background:#e8eef5}
 @media(max-width:380px){header.brand-header{padding:7px 8px;gap:4px}.brand-actions{gap:2px}.brand-actions .ic{padding:3px}.brand-actions .ic svg{width:19px;height:19px}.header-search{width:88px;padding:4px 6px;font-size:12px}.brand-center .brand-word-image{width:108px;height:51px}}
+
+
+/* Complete professional icon refresh across all app screens */
+:root{--p:#17365d;--pd:#132d4d;--soft:#edf2f7;--green:#19a982;--red:#dc5555;--gold:#c49a35}
+header.brand-header{grid-template-columns:auto minmax(0,1fr) auto}
+header.brand-header .brand-spacer{grid-column:2;grid-row:1}
+header.brand-header .brand-center{grid-column:3;grid-row:1;justify-self:end}
+header.brand-header .brand-actions{grid-column:1;grid-row:1;justify-self:start;direction:ltr}
+.brand-center .brand-word-image{width:clamp(125px,29vw,200px);height:60px}
+.brand-actions .ic{width:38px;height:38px;border:1px solid #e1e8ef;background:#f7f9fb;border-radius:13px;transition:background .15s,transform .15s}
+.brand-actions .ic:active{background:#eaf0f6;transform:scale(.95)}
+.ic svg,.sym svg,.nav .ic svg,.option>svg,.options button>svg{stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+.sym{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#eaf0f7,#f7f9fc);color:#17365d;border:1px solid #dbe4ee;box-shadow:0 2px 5px #17365d0b}
+.sym.sm{width:38px;height:38px;border-radius:12px}
+.sym svg{width:25px;height:25px}
+.quicktile{border-radius:20px;border:1px solid #dce5ee;box-shadow:0 5px 16px #17365d0a;min-height:112px;padding:14px 9px;gap:9px}
+.quicktile .sym{width:50px;height:50px;border-radius:16px;background:#edf3f8;color:#17365d;border:1px solid #d9e4ee}
+.quicktile .small{font-size:13.5px;line-height:1.4}
+.card .row>.sym{margin-inline:1px}
+.btn,.chip{border-radius:14px;transition:filter .15s,transform .12s}
+.btn:active,.chip:active{transform:scale(.98);filter:brightness(.97)}
+.nav button .ic{width:54px;height:35px;border-radius:13px;color:#63758a}
+.nav button.on .ic{background:#e9eff6;color:#17365d}
+.nav button.on{color:#17365d}
+.fab{border-radius:18px;background:#17365d;color:#fff;box-shadow:0 8px 20px #17365d30}
+.empty .ic{width:74px;height:74px;border-radius:23px;background:#edf2f7;color:#17365d;display:flex;align-items:center;justify-content:center}
+.empty .ic svg{width:40px;height:40px;stroke:#17365d}
+.option .sym{background:#f0f4f8;color:#17365d}
+body.dark .sym,body.dark .quicktile .sym,body.dark .brand-actions .ic{background:#303b4d;border-color:#46536a;color:#dbe8f8}
+body.dark .nav button.on .ic{background:#303b4d;color:#dbe8f8}
+@media(max-width:380px){.brand-center .brand-word-image{width:112px;height:52px}.brand-actions .ic{width:33px;height:33px}.brand-actions .ic svg{width:19px;height:19px}.sym{width:43px;height:43px}.quicktile .sym{width:45px;height:45px}}
