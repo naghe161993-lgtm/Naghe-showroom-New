@@ -153,7 +153,7 @@ async function uploadLocal(force=false) {
       committedRevision = next;
       tx.set(cloudRef, { generation, chunkCount: parts.length, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
     });
-    knownRevision = committedRevision; setMeta({revision:committedRevision});
+    knownRevision = committedRevision; setMeta({revision:committedRevision}); try{localStorage.removeItem('nageh_local_pending_sync_v1')}catch(_){}
     await cleanupOldGeneration(oldGeneration,generation);
     dirty = false; pendingCloud = null; showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`);
   } catch (e) {
@@ -197,7 +197,13 @@ async function startCloud(user) {
         showCloudNotice('لا توجد نسخة سحابية بعد، وهذا الهاتف لا يحتوي على بيانات أصلية. افتح التطبيق أولاً من الهاتف الذي يحتوي على بيانات المعرض.',true); return;
       }
     } else {
-      const d=snap.data();
+      let d=snap.data();
+      if (localStorage.getItem('nageh_local_pending_sync_v1')==='1' && localHasBusinessData()) {
+        knownRevision=Number(d.revision||0); dirty=true;
+        await uploadLocal(true);
+        const refreshed=await getDoc(cloudRef);
+        if(refreshed.exists()) d=refreshed.data();
+      }
       if (localHasBusinessData() && meta().revision == null) {
         const ok=confirm('توجد بيانات محلية على هذا الهاتف ونسخة سحابية موجودة. هل تريد تنزيل النسخة السحابية؟ سيتم الاحتفاظ بنسخة استرداد من البيانات المحلية قبل الاستبدال.');
         if (!ok) { showCloudNotice('لم يتم استبدال البيانات المحلية. راجع النسخة قبل المتابعة.',true); return; }
