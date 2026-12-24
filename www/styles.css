@@ -188,3 +188,99 @@ body.dark .sym:not(.sm),body.dark .quicktile .sym:not(.sm),body.dark .nav button
   .sym:not(.sm){width:44px;height:44px;border-radius:14px}
   .quicktile .sym:not(.sm){width:46px;height:46px}
 }
+
+/* Customer profile photos and the premium customer-account layout */
+.customer-avatar{display:inline-flex;align-items:center;justify-content:center;object-fit:cover;object-position:center;border-radius:50%;border:2px solid var(--gold,#c49a42);background:#edf2f8;flex:0 0 auto;overflow:hidden;box-shadow:0 3px 10px #102b4920}
+.customer-avatar-fallback{background:linear-gradient(145deg,#17365d,#102b49);color:#fff}
+.customer-avatar-fallback svg{width:52%;height:52%;stroke:#fff;stroke-width:1.8}
+.customer-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.customer-identity-text{display:flex;flex-direction:column;min-width:0;gap:2px}
+.customer-header-title{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:min(58vw,460px)}
+.customer-header-title>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.customer-photo-editor{display:flex;align-items:center;gap:14px;padding:13px;margin:12px 0;border:1px solid #d8e2ee;border-radius:18px;background:linear-gradient(135deg,#f7f9fc,#edf2f8)}
+.customer-photo-editor-copy{min-width:0;flex:1}
+.customer-photo-editor-copy>b{color:#17365d}
+.customer-photo-editor .chip{display:inline-flex;align-items:center;gap:5px}
+.customer-photo-editor .chip svg{width:17px;height:17px}
+.customer-profile-hero{margin:0 0 12px;padding:18px 16px 16px;border:1.5px solid #c49a42;border-radius:22px;background:linear-gradient(125deg,#173b62 0%,#102b49 72%,#0b2139 100%);color:#fff;box-shadow:0 9px 22px #17365d24;overflow:hidden;position:relative}
+.customer-profile-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.customer-profile-person{display:flex;align-items:center;gap:13px;min-width:0}
+.customer-profile-person .customer-avatar{border-width:2px;border-color:#d5ad55;box-shadow:0 3px 12px #06182c55}
+.customer-profile-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.customer-profile-text>b{font-size:18px;line-height:1.4;color:#fff;overflow-wrap:anywhere}
+.customer-profile-text>.ltr{font-size:14px;color:#f0f4fa}
+.customer-status{display:inline-flex;align-self:flex-start;margin-top:3px;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:800}
+.customer-status.is-ok{background:#078a61;color:white}
+.customer-status.is-late{background:#ce5358;color:white}
+.customer-photo-change{display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;border:1px solid #c49a42;border-radius:12px;background:#ffffff15;color:#fff}
+.customer-photo-change svg{width:19px;height:19px}
+.customer-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:15px;padding-top:12px;border-top:1px solid #ffffff38;text-align:center}
+.customer-profile-stats>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.customer-profile-stats span{font-size:12px;color:#e0e9f2}
+.customer-profile-stats b{font-size:23px;line-height:1.25;color:#fff;font-weight:850;overflow-wrap:anywhere}
+.customer-profile-stats b.customer-amount-due{color:#ffb8ad}
+.customer-overview-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 12px;padding:11px 4px;border:1px solid #ecd7a6;border-radius:17px;background:linear-gradient(110deg,#fff9e9,#fff1cd);box-shadow:0 3px 10px #ad853011}
+.customer-overview-strip>div{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;padding:0 5px;text-align:center}
+.customer-overview-strip>div+div{border-right:1px solid #dfbd6e}
+.customer-overview-strip span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;color:#17365d;line-height:1.3}
+.customer-overview-strip span svg{width:14px;height:14px}
+.customer-overview-strip b{font-size:12px;color:#17365d;line-height:1.35;overflow-wrap:anywhere}
+.customer-overview-strip small{font-size:10.5px;color:#667587}
+.customer-overview-strip .has-overdue b,.customer-overview-strip .has-overdue span{color:#c6474d}
+.customer-contact-actions{margin-bottom:12px}
+.customer-contact-actions .btn{min-height:48px;border-radius:15px;font-size:15px}
+.customer-statement-card{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid #d8e0e9;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 4px 13px #17365d0b;text-align:right}
+.customer-statement-card .customer-action-icon{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border:1px solid #c49a42;border-radius:15px;background:linear-gradient(145deg,#17365d,#102b49);color:#fff;flex:0 0 auto}
+.customer-statement-card .customer-action-icon svg{width:27px;height:27px}
+.customer-statement-card>span.grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.customer-statement-card b{font-size:15px;color:var(--ink)}
+.customer-statement-card small{font-size:11px;color:var(--mut);line-height:1.4}
+.customer-statement-card>svg{width:20px;height:20px;color:#17365d;flex:0 0 auto}
+.customer-overdue-card{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid #e6a6a9;border-radius:17px;background:linear-gradient(110deg,#fff,#fff3f3)}
+.customer-overdue-copy{display:flex;flex-direction:column;gap:2px}
+.customer-overdue-copy>b{font-size:15px;color:#bd454b}
+.customer-overdue-copy>span{font-size:11px;color:#7f858d}
+.customer-overdue-card .btn{min-width:86px}
+.customer-credit-panel{padding:14px;border:1px solid #17365d!important;border-radius:20px;box-shadow:0 5px 15px #17365d12}
+.customer-credit-heading{display:flex;align-items:center;justify-content:center;gap:9px;margin:-2px 0 12px;color:#17365d}
+.customer-credit-heading>span:first-child{display:flex;align-items:center;justify-content:center;width:33px;height:33px;border:1px solid #c49a42;border-radius:11px;background:#17365d;color:#fff}
+.customer-credit-heading>span:first-child svg{width:18px;height:18px}
+.customer-credit-heading>b{font-size:16px;white-space:nowrap}
+.customer-credit-rule{height:2px;flex:1;background:linear-gradient(90deg,transparent,#c49a42)}
+.customer-credit-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.customer-credit-stats>div{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:10px 11px;border:1px solid #e5eaf0;border-radius:14px;background:#f6f8fb;min-width:0}
+.customer-credit-stats span{display:flex;align-items:center;gap:5px;font-size:11px;color:#243b57;min-width:0}
+.customer-credit-stats span svg{width:18px;height:18px;flex:0 0 auto}
+.customer-credit-stats b{font-size:14px;font-weight:850;white-space:nowrap}
+.customer-credit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.customer-credit-actions .btn{width:100%;min-width:0;min-height:44px;padding:9px 7px;font-size:12px;white-space:normal}
+.customer-credit-actions .btn svg{width:18px;height:18px;flex:0 0 auto}
+.customer-credit-actions .customer-credit-whatsapp{grid-column:1/-1;min-height:48px;font-size:14px}
+.customer-data-card{margin-top:12px}
+.customer-section-title{margin-top:18px}
+.customer-contract-card{border-color:#dfe5ed}
+body.dark .customer-photo-editor{background:#242e3d;border-color:#46536a}
+body.dark .customer-photo-editor-copy>b{color:#e6eef8}
+body.dark .customer-overview-strip{background:#3b3322;border-color:#806b3e}
+body.dark .customer-overview-strip span,body.dark .customer-overview-strip b{color:#f4deb0}
+body.dark .customer-overview-strip>div+div{border-color:#806b3e}
+body.dark .customer-statement-card,body.dark .customer-overdue-card{background:#242a38;border-color:#46536a}
+body.dark .customer-statement-card b{color:#edf0ff}
+body.dark .customer-credit-stats>div{background:#2b3444;border-color:#46536a}
+body.dark .customer-credit-stats span{color:#e5edf8}
+body.dark .customer-credit-heading{color:#e4ca88}
+@media(max-width:390px){
+ .customer-profile-hero{padding:14px 12px}
+ .customer-profile-person{gap:9px}
+ .customer-profile-text>b{font-size:15px}
+ .customer-profile-stats b{font-size:20px}
+ .customer-overview-strip{padding:9px 2px}
+ .customer-overview-strip span{font-size:10px}
+ .customer-overview-strip b{font-size:10.5px}
+ .customer-overview-strip small{font-size:9.5px}
+ .customer-credit-stats>div{padding:9px 7px}
+ .customer-credit-stats b{font-size:12px}
+ .customer-credit-stats span{font-size:10px}
+ .customer-credit-actions .btn{font-size:11px;padding:8px 5px}
+ .customer-header-title{max-width:55vw}
+}

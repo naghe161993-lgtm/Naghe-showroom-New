@@ -78,7 +78,7 @@ function removeNotice(){ if (cloudNoticeTimer) clearTimeout(cloudNoticeTimer); c
 function payloadFromLocal() {
   const db = window.nagehGetDB();
   const clean = structuredClone(db || {});
-  // الصور والمرفقات تبقى محلية ولا تُرفع إلى Firestore.
+  // المرفقات الكبيرة تبقى محلية؛ صورة الملف الشخصي المصغّرة محفوظة داخل سجل الزبون وتنتقل معه.
   delete clean.media;
   return clean;
 }
