@@ -148,3 +148,43 @@ header.brand-header .brand-actions{grid-column:1;grid-row:1;justify-self:start;d
 body.dark .sym,body.dark .quicktile .sym,body.dark .brand-actions .ic{background:#303b4d;border-color:#46536a;color:#dbe8f8}
 body.dark .nav button.on .ic{background:#303b4d;color:#dbe8f8}
 @media(max-width:380px){.brand-center .brand-word-image{width:112px;height:52px}.brand-actions .ic{width:33px;height:33px}.brand-actions .ic svg{width:19px;height:19px}.sym{width:43px;height:43px}.quicktile .sym{width:45px;height:45px}}
+
+
+/* v2.9.1: RTL-correct header placement + coherent navy/gold icon treatment */
+:root{--p:#17365d;--pd:#102b49;--soft:#edf2f7;--green:#159b73;--red:#cf5358;--gold:#c49a35}
+/* IMPORTANT: the document is dir=rtl, so grid column 1 is the right side. */
+header.brand-header{direction:rtl;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 12px;min-height:76px;background:#fff;border-bottom:1px solid #e4eaf1;box-shadow:0 3px 12px #132d4d0c}
+header.brand-header .brand-spacer{grid-column:2;grid-row:1;display:block;min-width:0}
+header.brand-header .brand-center{grid-column:1;grid-row:1;justify-self:end;display:flex;align-items:center;justify-content:flex-end}
+header.brand-header .brand-actions{grid-column:3;grid-row:1;justify-self:start;display:flex;align-items:center;gap:6px;direction:ltr;flex-wrap:nowrap;min-width:0}
+.brand-center .brand-word-image{width:clamp(112px,29vw,190px);height:58px;object-fit:contain;display:block;flex-shrink:0}
+.brand-actions .ic{width:38px;height:38px;padding:5px;border:1px solid #e1e7ef;border-radius:13px;background:#f8fafc;color:#17365d;transition:background .15s,transform .15s}
+.brand-actions .ic:active{background:#eaf0f6;transform:scale(.96)}
+.brand-actions .ic svg{width:21px;height:21px}
+.header-search{display:flex;align-items:center;justify-content:flex-start;gap:5px;width:clamp(88px,25vw,185px);min-width:0;min-height:38px;padding:5px 8px;border:1px solid #dce4ed;border-radius:14px;background:#f1f5f9;color:#607184;font-size:13px;white-space:nowrap}
+.header-search .ic{width:auto;height:auto;padding:0;border:0;background:transparent;color:#17365d}
+.header-search .ic svg{width:19px;height:19px}
+/* Larger action icons on cards use the approved navy + restrained gold identity. */
+.sym:not(.sm){width:50px;height:50px;border-radius:16px;background:linear-gradient(145deg,#17365d,#102b49);color:#fff;border:1px solid #c49a35;box-shadow:0 4px 11px #17365d22}
+.sym:not(.sm) svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.9}
+.quicktile .sym:not(.sm){width:52px;height:52px;border-radius:17px;background:linear-gradient(145deg,#17365d,#102b49);color:#fff;border:1px solid #c49a35;box-shadow:0 4px 11px #17365d22}
+.card{border-color:#dce4ed;box-shadow:0 4px 16px #17365d0b}
+.quicktile{border-color:#dce4ed;box-shadow:0 5px 15px #17365d0b}
+.nav button .ic{border:1px solid transparent}
+.nav button.on .ic{background:linear-gradient(145deg,#17365d,#102b49);border-color:#c49a35;color:#fff;box-shadow:0 3px 9px #17365d22}
+.nav button.on{color:#17365d}
+.fab{background:#17365d;color:#fff;border:1px solid #c49a35;box-shadow:0 8px 20px #17365d30}
+.btn:not(.out):not(.soft):not(.good):not(.bad){background:#17365d;border:1px solid #c49a35}
+.empty .ic{background:linear-gradient(145deg,#17365d,#102b49);border:1px solid #c49a35;color:#fff}
+.empty .ic svg{stroke:#fff}
+body.dark .sym:not(.sm),body.dark .quicktile .sym:not(.sm),body.dark .nav button.on .ic,body.dark .empty .ic{background:linear-gradient(145deg,#263f60,#172d49);border-color:#b58d36;color:#fff}
+@media(max-width:380px){
+  header.brand-header{padding:7px 7px;gap:4px;min-height:68px}
+  .brand-center .brand-word-image{width:clamp(104px,28vw,112px);height:51px}
+  .brand-actions{gap:3px}
+  .brand-actions .ic{width:33px;height:33px;padding:3px}
+  .brand-actions .ic svg{width:19px;height:19px}
+  .header-search{width:clamp(82px,25vw,94px);padding:4px 5px;font-size:12px}
+  .sym:not(.sm){width:44px;height:44px;border-radius:14px}
+  .quicktile .sym:not(.sm){width:46px;height:46px}
+}
