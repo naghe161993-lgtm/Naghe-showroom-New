@@ -638,3 +638,84 @@ body.dark .person-photo-editor-copy>b{color:#e6eef8}
   .home-wrap{padding-bottom:72px}
 }
 @media(min-width:700px){.home-wrap{padding-bottom:78px}}
+
+/* v2.9.9 — premium treasury dashboard, cash ledger filters and reports */
+.cash-hero{margin:0 0 12px;padding:17px 15px 12px;border:1px solid #c49a42;border-radius:22px;background:linear-gradient(132deg,#173b62 0%,#102b49 72%,#0b2139 100%);color:#fff;box-shadow:0 8px 22px #17365d1a}
+.cash-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cash-hero-top>div:first-child{min-width:0}
+.cash-hero-top small{font-size:11px;color:#d7e2ec}
+.cash-hero-top h2{margin:5px 0 2px;font-size:30px;line-height:1.2;color:#ffdc83;overflow-wrap:anywhere}
+.cash-hero-top h2 span{font-size:13px;color:#fff}
+.cash-hero-top p{margin:0;font-size:10px;color:#cad7e5}
+.cash-hero-mark{width:52px;height:52px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border:1px solid #d3ad55;border-radius:17px;background:#ffffff12;color:#f4d783}
+.cash-hero-mark svg{width:29px;height:29px}
+.cash-hero-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:15px;padding-top:12px;border-top:1px solid #ffffff34}
+.cash-hero-metrics>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cash-hero-metrics small{font-size:10px;color:#d9e3ed}
+.cash-hero-metrics b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.cash-positive{color:#75e0b3!important}.cash-negative{color:#ff9298!important}
+.cash-hero-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.cash-hero-actions button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:9px 4px;border:1px solid #ffffff35;border-radius:12px;background:#ffffff12;color:#fff;font-size:10px;font-weight:750}
+.cash-hero-actions button svg{width:16px;height:16px;flex:0 0 auto}
+.cash-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}
+.cash-quick-actions button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:49px;border-radius:15px;font-size:13px;font-weight:800;box-shadow:0 3px 10px #142b450c}
+.cash-quick-actions button span{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:#ffffff25}
+.cash-quick-actions svg{width:18px;height:18px}
+.cash-quick-in{background:#13845f;color:#fff;border:1px solid #0d7553}
+.cash-quick-out{background:#fff;color:#b9434c;border:1px solid #e5b9bd}
+.cash-period-card,.cash-filter-panel{margin:0 0 12px;padding:13px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 3px 12px #172c4508}
+.cash-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cash-section-heading>div{display:flex;flex-direction:column;gap:2px}
+.cash-section-heading b{font-size:14px;color:var(--ink)}
+.cash-section-heading small{font-size:10px;color:var(--mut)}
+.cash-section-heading>svg{width:21px;height:21px;color:#b18a32}
+.cash-date-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cash-date-filters label{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cash-date-filters label span{font-size:10px;color:var(--mut)}
+.cash-date-filters input,.cash-filter-row select{min-width:0;width:100%;height:40px;padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px}
+.cash-period-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+.cash-period-grid>div{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border-radius:12px;background:var(--soft);min-width:0}
+.cash-period-grid small{font-size:10px;color:var(--mut)}
+.cash-period-grid b{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.cash-period-foot{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:10px;color:var(--mut)}
+.cash-filter-panel .search{margin:0 0 9px;width:100%}
+.cash-filter-row{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+.cash-filter-row>.chips{display:flex;gap:5px;overflow:auto;flex:1;min-width:0;margin:0}
+.cash-filter-row>.chips .chip{flex:0 0 auto;padding:7px 9px;font-size:11px}
+.cash-filter-row>select{flex:1;min-width:0}
+.cash-filter-row>.chip{flex:0 0 auto;font-size:10px}
+.cash-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:15px 2px 9px}
+.cash-list-heading b{font-size:14px;color:var(--ink)}
+.cash-list-heading span{font-size:10px;color:var(--mut)}
+.cash-movement-card{display:flex;align-items:flex-start;gap:10px;margin:0 0 9px;padding:12px;border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:0 3px 12px #172c4508}
+.cash-movement-card.is-in{border-right:4px solid #13845f}.cash-movement-card.is-out{border-right:4px solid #c94d55}
+.cash-movement-icon{width:38px;height:38px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.cash-movement-icon svg{width:20px;height:20px}
+.cash-movement-icon.is-in{background:#e8f7ef;color:#13845f}.cash-movement-icon.is-out{background:#fff0f1;color:#c94d55}
+.cash-movement-content{flex:1;min-width:0}
+.cash-movement-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.cash-movement-head>b,.cash-movement-head>strong{min-width:0}
+.cash-movement-head>b{font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.cash-movement-head>strong{font-size:15px;white-space:nowrap;direction:ltr}
+.cash-movement-head>strong small{font-size:9px;font-weight:500}
+.cash-movement-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;margin-top:5px;font-size:10px;color:var(--mut);line-height:1.45}
+.cash-category-pill{padding:2px 7px;border:1px solid #d8e2ec;border-radius:20px;background:var(--soft);color:#52677e}
+.cash-movement-note{overflow-wrap:anywhere}
+.cash-movement-balance{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:10px;color:var(--mut)}
+.cash-movement-balance b{font-size:12px;white-space:nowrap}
+.cash-movement-actions{display:flex;justify-content:flex-end;gap:5px;margin-top:5px}
+.cash-movement-actions .ic{width:31px;height:31px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.cash-linked-note{display:flex;align-items:center;gap:5px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);font-size:9px;color:var(--mut)}
+.cash-linked-note svg{width:14px;height:14px;color:#b18a32}
+.cash-ledger-note{display:flex;align-items:flex-start;gap:8px;margin:12px 2px 0;padding:10px 11px;border:1px solid #e5d5a9;border-radius:13px;background:#fff9e9;color:#755c27;font-size:10px;line-height:1.55}
+.cash-ledger-note svg{width:16px;height:16px;flex:0 0 auto}
+.cash-form-intro{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border:1px solid #d6b86c;border-radius:13px;background:linear-gradient(120deg,#f6f8fb,#fff8e9)}
+.cash-form-intro b{font-size:13px;color:#17365d}.cash-form-intro small{font-size:10px;color:#68798b}
+.cash-breakdown-item{box-shadow:0 2px 8px #172c4508}
+.dark .cash-period-card,.dark .cash-filter-panel,.dark .cash-movement-card{background:#18293d;border-color:#31465e}
+.dark .cash-period-grid>div,.dark .cash-category-pill{background:#21364d;border-color:#3b526a;color:#d5dfeb}
+.dark .cash-date-filters input,.dark .cash-filter-row select{background:#142336;border-color:#354a60;color:#e3eaf1}
+.dark .cash-quick-out{background:#35232a;border-color:#6c3c46;color:#ff9ca3}
+.dark .cash-ledger-note{background:#342b1b;border-color:#80662f;color:#f0d58f}
+.dark .cash-form-intro{background:#253348;border-color:#876c39}.dark .cash-form-intro b{color:#f1d58f}.dark .cash-form-intro small{color:#c1cedc}
+@media(max-width:390px){.cash-hero{padding:14px 12px}.cash-hero-top h2{font-size:26px}.cash-hero-mark{width:45px;height:45px}.cash-hero-metrics b{font-size:13px}.cash-hero-actions button{font-size:9px}.cash-movement-card{padding:10px;gap:8px}.cash-movement-icon{width:34px;height:34px}.cash-movement-head>b{font-size:12px}.cash-movement-head>strong{font-size:13px}.cash-filter-row{gap:5px}.cash-filter-row>.chips .chip{padding:6px 7px}}
