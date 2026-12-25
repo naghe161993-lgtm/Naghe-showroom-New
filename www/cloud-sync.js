@@ -130,7 +130,7 @@ async function initializeCloudFromThisPhone() {
     if (snap.exists()) throw new Error('البيانات السحابية أُنشئت بالفعل على جهاز آخر. لن نستبدلها.');
     tx.set(cloudRef, { generation, chunkCount: parts.length, revision: 1, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
   });
-  knownRevision = 1; setMeta({revision:1}); showCloudNotice(`تم إنشاء النسخة السحابية الأولى بنجاح (${parts.length} جزء).`);
+  knownRevision = 1; setMeta({revision:1,lastSyncAt:new Date().toISOString()}); showCloudNotice(`تم إنشاء النسخة السحابية الأولى بنجاح (${parts.length} جزء).`);
 }
 async function uploadLocal(force=false) {
   if (!currentUser || busy) return;
@@ -153,12 +153,13 @@ async function uploadLocal(force=false) {
       committedRevision = next;
       tx.set(cloudRef, { generation, chunkCount: parts.length, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
     });
-    knownRevision = committedRevision; setMeta({revision:committedRevision}); try{localStorage.removeItem('nageh_local_pending_sync_v1')}catch(_){}
+    knownRevision = committedRevision; setMeta({revision:committedRevision,lastSyncAt:new Date().toISOString()}); try{localStorage.removeItem('nageh_local_pending_sync_v1')}catch(_){}
     await cleanupOldGeneration(oldGeneration,generation);
-    dirty = false; pendingCloud = null; showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`);
+    dirty = false; pendingCloud = null; showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`); return true;
   } catch (e) {
     if (e.message === 'CONFLICT') { dirty = true; showConflict(); }
     else showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}`, true);
+    return false;
   } finally { busy = false; }
 }
 function showConflict() {
@@ -172,7 +173,7 @@ function showConflict() {
     <button id="nagehKeepLocal" style="width:100%;padding:12px;margin:6px 0;background:#fff;border:1px solid #5968d8;color:#3948b4;border-radius:12px">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
     <button id="nagehCancelConflict" style="width:100%;padding:10px;margin-top:6px;border:0;background:#f1f2f5;border-radius:12px">ليس الآن</button></section>`;
   document.body.append(wrap);
-  $('nagehUseCloud').onclick=async()=>{try{const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');const d=snap.data();const remote=await downloadPayload(d);localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision});dirty=false;pendingCloud=null;wrap.remove();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.');}catch(e){showCloudNotice('تعذر تنزيل النسخة السحابية: '+e.message,true)}};
+  $('nagehUseCloud').onclick=async()=>{try{const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');const d=snap.data();const remote=await downloadPayload(d);localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision,lastSyncAt:new Date().toISOString()});dirty=false;pendingCloud=null;wrap.remove();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.');}catch(e){showCloudNotice('تعذر تنزيل النسخة السحابية: '+e.message,true)}};
   $('nagehKeepLocal').onclick=async()=>{const snap=await getDoc(cloudRef);if(snap.exists())knownRevision=Number(snap.data().revision||0);wrap.remove();await uploadLocal(true);};
   $('nagehCancelConflict').onclick=()=>wrap.remove();
 }
@@ -181,6 +182,24 @@ function queueSync() {
   dirty = true; clearTimeout(timer); timer=setTimeout(()=>uploadLocal(false),1800);
 }
 window.nagehCloudQueue = queueSync;
+window.nagehCloudGetStatus = () => ({
+  connected: !!currentUser,
+  email: currentUser?.email || '',
+  online: typeof navigator !== 'undefined' ? navigator.onLine : false,
+  busy,
+  dirty,
+  revision: knownRevision,
+  lastSyncAt: meta().lastSyncAt || null
+});
+window.nagehCloudSyncNow = async () => {
+  if (!currentUser) return {ok:false,message:'لم يتم تسجيل الدخول إلى حساب المعرض.'};
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return {ok:false,message:'لا يوجد اتصال بالإنترنت.'};
+  if (busy) return {ok:false,message:'هناك مزامنة أخرى قيد التنفيذ.'};
+  if (knownRevision === null) return {ok:false,message:'المزامنة الأولى لم تكتمل بعد؛ انتظر ظهور حالة الاتصال.'};
+  clearTimeout(timer); dirty = true;
+  const ok = await uploadLocal(false);
+  return ok ? {ok:true} : {ok:false,message:'لم تكتمل المزامنة. راجع رسالة حالة السحابة أعلى التطبيق.'};
+};
 window.addEventListener('online',()=>{if(currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),700)}});
 window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),500)}});
 async function startCloud(user) {
@@ -210,16 +229,16 @@ async function startCloud(user) {
         localStorage.setItem('nageh_first_cloud_recovery_'+Date.now(),JSON.stringify(payloadFromLocal()));
       }
       applyCloud(await downloadPayload(d));
-      knownRevision=Number(d.revision||0); setMeta({revision:knownRevision});
+      knownRevision=Number(d.revision||0); setMeta({revision:knownRevision,lastSyncAt:new Date().toISOString()});
       showCloudNotice('تم تحميل بيانات المعرض من السحابة.');
     }
     unsubscribe=onSnapshot(cloudRef, async snap2=>{
       if (!snap2.exists()) return;
       const d2=snap2.data(); const rev=Number(d2.revision||0);
-      if (knownRevision===null) { knownRevision=rev; setMeta({revision:rev}); firstSnapshot=false; return; }
+      if (knownRevision===null) { knownRevision=rev; setMeta({revision:rev,lastSyncAt:new Date().toISOString()}); firstSnapshot=false; return; }
       if (rev===knownRevision) { firstSnapshot=false; return; }
       if (dirty) { pendingCloud=d2; showConflict(); return; }
-      try { applyCloud(await downloadPayload(d2)); knownRevision=rev; setMeta({revision:rev}); showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.'); }
+      try { applyCloud(await downloadPayload(d2)); knownRevision=rev; setMeta({revision:rev,lastSyncAt:new Date().toISOString()}); showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.'); }
       catch(e) { showCloudNotice('تعذر تطبيق التحديث السحابي: '+e.message,true); }
       firstSnapshot=false;
     }, err=>showCloudNotice('انقطع الاتصال بالمزامنة: '+err.message,true));
