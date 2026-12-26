@@ -90,15 +90,16 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','
 
 function loginScreen(message='') {
   const root = $('app');
-  root.innerHTML = `<div style="min-height:100dvh;display:grid;place-items:center;padding:22px;background:#f6f7f9;color:#172033;font-family:Tahoma,Arial">
-    <section style="width:min(100%,430px);background:white;border:1px solid #e1e5ed;border-radius:24px;padding:24px;box-shadow:0 10px 35px #15254a12" dir="rtl">
-      <div style="text-align:center;font-size:25px;font-weight:800;color:#5362d4">معرض الناجح</div>
-      <p style="text-align:center;color:#687687">تسجيل الدخول إلى حساب المعرض الموحد</p>
-      ${message?`<div style="background:#fff0f0;color:#b42318;border-radius:12px;padding:10px;margin:12px 0">${escapeHtml(message)}</div>`:''}
-      <label style="display:block;margin:14px 0 6px">البريد الإلكتروني</label><input id="nagehEmail" type="email" autocomplete="username" style="width:100%;padding:14px;border:1px solid #ccd3df;border-radius:12px;box-sizing:border-box">
-      <label style="display:block;margin:14px 0 6px">كلمة المرور</label><input id="nagehPassword" type="password" autocomplete="current-password" style="width:100%;padding:14px;border:1px solid #ccd3df;border-radius:12px;box-sizing:border-box">
-      <button id="nagehLogin" style="width:100%;padding:14px;margin-top:18px;background:#5968d8;color:white;border:0;border-radius:13px;font-weight:bold">دخول</button>
-      <p style="font-size:12px;color:#687687;line-height:1.7">استخدم حساب المعرض الذي أنشأته في Firebase. لا تنشئ حسابات موظفين إضافية.</p>
+  root.innerHTML = `<div class="nageh-login-screen" style="min-height:100dvh;display:grid;place-items:center;padding:22px;background:var(--bg,#FFFFFF);color:var(--ink,#0F172A);font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif">
+    <section class="nageh-login-panel" style="width:min(100%,430px);background:var(--card,#F8FAFC);border:1.5px solid var(--gold,#C59B27);border-radius:24px;padding:26px 24px;box-shadow:0 12px 36px rgba(6,95,70,0.12)" dir="rtl">
+      <div style="text-align:center;margin-bottom:8px"><img src="./logo.png" alt="معرض الناجح" style="width:64px;height:64px;border-radius:18px;border:2px solid var(--gold,#C59B27);object-fit:cover;box-shadow:0 6px 16px rgba(6,95,70,0.18)"></div>
+      <div style="text-align:center;font-size:24px;font-weight:800;color:var(--p,#065F46)">معرض الناجح</div>
+      <p style="text-align:center;color:var(--mut,#475569);font-size:13.5px;margin:4px 0 18px">تسجيل الدخول إلى حساب المعرض الموحد</p>
+      ${message?`<div style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;margin:12px 0;font-size:13px">${escapeHtml(message)}</div>`:''}
+      <label style="display:block;margin:12px 0 6px;font-size:13px;font-weight:700;color:var(--p,#065F46)">البريد الإلكتروني</label><input id="nagehEmail" type="email" autocomplete="username" style="width:100%;min-height:46px;padding:11px 14px;border:1.5px solid var(--line,#CBD5E1);border-radius:12px;background:var(--input-bg,#FFFFFF);color:var(--ink,#0F172A);font-family:inherit;font-size:14px;box-sizing:border-box;outline:none">
+      <label style="display:block;margin:12px 0 6px;font-size:13px;font-weight:700;color:var(--p,#065F46)">كلمة المرور</label><input id="nagehPassword" type="password" autocomplete="current-password" style="width:100%;min-height:46px;padding:11px 14px;border:1.5px solid var(--line,#CBD5E1);border-radius:12px;background:var(--input-bg,#FFFFFF);color:var(--ink,#0F172A);font-family:inherit;font-size:14px;box-sizing:border-box;outline:none">
+      <button id="nagehLogin" class="btn full" style="width:100%;min-height:46px;padding:11px 16px;margin-top:20px;background:var(--btn-primary-bg,#065F46);color:var(--btn-primary-ink,#FFFFFF);border:1.5px solid var(--gold,#C59B27);border-radius:12px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer">دخول</button>
+      <p style="font-size:12px;color:var(--mut,#64748B);line-height:1.7;margin:14px 0 0;text-align:center">استخدم حساب المعرض الذي أنشأته في Firebase. لا تنشئ حسابات موظفين إضافية.</p>
     </section></div>`;
   $('nagehLogin').onclick = async () => {
     const email = $('nagehEmail').value.trim(); const password = $('nagehPassword').value;
@@ -117,9 +118,9 @@ function authMessage(e) {
 }
 function showCloudNotice(text, error=false) {
   let n = $('nagehCloudNotice');
-  if (!n) { n=document.createElement('div'); n.id='nagehCloudNotice'; n.style.cssText='position:fixed;z-index:10000;top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 88px);left:12px;right:12px;max-width:560px;margin:auto;padding:10px 13px;border-radius:12px;font:13px Tahoma;line-height:1.6;text-align:center;box-shadow:0 3px 14px #0002;pointer-events:none;'; document.body.append(n); }
+  if (!n) { n=document.createElement('div'); n.id='nagehCloudNotice'; n.style.cssText="position:fixed;z-index:10000;top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 88px);left:12px;right:12px;max-width:560px;margin:auto;padding:11px 14px;border-radius:12px;font:600 13px 'Cairo','Tajawal',Tahoma,Arial,sans-serif;line-height:1.6;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.18);pointer-events:none;border:1px solid transparent;"; document.body.append(n); }
   if (cloudNoticeTimer) clearTimeout(cloudNoticeTimer);
-  n.style.background=error?'#fff0f0':'#eaf7ef'; n.style.color=error?'#a32121':'#17633b'; n.textContent=text;
+  n.style.background=error?'#fef2f2':'#ecfdf5'; n.style.color=error?'#b91c1c':'#065F46'; n.style.borderColor=error?'#fca5a5':'#C59B27'; n.textContent=text;
   // رسائل النجاح تختفي سريعًا، ورسائل الخطأ تبقى مدة أطول لقراءتها.
   cloudNoticeTimer = setTimeout(() => { n.remove(); cloudNoticeTimer=null; }, error ? 5000 : 2500);
 }
@@ -325,12 +326,12 @@ function showConflict() {
   let local = {};
   try { local = structuredClone(window.nagehGetDB() || {}); } catch {}
   const wrap = document.createElement('div'); wrap.id='nagehConflict';
-  wrap.style.cssText='position:fixed;inset:0;background:#0008;z-index:10001;display:grid;place-items:center;padding:18px;font-family:Tahoma';
-  wrap.innerHTML=`<section dir="rtl" style="background:white;color:#172033;border-radius:20px;padding:20px;width:min(100%,430px)">
-    <h3>نحتاج إلى تأكيد النسخة قبل المزامنة</h3><p style="line-height:1.8">وجدنا تعديلات محلية لم نتمكن من تأكيد مزامنتها، أو أن نسخة السحابة تغيرت على جهاز آخر. أوقفنا الاستبدال التلقائي حفاظًا على البيانات. اختر النسخة التي تريد اعتمادها؛ وسيتم الاحتفاظ بنسخة استرداد محلية قبل تنزيل السحابة.</p>
-    <button id="nagehUseCloud" style="width:100%;padding:12px;margin:6px 0;background:#5968d8;color:white;border:0;border-radius:12px">اعتماد بيانات السحابة على هذا الهاتف</button>
-    <button id="nagehKeepLocal" style="width:100%;padding:12px;margin:6px 0;background:#fff;border:1px solid #5968d8;color:#3948b4;border-radius:12px">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
-    <button id="nagehCancelConflict" style="width:100%;padding:10px;margin-top:6px;border:0;background:#f1f2f5;border-radius:12px">ليس الآن</button></section>`;
+  wrap.style.cssText="position:fixed;inset:0;background:rgba(7,25,18,0.68);backdrop-filter:blur(4px);z-index:10001;display:grid;place-items:center;padding:18px;font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif";
+  wrap.innerHTML=`<section dir="rtl" style="background:var(--card,#F8FAFC);color:var(--ink,#0F172A);border:1.5px solid var(--gold,#C59B27);border-radius:20px;padding:22px;width:min(100%,430px);box-shadow:0 20px 50px rgba(0,0,0,0.28)">
+    <h3 style="margin:0 0 8px;color:var(--p,#065F46);font-size:18px;font-weight:800">نحتاج إلى تأكيد النسخة قبل المزامنة</h3><p style="line-height:1.7;font-size:13.5px;color:var(--mut,#475569);margin:0 0 14px">وجدنا تعديلات محلية لم نتمكن من تأكيد مزامنتها، أو أن نسخة السحابة تغيرت على جهاز آخر. أوقفنا الاستبدال التلقائي حفاظًا على البيانات. اختر النسخة التي تريد اعتمادها؛ وسيتم الاحتفاظ بنسخة استرداد محلية قبل تنزيل السحابة.</p>
+    <button id="nagehUseCloud" class="btn full" style="width:100%;min-height:46px;padding:11px 14px;margin:6px 0;background:var(--btn-primary-bg,#065F46);color:var(--btn-primary-ink,#FFFFFF);border:1.5px solid var(--gold,#C59B27);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">اعتماد بيانات السحابة على هذا الهاتف</button>
+    <button id="nagehKeepLocal" class="btn out full" style="width:100%;min-height:46px;padding:11px 14px;margin:6px 0;background:var(--card,#FFFFFF);border:1.5px solid var(--gold,#C59B27);color:var(--p,#065F46);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
+    <button id="nagehCancelConflict" style="width:100%;min-height:44px;padding:10px;margin-top:6px;border:1px solid var(--line,#CBD5E1);background:var(--soft,#EEF2F6);color:var(--mut,#475569);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">ليس الآن</button></section>`;
   document.body.append(wrap);
   $('nagehUseCloud').onclick=async()=>{
     const button=$('nagehUseCloud');button.disabled=true;button.textContent='جارٍ التحقق والتنزيل…';
