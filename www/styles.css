@@ -764,3 +764,6 @@ body.dark .report-explain{background:#332d20;border-color:#6d5930;color:#ead59e}
 .audit-issue{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:12px}.audit-issue svg{width:16px;height:16px;color:#b7791f;flex-shrink:0}.audit-count{padding:6px 0;border-top:1px solid var(--line);font-size:12px}
 body.dark .settings-welcome{border-color:#9d7c3b}body.dark .settings-row .sym{background:linear-gradient(145deg,#263f60,#172d49);color:#f1d18a}body.dark .lock-security-note{background:#352b19;color:#f0d28a;border-color:#6e5428}body.dark .nageh-lock-panel{background:linear-gradient(160deg,#f8fafc,#e8edf3)}
 @media(max-width:380px){.nageh-lock-panel{padding:19px 15px 15px;border-radius:23px}.lock-keypad{gap:7px;max-width:250px}.lock-keypad button{min-height:44px}.settings-welcome{padding:15px}}
+
+/* Live cloud status panel */
+.cloud-status-details .row{align-items:flex-start;gap:10px;padding:7px 0}.cloud-status-details .row span{flex:1;min-width:0}.cloud-status-details .row b{max-width:62%;text-align:left;overflow-wrap:anywhere;font-size:12px;line-height:1.65}.cloud-status-details .line{margin:10px 0}
