@@ -63,6 +63,24 @@ const setMeta = x => localStorage.setItem(META_KEY, JSON.stringify(x));
 function localFingerprint(raw) { let a=2166136261,b=2246822519; for(let i=0;i<raw.length;i++){const c=raw.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,3266489917);} return raw.length+':'+(a>>>0).toString(36)+':'+(b>>>0).toString(36); }
 function stableJson(value) { if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'; if (Array.isArray(value)) return '[' + value.map(v => stableJson(v)).join(',') + ']'; return '{' + Object.keys(value).filter(k => value[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stableJson(value[k])).join(',') + '}'; }
 function payloadFingerprint(payload) { return localFingerprint(stableJson(payload || {})); }
+// يمنع إنشاء إصدار سحابي جديد إذا كانت الحمولة المحلية مطابقة بالفعل، حتى لو طلب المستخدم مزامنة يدوية.
+function decideUploadAction(localHash, remoteHash, knownRev, remoteRev) {
+  if (localHash === remoteHash) return 'identical';
+  if (knownRev !== null && Number(remoteRev) !== Number(knownRev)) return 'conflict';
+  return 'upload';
+}
+async function rememberRemotePayloadHash(remote, revision, hash) {
+  if (typeof remote?.payloadHash === 'string' && remote.payloadHash) return;
+  try {
+    await runTransaction(firestore, async tx => {
+      const snap = await tx.get(cloudRef);
+      if (!snap.exists()) return;
+      const current = snap.data();
+      if (Number(current.revision || 0) !== Number(revision) || current.generation !== remote.generation) return;
+      if (!current.payloadHash) tx.update(cloudRef, { payloadHash: hash });
+    });
+  } catch (e) { console.warn('Cloud payload fingerprint backfill deferred:', e); }
+}
 function localPendingState() { const marker=localStorage.getItem(PENDING_KEY); if(!marker)return {pending:false,verified:false}; if(marker==='1')return {pending:true,verified:true,legacy:true}; try { const parsed=JSON.parse(marker); const raw=localStorage.getItem(LOCAL_KEY)||''; return {pending:true,verified:parsed?.version===1 && typeof parsed.fingerprint==='string' && parsed.fingerprint===localFingerprint(raw),legacy:false}; } catch { return {pending:true,verified:false,legacy:false}; } }
 function isSetupOnlyPending(pending, hasBusinessData) { return !!pending?.pending && !!pending?.verified && !hasBusinessData; }
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,12 +143,13 @@ async function uploadParts(generation, parts) {
     await setDoc(doc(collection(cloudRef, 'chunks'), `${generation}_${i}`), { generation, index: i, data: parts[i] });
   }
 }
-async function downloadPayload(metaDoc) {
+async function downloadPayload(metaDoc, fromServer=false) {
   if (metaDoc.payload) return JSON.parse(metaDoc.payload);
   if (!metaDoc.generation || !Number.isInteger(metaDoc.chunkCount)) throw new Error('بيانات السحابة غير مكتملة أو بتنسيق غير معروف.');
   let serialized = '';
   for (let i = 0; i < metaDoc.chunkCount; i++) {
-    const partSnap = await getDoc(doc(collection(cloudRef, 'chunks'), `${metaDoc.generation}_${i}`));
+    const partRef = doc(collection(cloudRef, 'chunks'), `${metaDoc.generation}_${i}`);
+    const partSnap = fromServer ? await getDocFromServer(partRef) : await getDoc(partRef);
     if (!partSnap.exists() || partSnap.data().generation !== metaDoc.generation) throw new Error(`الجزء ${i + 1} غير موجود؛ لم يتم تغيير البيانات المحلية.`);
     serialized += partSnap.data().data || '';
   }
@@ -159,13 +178,14 @@ async function initializeCloudFromThisPhone() {
   const sourceFingerprint=localFingerprint(sourceLocalRaw);
   const changeSeqAtStart=localChangeSeq;
   const payload = payloadFromLocal();
+  const payloadHash = payloadFingerprint(payload);
   const { parts } = payloadParts(payload);
   const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
   await uploadParts(generation, parts);
   await runTransaction(firestore, async tx => {
     const snap = await tx.get(cloudRef);
     if (snap.exists()) throw new Error('البيانات السحابية أُنشئت بالفعل على جهاز آخر. لن نستبدلها.');
-    tx.set(cloudRef, { generation, chunkCount: parts.length, revision: 1, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
+    tx.set(cloudRef, { generation, chunkCount: parts.length, payloadHash, revision: 1, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
   });
   knownRevision = 1; setMeta({revision:1,lastSyncAt:new Date().toISOString()});
   if (localFingerprint(localStorage.getItem(LOCAL_KEY)||'')===sourceFingerprint && localChangeSeq===changeSeqAtStart) { try{localStorage.removeItem(PENDING_KEY)}catch{} dirty=false; }
@@ -176,39 +196,80 @@ async function initializeCloudFromThisPhone() {
 async function uploadLocal(force=false, allowDuringBootstrap=false) {
   if (!currentUser || busy || (!cloudReady && !allowDuringBootstrap)) return false;
   busy = true;
-  syncPhase = 'uploading'; protectionPaused = false; cloudStatusError = ''; syncDetail = 'جارٍ رفع البيانات إلى Firebase…'; emitCloudStatus();
+  syncPhase = 'checking'; protectionPaused = false; cloudStatusError = ''; syncDetail = 'جارٍ مقارنة بيانات الهاتف بالنسخة السحابية قبل تحديد الحاجة إلى الرفع…'; emitCloudStatus();
   let committedRevision = null;
-  const changeSeqAtStart = localChangeSeq;
-  const sourceLocalRaw = localStorage.getItem(LOCAL_KEY) || '';
-  const sourceLocalFingerprint = localFingerprint(sourceLocalRaw);
   try {
-    const payload = payloadFromLocal();
+    // اقرأ أحدث إصدار من الخادم، لا من ذاكرة التخزين المؤقت؛ فالمقارنة تسبق أي كتابة.
+    const serverSnap = await getDocFromServer(cloudRef);
+    if (!serverSnap.exists()) throw new Error('لا توجد نسخة سحابية. استخدم إنشاء النسخة الأولى.');
+    const remote = serverSnap.data();
+    const remoteRevision = Number(remote.revision || 0);
+    let remoteHash = typeof remote.payloadHash === 'string' && remote.payloadHash ? remote.payloadHash : '';
+    if (!remoteHash) {
+      // توافق رجعي: النسخ المنشأة قبل v2.11.5 لا تحتوي على بصمة؛ احسبها من أجزائها ثم خزّنها بأمان.
+      const remotePayload = await downloadPayload(remote, true);
+      remoteHash = payloadFingerprint(remotePayload);
+    }
+    let payload = payloadFromLocal();
+    let localHash = payloadFingerprint(payload);
+    let action = decideUploadAction(localHash, remoteHash, knownRevision, remoteRevision);
+
+    // لا ترفع نفس المحتوى مرة أخرى، حتى عند وجود علامة محلية قديمة أو ضغط مزامنة الآن.
+    if (action === 'identical') {
+      void rememberRemotePayloadHash(remote, remoteRevision, remoteHash);
+      knownRevision = remoteRevision;
+      setMeta({revision:remoteRevision,lastSyncAt:new Date().toISOString()});
+      try { localStorage.removeItem(PENDING_KEY); } catch {}
+      dirty = false; pendingCloud = null; protectionPaused = false;
+      syncPhase = 'synced'; syncDetail = 'بيانات الهاتف مطابقة تمامًا للنسخة السحابية؛ لا توجد بيانات جديدة تحتاج إلى رفع.'; cloudStatusError = '';
+      emitCloudStatus();
+      return true;
+    }
+    if (action === 'conflict') throw new Error('CONFLICT');
+
+    // التقط أحدث نسخة محلية بعد قراءة السحابة، لاحتمال حدوث تعديل أثناء المقارنة.
+    payload = payloadFromLocal();
+    localHash = payloadFingerprint(payload);
+    action = decideUploadAction(localHash, remoteHash, knownRevision, remoteRevision);
+    if (action === 'identical') {
+      void rememberRemotePayloadHash(remote, remoteRevision, remoteHash);
+      knownRevision = remoteRevision;
+      setMeta({revision:remoteRevision,lastSyncAt:new Date().toISOString()});
+      try { localStorage.removeItem(PENDING_KEY); } catch {}
+      dirty = false; pendingCloud = null; protectionPaused = false;
+      syncPhase = 'synced'; syncDetail = 'البيانات المحلية أصبحت مطابقة للنسخة السحابية؛ لم تكن هناك حاجة لرفع نسخة جديدة.'; cloudStatusError = '';
+      emitCloudStatus();
+      return true;
+    }
+    if (action === 'conflict') throw new Error('CONFLICT');
+
+    syncPhase = 'uploading'; syncDetail = 'تم اكتشاف تغييرات فعلية؛ جارٍ رفعها إلى Firebase…'; emitCloudStatus();
     const { parts } = payloadParts(payload);
-    let oldGeneration=null; try { const oldSnap=await getDoc(cloudRef); if(oldSnap.exists()) oldGeneration=oldSnap.data().generation||null; } catch {}
+    const uploadPayloadHash = localHash;
     const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
     // تُرفع كل الأجزاء أولاً؛ لا يُحدّث مؤشر النسخة إلا بعد اكتمالها كلها.
     await uploadParts(generation, parts);
     await runTransaction(firestore, async tx => {
       const snap = await tx.get(cloudRef);
       if (!snap.exists()) throw new Error('لا توجد نسخة سحابية. استخدم إنشاء النسخة الأولى.');
-      const remote = snap.data();
-      const rev = Number(remote.revision || 0);
-      // فحص المراجعة مطلوب دائمًا، حتى عند اعتماد النسخة المحلية يدويًا؛ لمنع الكتابة فوق تعديل وصل أثناء الرفع.
-      if (knownRevision !== null && rev !== knownRevision) throw new Error('CONFLICT');
+      const currentRemote = snap.data();
+      const rev = Number(currentRemote.revision || 0);
+      // لا نكتب فوق إصدار أحدث وصل من جهاز آخر أثناء تجهيز الأجزاء.
+      if (rev !== remoteRevision) throw new Error('CONFLICT');
       const next = rev + 1;
       committedRevision = next;
-      tx.set(cloudRef, { generation, chunkCount: parts.length, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
+      tx.set(cloudRef, { generation, chunkCount: parts.length, payloadHash: uploadPayloadHash, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
     });
     knownRevision = committedRevision;
     setMeta({revision:committedRevision,lastSyncAt:new Date().toISOString()});
-    await cleanupOldGeneration(oldGeneration,generation);
-    const currentRaw = localStorage.getItem(LOCAL_KEY) || '';
-    const unchangedDuringUpload = localFingerprint(currentRaw) === sourceLocalFingerprint && localChangeSeq === changeSeqAtStart;
+    await cleanupOldGeneration(remote.generation || null,generation);
+    const currentPayloadHash = payloadFingerprint(payloadFromLocal());
+    const unchangedDuringUpload = currentPayloadHash === uploadPayloadHash;
     if (unchangedDuringUpload) {
       try { localStorage.removeItem(PENDING_KEY); } catch {}
       dirty = false; pendingCloud = null;
-      syncPhase = 'synced'; protectionPaused = false; syncDetail = `اكتملت مزامنة البيانات (${parts.length} جزء).`; cloudStatusError = '';
-      showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`);
+      syncPhase = 'synced'; protectionPaused = false; syncDetail = `اكتملت مزامنة التغييرات الفعلية (${parts.length} جزء).`; cloudStatusError = '';
+      showCloudNotice(`تمت مزامنة التغييرات الجديدة على ${parts.length} جزء.`);
     } else {
       // حدث تعديل أثناء الرفع؛ لا نعتبره متزامنًا، ونرفع أحدث حالة في دورة مستقلة.
       dirty = true; syncPhase = 'pending'; syncDetail = 'تم رفع النسخة السابقة ويوجد تعديل أحدث ينتظر دورة المزامنة التالية.';
@@ -217,12 +278,12 @@ async function uploadLocal(force=false, allowDuringBootstrap=false) {
     return true;
   } catch (e) {
     if (e.message === 'CONFLICT') { dirty = true; syncPhase = 'paused'; protectionPaused = true; syncDetail = 'توقفت المزامنة لحماية البيانات بسبب اختلاف إصدار السحابة.'; cloudStatusError = ''; showConflict(); }
-    else { syncPhase = navigator.onLine ? 'error' : 'offline'; syncDetail = navigator.onLine ? 'تعذر إكمال الرفع؛ البيانات المحلية محفوظة.' : 'لا يوجد اتصال؛ التعديلات محفوظة محليًا وتنتظر عودة الإنترنت.'; cloudStatusError = e.message || e.code || 'خطأ غير معروف'; showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}. ستظل البيانات المحلية محفوظة ولن نستبدلها بنسخة السحابة.`, true); }
+    else { syncPhase = navigator.onLine ? 'error' : 'offline'; syncDetail = navigator.onLine ? 'تعذر إكمال فحص أو رفع البيانات؛ النسخة المحلية محفوظة.' : 'لا يوجد اتصال؛ التعديلات محفوظة محليًا وتنتظر عودة الإنترنت.'; cloudStatusError = e.message || e.code || 'خطأ غير معروف'; showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}. ستظل البيانات المحلية محفوظة ولن نستبدلها بنسخة السحابة.`, true); }
     return false;
   } finally {
     busy = false;
     emitCloudStatus();
-    // لا نكرر المحاولة الفاشلة كل 700 مللي ثانية؛ نعيد المحاولة تلقائيًا فقط إذا تغيرت البيانات أثناء رفع ناجح.
+    // نكرر المحاولة فقط إذا نجح رفع نسخة قديمة بينما تغيرت بيانات السجل محليًا.
     if (dirty && committedRevision !== null && currentUser && cloudReady && !$('nagehConflict')) {
       clearTimeout(timer);
       timer = setTimeout(() => uploadLocal(false), 700);
