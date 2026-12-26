@@ -2450,3 +2450,724 @@ body.dark .lock-bio { color: var(--gold) !important; }
   }
   .btn { font-size: 12.5px !important; padding: 9px 12px !important; }
 }
+
+/* v2.13.1 — Sunshine and warm paper themes */
+html[data-theme="sunshine"], body[data-theme="sunshine"]{--p:#0047AB;--pd:#003783;--bg:#FFFFFF;--card:#F8FAFC;--ink:#000000;--mut:#1E293B;--line:#94A3B8;--soft:#E8F0FF;--green:#087443;--red:#991B1B;--orange:#D95300;--pink:#B4235A;--stock-alert-bg:#FEF08A;--stock-alert:#991B1B}
+html[data-theme="sunshine"] body,body[data-theme="sunshine"]{background:#FFF!important;color:#000!important;font-weight:600}
+html[data-theme="sunshine"] .card,body[data-theme="sunshine"] .card{background:#F8FAFC!important;border:1.5px solid #94A3B8!important}
+html[data-theme="sunshine"] header,body[data-theme="sunshine"] header,html[data-theme="sunshine"] .bottom,body[data-theme="sunshine"] .bottom{background:#0047AB!important;color:#FFF!important}
+html[data-theme="sunshine"] header *,body[data-theme="sunshine"] header *,html[data-theme="sunshine"] .bottom *,body[data-theme="sunshine"] .bottom *{color:#FFF!important}
+html[data-theme="sunshine"] .btn,body[data-theme="sunshine"] .btn{background:#0047AB!important;color:#FFF!important}
+html[data-theme="sunshine"] .fab,body[data-theme="sunshine"] .fab{background:#D95300!important;color:#FFF!important}
+html[data-theme="sunshine"] .sym,body[data-theme="sunshine"] .sym,html[data-theme="sunshine"] .ic,body[data-theme="sunshine"] .ic{color:#D95300!important}
+html[data-theme="sunshine"] .stock-alert,body[data-theme="sunshine"] .stock-alert{background:#FEF08A!important;color:#991B1B!important}
+html[data-theme="paper"],body[data-theme="paper"]{--p:#2E4F3E;--pd:#203B2D;--bg:#EFE9DC;--card:#FAF7F0;--ink:#262422;--mut:#5C574F;--line:#D6CEBF;--soft:#E8E0D2;--green:#376A48;--red:#9E3B2B;--orange:#B87D28;--pink:#A85D74;--stock-alert-bg:#FBEAE5;--stock-alert:#9E3B2B}
+html[data-theme="paper"] body,body[data-theme="paper"]{background:#EFE9DC!important;color:#262422!important}
+html[data-theme="paper"] .card,body[data-theme="paper"] .card{background:#FAF7F0!important;border-color:#D6CEBF!important}
+html[data-theme="paper"] header,body[data-theme="paper"] header,html[data-theme="paper"] .bottom,body[data-theme="paper"] .bottom{background:#2E4F3E!important;color:#FAF7F0!important}
+html[data-theme="paper"] header *,body[data-theme="paper"] header *,html[data-theme="paper"] .bottom *,body[data-theme="paper"] .bottom *{color:#FAF7F0!important}
+html[data-theme="paper"] .btn,body[data-theme="paper"] .btn{background:#2E4F3E!important;color:#FAF7F0!important}
+html[data-theme="paper"] .fab,body[data-theme="paper"] .fab{background:#B87D28!important;color:#FFF!important}
+html[data-theme="paper"] .sym,body[data-theme="paper"] .sym,html[data-theme="paper"] .ic,body[data-theme="paper"] .ic{color:#B87D28!important}
+html[data-theme="paper"] .stock-alert,body[data-theme="paper"] .stock-alert{background:#FBEAE5!important;color:#9E3B2B!important}
+
+/* =====================================================================
+   v2.13.2 — Complete six-theme palette harmonization
+   Screen UI only. Printed report sheets (.paper) intentionally remain fixed.
+   ===================================================================== */
+
+/* Semantic colors stay consistent regardless of the selected brand theme. */
+html[data-theme], body[data-theme] {
+  --status-income: #087443;
+  --status-expense: #B42318;
+  --status-warning: #A15C00;
+  --status-info: var(--p);
+  --status-neutral: var(--mut);
+}
+html[data-theme].dark,
+html[data-theme] body.dark,
+body[data-theme].dark {
+  --status-income: #6EE7B7;
+  --status-expense: #FDA4AF;
+  --status-warning: #FCD34D;
+  --status-info: #93C5FD;
+  --status-neutral: #CBD5E1;
+}
+
+/* Complete daylight palette for the high-contrast outdoor theme. */
+html[data-theme="sunshine"] {
+  color-scheme: light;
+  --p: #0047AB;
+  --pd: #003783;
+  --p-mid: #1D65C1;
+  --p-bright: #2F78D5;
+  --gold: #D95300;
+  --gold-soft: #FFF1E8;
+  --gold-border: #F0A078;
+  --bg: #FFFFFF;
+  --card: #F8FAFC;
+  --card-elev: #FFFFFF;
+  --input-bg: #FFFFFF;
+  --ink: #000000;
+  --mut: #1E293B;
+  --line: #94A3B8;
+  --soft: #E8F0FF;
+  --soft-2: #EFF4FB;
+  --green: #087443;
+  --red: #991B1B;
+  --orange: #D95300;
+  --pink: #B4235A;
+  --doc: #0047AB;
+  --header-bg: #0047AB;
+  --header-ink: #FFFFFF;
+  --header-border: #0047AB;
+  --logo-pill-bg: #FFFFFF;
+  --logo-pill-border: #94A3B8;
+  --logo-pill-shadow: 0 2px 8px rgba(0,0,0,.14);
+  --hero-grad: linear-gradient(135deg, #0047AB 0%, #0757C1 62%, #003783 100%);
+  --hero-ink: #FFFFFF;
+  --hero-mut: #EAF2FF;
+  --hero-gold: #FFE0C7;
+  --btn-primary-bg: #0047AB;
+  --btn-primary-ink: #FFFFFF;
+  --btn-primary-border: #0047AB;
+  --btn-primary-shadow: 0 3px 10px rgba(0,71,171,.18);
+  --icon-box-bg: #FFF1E8;
+  --icon-box-ink: #D95300;
+  --icon-box-border: #F0A078;
+  --fab-bg: #D95300;
+  --fab-ink: #FFFFFF;
+  --fab-border: #D95300;
+  --nav-bg: #FFFFFF;
+  --nav-active-bg: #0047AB;
+  --nav-active-ink: #FFFFFF;
+  --nav-active-border: #0047AB;
+  --th-bg: #0047AB;
+  --th-ink: #FFFFFF;
+  --table-stripe: rgba(0,71,171,.035);
+  --overlay-bg: rgba(15,23,42,.58);
+  --lock-bg: linear-gradient(145deg,#0047AB,#003783);
+  --lock-panel-bg: #FFFFFF;
+  --lock-panel-ink: #000000;
+  --lock-key-bg: #F8FAFC;
+  --lock-key-ink: #0047AB;
+  --lock-key-border: #94A3B8;
+  --lock-btn-accent: #FFFFFF;
+  --toast-bg: #0047AB;
+  --toast-ink: #FFFFFF;
+  --stock-alert: #991B1B;
+  --stock-alert-border: #EAB308;
+  --stock-alert-bg: #FEF08A;
+  --shadow-card: 0 2px 8px rgba(15,23,42,.08);
+  --shadow-hero: 0 8px 20px rgba(0,71,171,.18);
+  --manage-navy: #0047AB;
+  --manage-gold: #D95300;
+  --manage-green: #087443;
+  --manage-teal: #1D65C1;
+  --manage-red: #991B1B;
+  --status-income: #087443;
+  --status-expense: #991B1B;
+  --status-warning: #991B1B;
+  --status-info: #0047AB;
+  --status-neutral: #1E293B;
+}
+html[data-theme="sunshine"] body,
+body[data-theme="sunshine"] {
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  font-weight: 600;
+  color-scheme: light;
+}
+html[data-theme="sunshine"] .card,
+body[data-theme="sunshine"] .card {
+  background: #F8FAFC !important;
+  border: 1.5px solid #94A3B8 !important;
+  color: #000000 !important;
+}
+html[data-theme="sunshine"] header,
+body[data-theme="sunshine"] header,
+html[data-theme="sunshine"] .bottom,
+body[data-theme="sunshine"] .bottom {
+  background: #0047AB !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="sunshine"] header *,
+body[data-theme="sunshine"] header *,
+html[data-theme="sunshine"] .bottom *,
+body[data-theme="sunshine"] .bottom * { color: #FFFFFF !important; }
+html[data-theme="sunshine"] .btn,
+body[data-theme="sunshine"] .btn {
+  background: #0047AB !important;
+  border-color: #0047AB !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="sunshine"] .fab,
+body[data-theme="sunshine"] .fab {
+  background: #D95300 !important;
+  border-color: #D95300 !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="sunshine"] .sym,
+body[data-theme="sunshine"] .sym,
+html[data-theme="sunshine"] .sym.sm,
+body[data-theme="sunshine"] .sym.sm,
+html[data-theme="sunshine"] .settings-row .sym,
+body[data-theme="sunshine"] .settings-row .sym {
+  color: #D95300 !important;
+}
+html[data-theme="sunshine"] .stock-alert-card,
+body[data-theme="sunshine"] .stock-alert-card,
+html[data-theme="sunshine"] .stock-alert,
+body[data-theme="sunshine"] .stock-alert {
+  background: #FEF08A !important;
+  border-color: #EAB308 !important;
+  color: #991B1B !important;
+}
+html[data-theme="sunshine"] .stock-alert-text,
+body[data-theme="sunshine"] .stock-alert-text { color: #991B1B !important; }
+
+/* Warm paper theme: complete light palette plus a low-glare warm night palette. */
+html[data-theme="paper"] {
+  color-scheme: light;
+  --p: #2E4F3E;
+  --pd: #203B2D;
+  --p-mid: #476B58;
+  --p-bright: #63816D;
+  --gold: #B87D28;
+  --gold-soft: #F6EEDF;
+  --gold-border: #D6B783;
+  --bg: #EFE9DC;
+  --card: #FAF7F0;
+  --card-elev: #FFFCF6;
+  --input-bg: #FFFCF6;
+  --ink: #262422;
+  --mut: #5C574F;
+  --line: #D6CEBF;
+  --soft: #E8E0D2;
+  --soft-2: #E3DACB;
+  --green: #376A48;
+  --red: #9E3B2B;
+  --orange: #B87D28;
+  --pink: #A85D74;
+  --doc: #2E4F3E;
+  --header-bg: #2E4F3E;
+  --header-ink: #FAF7F0;
+  --header-border: #B87D28;
+  --logo-pill-bg: #FAF7F0;
+  --logo-pill-border: #D6CEBF;
+  --logo-pill-shadow: 0 2px 8px rgba(38,36,34,.12);
+  --hero-grad: linear-gradient(135deg,#2E4F3E 0%,#355A45 62%,#203B2D 100%);
+  --hero-ink: #FAF7F0;
+  --hero-mut: #E7E0D3;
+  --hero-gold: #E6C18A;
+  --btn-primary-bg: #2E4F3E;
+  --btn-primary-ink: #FAF7F0;
+  --btn-primary-border: #2E4F3E;
+  --btn-primary-shadow: 0 3px 10px rgba(46,79,62,.18);
+  --icon-box-bg: #F1E8D8;
+  --icon-box-ink: #9A641F;
+  --icon-box-border: #D6B783;
+  --fab-bg: #B87D28;
+  --fab-ink: #FFFFFF;
+  --fab-border: #A96E20;
+  --nav-bg: #FAF7F0;
+  --nav-active-bg: #2E4F3E;
+  --nav-active-ink: #FAF7F0;
+  --nav-active-border: #B87D28;
+  --th-bg: #2E4F3E;
+  --th-ink: #FAF7F0;
+  --table-stripe: rgba(46,79,62,.035);
+  --overlay-bg: rgba(38,36,34,.55);
+  --lock-bg: linear-gradient(145deg,#476B58,#203B2D);
+  --lock-panel-bg: #FAF7F0;
+  --lock-panel-ink: #262422;
+  --lock-key-bg: #FFFCF6;
+  --lock-key-ink: #2E4F3E;
+  --lock-key-border: #D6CEBF;
+  --lock-btn-accent: #FAF7F0;
+  --toast-bg: #2E4F3E;
+  --toast-ink: #FAF7F0;
+  --stock-alert: #9E3B2B;
+  --stock-alert-border: #E8BEB1;
+  --stock-alert-bg: #FBEAE5;
+  --shadow-card: 0 2px 10px rgba(64,53,38,.07);
+  --shadow-hero: 0 8px 22px rgba(46,79,62,.18);
+  --manage-navy: #2E4F3E;
+  --manage-gold: #B87D28;
+  --manage-green: #376A48;
+  --manage-teal: #587B68;
+  --manage-red: #9E3B2B;
+  --status-income: #376A48;
+  --status-expense: #9E3B2B;
+  --status-warning: #9E3B2B;
+  --status-info: #2E4F3E;
+  --status-neutral: #5C574F;
+}
+html[data-theme="paper"].dark,
+body[data-theme="paper"].dark {
+  color-scheme: dark;
+  --p: #D8BD88;
+  --pd: #E8D3A5;
+  --p-mid: #A9BEA5;
+  --p-bright: #BDD0B8;
+  --gold: #D2A45B;
+  --gold-soft: #3A3327;
+  --gold-border: rgba(210,164,91,.42);
+  --bg: #211F1B;
+  --card: #2C2923;
+  --card-elev: #353129;
+  --input-bg: #25221D;
+  --ink: #F2EDE3;
+  --mut: #B8AE9E;
+  --line: #534B3F;
+  --soft: #38342B;
+  --soft-2: #302C24;
+  --green: #91C39A;
+  --red: #E49A87;
+  --orange: #E5B66E;
+  --pink: #D08BA0;
+  --doc: #D8BD88;
+  --header-bg: #283B30;
+  --header-ink: #FAF7F0;
+  --header-border: #B87D28;
+  --logo-pill-bg: #FAF7F0;
+  --logo-pill-border: #B87D28;
+  --logo-pill-shadow: 0 2px 10px rgba(0,0,0,.32);
+  --hero-grad: linear-gradient(135deg,#354A3B 0%,#283B30 62%,#211F1B 100%);
+  --hero-ink: #FAF7F0;
+  --hero-mut: #D5CCBC;
+  --hero-gold: #E2BB78;
+  --btn-primary-bg: #D2A45B;
+  --btn-primary-ink: #211F1B;
+  --btn-primary-border: #E2BB78;
+  --btn-primary-shadow: 0 3px 12px rgba(210,164,91,.2);
+  --icon-box-bg: #38372D;
+  --icon-box-ink: #E2BB78;
+  --icon-box-border: rgba(210,164,91,.5);
+  --fab-bg: #D2A45B;
+  --fab-ink: #211F1B;
+  --fab-border: #E2BB78;
+  --nav-bg: #2C2923;
+  --nav-active-bg: #D2A45B;
+  --nav-active-ink: #211F1B;
+  --nav-active-border: #E2BB78;
+  --th-bg: #354A3B;
+  --th-ink: #FAF7F0;
+  --table-stripe: rgba(226,187,120,.045);
+  --overlay-bg: rgba(16,15,13,.74);
+  --lock-bg: linear-gradient(145deg,#354A3B,#211F1B);
+  --lock-panel-bg: #2C2923;
+  --lock-panel-ink: #F2EDE3;
+  --lock-key-bg: #211F1B;
+  --lock-key-ink: #F2EDE3;
+  --lock-key-border: rgba(210,164,91,.4);
+  --lock-btn-accent: #211F1B;
+  --toast-bg: #2C2923;
+  --toast-ink: #E2BB78;
+  --stock-alert: #E49A87;
+  --stock-alert-border: rgba(228,154,135,.55);
+  --stock-alert-bg: #402D29;
+  --shadow-card: 0 3px 14px rgba(0,0,0,.28);
+  --shadow-hero: 0 10px 24px rgba(0,0,0,.38);
+  --manage-navy: #D8BD88;
+  --manage-gold: #E2BB78;
+  --manage-green: #91C39A;
+  --manage-teal: #A9BEA5;
+  --manage-red: #E49A87;
+  --status-income: #91C39A;
+  --status-expense: #E49A87;
+  --status-warning: #E2BB78;
+  --status-info: #A9BEA5;
+  --status-neutral: #B8AE9E;
+}
+html[data-theme="paper"] body,
+html[data-theme="paper"].dark body,
+body[data-theme="paper"] {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+}
+html[data-theme="paper"].dark .card,
+body[data-theme="paper"].dark .card {
+  background: #2C2923 !important;
+  border-color: #534B3F !important;
+  color: #F2EDE3 !important;
+}
+html[data-theme="paper"].dark header,
+body[data-theme="paper"].dark header,
+html[data-theme="paper"].dark .bottom,
+body[data-theme="paper"].dark .bottom {
+  background: #283B30 !important;
+  color: #FAF7F0 !important;
+}
+html[data-theme="paper"].dark header *,
+body[data-theme="paper"].dark header *,
+html[data-theme="paper"].dark .bottom *,
+body[data-theme="paper"].dark .bottom * { color: #FAF7F0 !important; }
+html[data-theme="paper"].dark .btn,
+body[data-theme="paper"].dark .btn {
+  background: var(--btn-primary-bg) !important;
+  border-color: var(--btn-primary-border) !important;
+  color: var(--btn-primary-ink) !important;
+}
+html[data-theme="paper"].dark .fab,
+body[data-theme="paper"].dark .fab {
+  background: #D2A45B !important;
+  border-color: #E2BB78 !important;
+  color: #211F1B !important;
+}
+html[data-theme="paper"].dark .stock-alert-card,
+body[data-theme="paper"].dark .stock-alert-card,
+html[data-theme="paper"].dark .stock-alert,
+body[data-theme="paper"].dark .stock-alert {
+  background: #402D29 !important;
+  border-color: rgba(228,154,135,.55) !important;
+  color: #E49A87 !important;
+}
+
+/* Brand surfaces, buttons, cards, navigation and controls use the active tokens. */
+html[data-theme] body { background-color: var(--bg); color: var(--ink); }
+html[data-theme] .hero,
+html[data-theme] .manage-hero,
+html[data-theme] .report-hub-hero,
+html[data-theme] .cash-hero,
+html[data-theme] .cash-breakdown-total,
+html[data-theme] .customer-profile-hero,
+html[data-theme] .supplier-list-summary,
+html[data-theme] .supplier-profile-hero,
+html[data-theme] .employee-list-summary,
+html[data-theme] .employee-profile-hero,
+html[data-theme] .cash-debt-summary,
+html[data-theme] .settings-welcome,
+html[data-theme] .v212-hero {
+  background: var(--hero-grad) !important;
+  color: var(--hero-ink, #FFFFFF) !important;
+  border-color: var(--gold) !important;
+}
+html[data-theme] .btn:not(.out):not(.soft),
+html[data-theme] .lock-submit {
+  background: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-ink) !important;
+  border: 1.5px solid var(--btn-primary-border) !important;
+  box-shadow: var(--btn-primary-shadow);
+}
+html[data-theme] .btn.out {
+  background: var(--card) !important;
+  color: var(--p) !important;
+  border-color: var(--p) !important;
+}
+html[data-theme] .btn.soft {
+  background: var(--soft) !important;
+  color: var(--pd) !important;
+  border-color: var(--line) !important;
+}
+html[data-theme] .fab {
+  background: var(--fab-bg) !important;
+  color: var(--fab-ink) !important;
+  border: 1.5px solid var(--fab-border) !important;
+}
+html[data-theme] .bottom,
+html[data-theme] .fixedcredit {
+  background: var(--nav-bg) !important;
+  border-color: var(--line) !important;
+}
+html[data-theme] .nav button.on { color: var(--nav-active-bg) !important; }
+html[data-theme] .nav button.on .ic {
+  background: var(--nav-active-bg) !important;
+  color: var(--nav-active-ink) !important;
+  border: 1px solid var(--nav-active-border);
+}
+html[data-theme] .nav button.on .ic svg { stroke: var(--nav-active-ink) !important; }
+html[data-theme] .sym.sm,
+html[data-theme] .settings-row .sym,
+html[data-theme] .report-hub-card-icon,
+html[data-theme] .manage-record-icon {
+  color: var(--icon-box-ink) !important;
+  border-color: var(--gold-border) !important;
+}
+html[data-theme] .card,
+html[data-theme] .quicktile,
+html[data-theme] .manage-action-card,
+html[data-theme] .manage-record-card,
+html[data-theme] .manage-trash-card,
+html[data-theme] .report-hub-card,
+html[data-theme] .report-hub-indicator,
+html[data-theme] .report-hub-period-picker,
+html[data-theme] .report-hub-monthly,
+html[data-theme] .cash-period-card,
+html[data-theme] .cash-filter-panel,
+html[data-theme] .cash-movement-card,
+html[data-theme] .supplier-list-card,
+html[data-theme] .supplier-detail-action,
+html[data-theme] .employee-list-card,
+html[data-theme] .employee-detail-action,
+html[data-theme] .employee-task-card,
+html[data-theme] .employee-movement-card,
+html[data-theme] .cash-debt-card,
+html[data-theme] .customer-statement-card,
+html[data-theme] .v212-wallet-wrap {
+  background-color: var(--card) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] input:not([type="checkbox"]),
+html[data-theme] select,
+html[data-theme] textarea,
+html[data-theme] .search {
+  background-color: var(--input-bg) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] input::placeholder,
+html[data-theme] textarea::placeholder,
+html[data-theme] .search::placeholder { color: var(--mut) !important; opacity: .82; }
+html[data-theme] input:focus,
+html[data-theme] select:focus,
+html[data-theme] textarea:focus,
+html[data-theme] .search:focus { border-color: var(--p) !important; }
+html[data-theme] .stock-alert-card {
+  background: var(--stock-alert-bg) !important;
+  border-color: var(--stock-alert-border) !important;
+}
+html[data-theme] .stock-alert-text { color: var(--stock-alert) !important; }
+html[data-theme] .theme-card { background: var(--card-elev) !important; color: var(--ink) !important; }
+html[data-theme] .theme-card.is-active {
+  background: var(--gold-soft) !important;
+  border-color: var(--gold) !important;
+}
+.theme-card:focus-visible {
+  outline: 3px solid var(--p);
+  outline-offset: 3px;
+}
+.theme-preview-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #FFFFFF;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.35));
+}
+.theme-preview-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+.theme-card.is-active .theme-preview-icon { opacity: .25; }
+.theme-mode-row .checkrow.is-disabled { opacity: .8; }
+.theme-mode-row .checkrow.is-disabled input { cursor: not-allowed; }
+
+/* Permanent semantic meaning for money and state indicators. */
+html[data-theme] .green,
+html[data-theme] .is-positive,
+html[data-theme] .positive,
+html[data-theme] .employee-list-balance.is-positive strong,
+html[data-theme] .employee-list-balance.is-positive small,
+html[data-theme] .employee-balance-panel.is-positive strong,
+html[data-theme] .employee-balance-panel.is-positive b,
+html[data-theme] .report-hub-cash-metrics .positive { color: var(--status-income) !important; }
+html[data-theme] .red,
+html[data-theme] .is-negative,
+html[data-theme] .negative,
+html[data-theme] .employee-list-balance.is-negative strong,
+html[data-theme] .employee-list-balance.is-negative small,
+html[data-theme] .employee-balance-panel.is-negative strong,
+html[data-theme] .employee-balance-panel.is-negative b,
+html[data-theme] .cash-debt-amount strong,
+html[data-theme] .cash-debt-amount small,
+html[data-theme] .report-hub-cash-metrics .negative { color: var(--status-expense) !important; }
+html[data-theme] .orange,
+html[data-theme] .is-warning,
+html[data-theme] .warning { color: var(--status-warning) !important; }
+html[data-theme] .blue,
+html[data-theme] .is-info,
+html[data-theme] .info { color: var(--status-info) !important; }
+html[data-theme] .employee-list-balance.is-zero strong,
+html[data-theme] .employee-list-balance.is-zero small,
+html[data-theme] .employee-balance-panel.is-zero strong,
+html[data-theme] .employee-balance-panel.is-zero b { color: var(--status-neutral) !important; }
+html[data-theme] .v212-b-red { background: color-mix(in srgb, var(--status-expense) 12%, var(--card)) !important; color: var(--status-expense) !important; }
+html[data-theme] .v212-b-orange,
+html[data-theme] .v212-b-gold { background: color-mix(in srgb, var(--status-warning) 15%, var(--card)) !important; color: var(--status-warning) !important; }
+html[data-theme] .v212-b-blue { background: color-mix(in srgb, var(--status-info) 12%, var(--card)) !important; color: var(--status-info) !important; }
+html[data-theme] .v212-b-green { background: color-mix(in srgb, var(--status-income) 12%, var(--card)) !important; color: var(--status-income) !important; }
+
+/* Selected fixed-color components now inherit the active theme; document sheets are untouched. */
+html[data-theme] .cash-quick-transfer {
+  background: linear-gradient(135deg, var(--p), var(--pd)) !important;
+  border-color: var(--gold-border) !important;
+  color: var(--header-ink) !important;
+}
+html[data-theme] .cash-quick-transfer span { background: rgba(255,255,255,.16) !important; }
+html[data-theme] .report-hub-card-icon,
+html[data-theme] .v212-wallet-ico { background: var(--soft) !important; color: var(--icon-box-ink) !important; }
+html[data-theme] .v212-wallet-ico svg { stroke: currentColor !important; }
+html[data-theme] .v212-wallet-card.is-active,
+html[data-theme] .v212-stage-pill.is-active {
+  background: var(--gold-soft) !important;
+  border-color: var(--gold) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 22%, transparent) !important;
+}
+html[data-theme] .v212-stepper span.is-done i { background: var(--p) !important; color: var(--header-ink) !important; }
+html[data-theme] .v212-stepper span.is-cur i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 32%, transparent) !important; }
+html[data-theme] .v212-calc-out { background: var(--soft-2) !important; border-color: var(--line) !important; }
+html[data-theme] .v212-calc-main b { color: var(--p) !important; }
+html[data-theme] .report-hub-card-copy em { color: var(--gold) !important; }
+html[data-theme] .cash-debt-collect { background: color-mix(in srgb, var(--status-income) 10%, var(--card)) !important; border-color: var(--status-income) !important; color: var(--status-income) !important; }
+html[data-theme] .overpay-highlight,
+html[data-theme] .notice {
+  background: color-mix(in srgb, var(--status-warning) 12%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--status-warning) 40%, var(--line)) !important;
+  color: var(--status-warning) !important;
+}
+html[data-theme] .overpay-highlight b,
+html[data-theme] .notice b { color: inherit !important; }
+html[data-theme] .cash-period-grid > div,
+html[data-theme] .report-hub-collection > div,
+html[data-theme] .customer-credit-stats > div,
+html[data-theme] .supplier-overview-grid > div,
+html[data-theme] .employee-info-grid > div {
+  background: var(--soft) !important;
+  border-color: var(--line) !important;
+}
+html[data-theme] .tablewrap { background: var(--card) !important; border-color: var(--line) !important; }
+html[data-theme] .tablewrap th { background: var(--soft) !important; color: var(--p) !important; }
+html[data-theme] .tablewrap td { border-color: var(--line) !important; color: var(--ink); }
+
+/* Accessible focus and comfortable theme transitions. */
+html[data-theme] button:focus-visible,
+html[data-theme] input:focus-visible,
+html[data-theme] select:focus-visible,
+html[data-theme] textarea:focus-visible {
+  outline: 2px solid var(--p);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] *, html[data-theme] *::before, html[data-theme] *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Secondary and semantic action buttons keep their purpose under every theme. */
+html[data-theme] .btn.out {
+  background: var(--card) !important;
+  color: var(--p) !important;
+  border: 1.5px solid var(--p) !important;
+}
+html[data-theme] .btn.soft {
+  background: var(--soft) !important;
+  color: var(--pd) !important;
+  border: 1px solid var(--line) !important;
+}
+html[data-theme] .btn.good {
+  background: var(--green) !important;
+  border-color: var(--green) !important;
+  color: #FFFFFF !important;
+}
+html[data-theme] .btn.bad {
+  background: var(--red) !important;
+  border-color: var(--red) !important;
+  color: #FFFFFF !important;
+}
+html[data-theme] .sym.sm,
+html[data-theme] .settings-row .sym,
+html[data-theme] .report-hub-card-icon,
+html[data-theme] .manage-record-icon {
+  background: var(--soft) !important;
+  color: var(--icon-box-ink) !important;
+  border-color: var(--gold-border) !important;
+}
+
+/* Warm-paper night mode also replaces legacy blue-tinted dark component fills. */
+html[data-theme="paper"].dark .customer-photo-editor,
+html[data-theme="paper"].dark .supplier-photo-editor,
+html[data-theme="paper"].dark .person-photo-editor,
+html[data-theme="paper"].dark .supplier-form-trader,
+html[data-theme="paper"].dark .supplier-detail-action,
+html[data-theme="paper"].dark .supplier-overview-grid > div,
+html[data-theme="paper"].dark .manage-action-card,
+html[data-theme="paper"].dark .manage-record-card,
+html[data-theme="paper"].dark .manage-trash-card,
+html[data-theme="paper"].dark .employee-list-card,
+html[data-theme="paper"].dark .employee-info-grid > div,
+html[data-theme="paper"].dark .employee-task-card,
+html[data-theme="paper"].dark .employee-movement-card,
+html[data-theme="paper"].dark .cash-debt-card,
+html[data-theme="paper"].dark .cash-period-card,
+html[data-theme="paper"].dark .cash-filter-panel,
+html[data-theme="paper"].dark .cash-movement-card,
+html[data-theme="paper"].dark .customer-statement-card,
+html[data-theme="paper"].dark .customer-overdue-card,
+html[data-theme="paper"].dark .v212-wallet-card {
+  background: var(--card) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+html[data-theme="paper"].dark .customer-overview-strip,
+html[data-theme="paper"].dark .customer-credit-stats > div,
+html[data-theme="paper"].dark .cash-period-grid > div,
+html[data-theme="paper"].dark .cash-category-pill,
+html[data-theme="paper"].dark .report-hub-collection > div,
+html[data-theme="paper"].dark .employee-info-grid > div {
+  background: var(--soft) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+html[data-theme="paper"].dark .customer-overview-strip span,
+html[data-theme="paper"].dark .customer-overview-strip b,
+html[data-theme="paper"].dark .customer-credit-stats span,
+html[data-theme="paper"].dark .supplier-overview-grid small,
+html[data-theme="paper"].dark .employee-info-grid small,
+html[data-theme="paper"].dark .cash-category-pill,
+html[data-theme="paper"].dark .cash-date-filters input,
+html[data-theme="paper"].dark .cash-filter-row select,
+html[data-theme="paper"].dark .customer-statement-card b {
+  color: var(--ink) !important;
+}
+html[data-theme="paper"].dark .customer-overview-strip > div + div,
+html[data-theme="paper"].dark .employee-list-metrics,
+html[data-theme="paper"].dark .cash-debt-summary-grid {
+  border-color: var(--line) !important;
+}
+html[data-theme="paper"].dark .cash-quick-out {
+  background: #402D29 !important;
+  border-color: #8A5549 !important;
+  color: #F0B5A7 !important;
+}
+html[data-theme="paper"].dark .cash-ledger-note,
+html[data-theme="paper"].dark .cash-form-intro,
+html[data-theme="paper"].dark .report-explain,
+html[data-theme="paper"].dark .overpay-highlight {
+  background: #3A3327 !important;
+  border-color: var(--gold-border) !important;
+  color: #E2BB78 !important;
+}
+html[data-theme="paper"].dark .employee-balance-panel {
+  background: linear-gradient(110deg,#3A3327,#302C24) !important;
+  border-color: var(--gold-border) !important;
+}
+html[data-theme="paper"].dark .manage-record-count {
+  background: var(--gold-soft) !important;
+  color: var(--gold) !important;
+  border-color: var(--gold-border) !important;
+}
+html[data-theme="paper"].dark .manage-section-heading,
+html[data-theme="paper"].dark .employee-task-heading,
+html[data-theme="paper"].dark .customer-credit-heading,
+html[data-theme="paper"].dark .lock-brand-copy b,
+html[data-theme="paper"].dark .nageh-lock-panel h1 { color: var(--ink) !important; }
+html[data-theme="paper"].dark .v212-wallet-ico svg { stroke: var(--gold) !important; }
+html[data-theme="paper"].dark .v212-calc-out { background: var(--soft) !important; border-color: var(--line) !important; }
+html[data-theme="paper"].dark .v212-calc-main b { color: var(--gold) !important; }
+html[data-theme="paper"].dark .discount-pill,
+html[data-theme="paper"].dark .discount-movement {
+  background: #3A3327 !important;
+  border-color: var(--gold-border) !important;
+  color: #E2BB78 !important;
+}
+html[data-theme="paper"].dark .discount-movement .discount-value,
+html[data-theme="paper"].dark .discount-value { color: #E2BB78 !important; }
+
+/* Keep semantic utility colors inside print-preview documents as before. */
+html[data-theme] .paper .blue { color: var(--p) !important; }
+html[data-theme] .paper .green { color: var(--green) !important; }
+html[data-theme] .paper .red { color: var(--red) !important; }
+html[data-theme] .paper .orange { color: var(--orange) !important; }
