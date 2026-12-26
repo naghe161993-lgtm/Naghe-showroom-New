@@ -21,6 +21,7 @@ const cloudRef = doc(firestore, 'showrooms', 'nageh-main');
 const ALLOWED_ACCOUNT_UID = '6DU0x6pXs5emKbShAxXNiegrAwk2';
 const LOCAL_KEY = 'nageh_installments_v1';
 const META_KEY = 'nageh_cloud_sync_meta_v1';
+const PENDING_KEY = 'nageh_local_pending_sync_v1';
 // تقسيم الحمولة إلى أجزاء مستقلة؛ لا يوجد حد إجمالي مفروض من التطبيق.
 const CHUNK_CHARS = 160000;
 let unsubscribe = null;
@@ -28,6 +29,9 @@ let knownRevision = null;
 let busy = false;
 let dirty = false;
 let timer = null;
+let localChangeSeq = 0;
+let cloudReady = false;
+let cloudStarting = false;
 let pendingCloud = null;
 let currentUser = null;
 let firstSnapshot = true;
@@ -37,6 +41,11 @@ let cloudNoticeTimer = null;
 const $ = id => document.getElementById(id);
 const meta = () => { try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch { return {}; } };
 const setMeta = x => localStorage.setItem(META_KEY, JSON.stringify(x));
+function localFingerprint(raw) { let a=2166136261,b=2246822519; for(let i=0;i<raw.length;i++){const c=raw.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,3266489917);} return raw.length+':'+(a>>>0).toString(36)+':'+(b>>>0).toString(36); }
+function stableJson(value) { if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'; if (Array.isArray(value)) return '[' + value.map(v => stableJson(v)).join(',') + ']'; return '{' + Object.keys(value).filter(k => value[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stableJson(value[k])).join(',') + '}'; }
+function payloadFingerprint(payload) { return localFingerprint(stableJson(payload || {})); }
+function localPendingState() { const marker=localStorage.getItem(PENDING_KEY); if(!marker)return {pending:false,verified:false}; if(marker==='1')return {pending:true,verified:true,legacy:true}; try { const parsed=JSON.parse(marker); const raw=localStorage.getItem(LOCAL_KEY)||''; return {pending:true,verified:parsed?.version===1 && typeof parsed.fingerprint==='string' && parsed.fingerprint===localFingerprint(raw),legacy:false}; } catch { return {pending:true,verified:false,legacy:false}; } }
+function isSetupOnlyPending(pending, hasBusinessData) { return !!pending?.pending && !!pending?.verified && !hasBusinessData; }
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function loginScreen(message='') {
@@ -113,14 +122,22 @@ function applyCloud(payload) {
   // لا نستبدل مخزن الصور المحلي عند تنزيل بيانات السحابة.
   if (local.media) payload.media = local.media;
   applyingCloud = true;
-  try { window.nagehSetDB(payload); localStorage.setItem(LOCAL_KEY, JSON.stringify(window.nagehGetDB())); }
-  finally { applyingCloud = false; }
+  try {
+    window.nagehSetDB(payload);
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(window.nagehGetDB()));
+    // لا نمسح علامة التعديلات المحلية إلا بعد نجاح كتابة النسخة التي تم تنزيلها على الجهاز.
+    localStorage.removeItem(PENDING_KEY);
+    if (window.nagehFlushLocalMirror) window.nagehFlushLocalMirror();
+  } finally { applyingCloud = false; }
 }
 function localHasBusinessData() {
   const d = window.nagehGetDB() || {};
   return ['customers','products','productUnits','traderInvoices','partners','contracts','guarantors','suppliers','purchases','supplierSales','supplierPayments','supplierReturns','supplierDiscounts','creditSales','creditPayments','creditDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'].some(k => Array.isArray(d[k]) && d[k].length);
 }
 async function initializeCloudFromThisPhone() {
+  const sourceLocalRaw=localStorage.getItem(LOCAL_KEY)||'';
+  const sourceFingerprint=localFingerprint(sourceLocalRaw);
+  const changeSeqAtStart=localChangeSeq;
   const payload = payloadFromLocal();
   const { parts } = payloadParts(payload);
   const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
@@ -130,12 +147,18 @@ async function initializeCloudFromThisPhone() {
     if (snap.exists()) throw new Error('البيانات السحابية أُنشئت بالفعل على جهاز آخر. لن نستبدلها.');
     tx.set(cloudRef, { generation, chunkCount: parts.length, revision: 1, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
   });
-  knownRevision = 1; setMeta({revision:1,lastSyncAt:new Date().toISOString()}); showCloudNotice(`تم إنشاء النسخة السحابية الأولى بنجاح (${parts.length} جزء).`);
+  knownRevision = 1; setMeta({revision:1,lastSyncAt:new Date().toISOString()});
+  if (localFingerprint(localStorage.getItem(LOCAL_KEY)||'')===sourceFingerprint && localChangeSeq===changeSeqAtStart) { try{localStorage.removeItem(PENDING_KEY)}catch{} dirty=false; }
+  else dirty=true;
+  showCloudNotice(`تم إنشاء النسخة السحابية الأولى بنجاح (${parts.length} جزء).`);
 }
-async function uploadLocal(force=false) {
-  if (!currentUser || busy) return;
+async function uploadLocal(force=false, allowDuringBootstrap=false) {
+  if (!currentUser || busy || (!cloudReady && !allowDuringBootstrap)) return false;
   busy = true;
   let committedRevision = null;
+  const changeSeqAtStart = localChangeSeq;
+  const sourceLocalRaw = localStorage.getItem(LOCAL_KEY) || '';
+  const sourceLocalFingerprint = localFingerprint(sourceLocalRaw);
   try {
     const payload = payloadFromLocal();
     const { parts } = payloadParts(payload);
@@ -148,42 +171,84 @@ async function uploadLocal(force=false) {
       if (!snap.exists()) throw new Error('لا توجد نسخة سحابية. استخدم إنشاء النسخة الأولى.');
       const remote = snap.data();
       const rev = Number(remote.revision || 0);
-      if (!force && knownRevision !== null && rev !== knownRevision) throw new Error('CONFLICT');
+      // فحص المراجعة مطلوب دائمًا، حتى عند اعتماد النسخة المحلية يدويًا؛ لمنع الكتابة فوق تعديل وصل أثناء الرفع.
+      if (knownRevision !== null && rev !== knownRevision) throw new Error('CONFLICT');
       const next = rev + 1;
       committedRevision = next;
       tx.set(cloudRef, { generation, chunkCount: parts.length, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
     });
-    knownRevision = committedRevision; setMeta({revision:committedRevision,lastSyncAt:new Date().toISOString()}); try{localStorage.removeItem('nageh_local_pending_sync_v1')}catch(_){}
+    knownRevision = committedRevision;
+    setMeta({revision:committedRevision,lastSyncAt:new Date().toISOString()});
     await cleanupOldGeneration(oldGeneration,generation);
-    dirty = false; pendingCloud = null; showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`); return true;
+    const currentRaw = localStorage.getItem(LOCAL_KEY) || '';
+    const unchangedDuringUpload = localFingerprint(currentRaw) === sourceLocalFingerprint && localChangeSeq === changeSeqAtStart;
+    if (unchangedDuringUpload) {
+      try { localStorage.removeItem(PENDING_KEY); } catch {}
+      dirty = false; pendingCloud = null;
+      showCloudNotice(`تمت مزامنة البيانات كاملة على ${parts.length} جزء.`);
+    } else {
+      // حدث تعديل أثناء الرفع؛ لا نعتبره متزامنًا، ونرفع أحدث حالة في دورة مستقلة.
+      dirty = true;
+      showCloudNotice('تم حفظ النسخة السابقة؛ يوجد تعديل أحدث جارٍ مزامنته.');
+    }
+    return true;
   } catch (e) {
     if (e.message === 'CONFLICT') { dirty = true; showConflict(); }
-    else showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}`, true);
+    else showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}. ستظل البيانات المحلية محفوظة ولن نستبدلها بنسخة السحابة.`, true);
     return false;
-  } finally { busy = false; }
+  } finally {
+    busy = false;
+    if (dirty && currentUser && cloudReady && !$('nagehConflict')) {
+      clearTimeout(timer);
+      timer = setTimeout(() => uploadLocal(false), 700);
+    }
+  }
 }
 function showConflict() {
   if ($('nagehConflict')) return;
-  const local = payloadFromLocal();
+  let local = {};
+  try { local = structuredClone(window.nagehGetDB() || {}); } catch {}
   const wrap = document.createElement('div'); wrap.id='nagehConflict';
   wrap.style.cssText='position:fixed;inset:0;background:#0008;z-index:10001;display:grid;place-items:center;padding:18px;font-family:Tahoma';
   wrap.innerHTML=`<section dir="rtl" style="background:white;color:#172033;border-radius:20px;padding:20px;width:min(100%,430px)">
-    <h3>يوجد تعديل أحدث على هاتف آخر</h3><p style="line-height:1.8">أوقفنا الرفع التلقائي حتى لا نمسح تعديلات الجهاز الآخر. اختر أي نسخة تريد اعتمادها. سيتم الاحتفاظ بنسخة محلية من البيانات الحالية قبل الاستبدال.</p>
+    <h3>نحتاج إلى تأكيد النسخة قبل المزامنة</h3><p style="line-height:1.8">وجدنا تعديلات محلية لم نتمكن من تأكيد مزامنتها، أو أن نسخة السحابة تغيرت على جهاز آخر. أوقفنا الاستبدال التلقائي حفاظًا على البيانات. اختر النسخة التي تريد اعتمادها؛ وسيتم الاحتفاظ بنسخة استرداد محلية قبل تنزيل السحابة.</p>
     <button id="nagehUseCloud" style="width:100%;padding:12px;margin:6px 0;background:#5968d8;color:white;border:0;border-radius:12px">اعتماد بيانات السحابة على هذا الهاتف</button>
     <button id="nagehKeepLocal" style="width:100%;padding:12px;margin:6px 0;background:#fff;border:1px solid #5968d8;color:#3948b4;border-radius:12px">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
     <button id="nagehCancelConflict" style="width:100%;padding:10px;margin-top:6px;border:0;background:#f1f2f5;border-radius:12px">ليس الآن</button></section>`;
   document.body.append(wrap);
-  $('nagehUseCloud').onclick=async()=>{try{const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');const d=snap.data();const remote=await downloadPayload(d);localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision,lastSyncAt:new Date().toISOString()});dirty=false;pendingCloud=null;wrap.remove();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.');}catch(e){showCloudNotice('تعذر تنزيل النسخة السحابية: '+e.message,true)}};
-  $('nagehKeepLocal').onclick=async()=>{const snap=await getDoc(cloudRef);if(snap.exists())knownRevision=Number(snap.data().revision||0);wrap.remove();await uploadLocal(true);};
+  $('nagehUseCloud').onclick=async()=>{
+    const button=$('nagehUseCloud');button.disabled=true;button.textContent='جارٍ التحقق والتنزيل…';
+    try {
+      const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');
+      const d=snap.data();const remote=await downloadPayload(d);
+      if (window.nagehSaveLocalRecovery) await window.nagehSaveLocalRecovery(local,'قبل اعتماد نسخة السحابة');
+      else localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));
+      applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision,lastSyncAt:new Date().toISOString()});dirty=false;pendingCloud=null;cloudReady=true;wrap.remove();subscribeCloudUpdates();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.')
+    } catch(e) {button.disabled=false;button.textContent='اعتماد بيانات السحابة على هذا الهاتف';showCloudNotice('تعذر تنزيل النسخة السحابية: '+e.message,true);}
+  };
+  $('nagehKeepLocal').onclick=async()=>{
+    const button=$('nagehKeepLocal');button.disabled=true;button.textContent='جارٍ رفع البيانات المحلية…';
+    try {
+      const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');
+      knownRevision=Number(snap.data().revision||0);dirty=true;
+      const ok=await uploadLocal(false,true);
+      if(ok){wrap.remove();cloudReady=true;subscribeCloudUpdates();}
+      else {button.disabled=false;button.textContent='إعادة محاولة اعتماد بيانات هذا الهاتف';}
+    } catch(e) {button.disabled=false;button.textContent='إعادة محاولة اعتماد بيانات هذا الهاتف';showCloudNotice('تعذر اعتماد البيانات المحلية: '+e.message,true);}
+  };
   $('nagehCancelConflict').onclick=()=>wrap.remove();
 }
 function queueSync() {
   if (applyingCloud || !currentUser) return;
-  dirty = true; clearTimeout(timer); timer=setTimeout(()=>uploadLocal(false),1800);
+  dirty = true; localChangeSeq++;
+  // أثناء تهيئة الحساب نكتفي بعلامة الحفظ المحلية؛ وتُفحص قبل أي تنزيل من السحابة.
+  if (!cloudReady) return;
+  clearTimeout(timer); timer=setTimeout(()=>uploadLocal(false),1800);
 }
 window.nagehCloudQueue = queueSync;
 window.nagehCloudGetStatus = () => ({
   connected: !!currentUser,
+  ready: cloudReady,
   email: currentUser?.email || '',
   online: typeof navigator !== 'undefined' ? navigator.onLine : false,
   busy,
@@ -194,19 +259,56 @@ window.nagehCloudGetStatus = () => ({
 window.nagehCloudSyncNow = async () => {
   if (!currentUser) return {ok:false,message:'لم يتم تسجيل الدخول إلى حساب المعرض.'};
   if (typeof navigator !== 'undefined' && !navigator.onLine) return {ok:false,message:'لا يوجد اتصال بالإنترنت.'};
+  if (!cloudReady) { await startCloud(currentUser); if (!cloudReady) return {ok:false,message:'لم يكتمل فحص النسخ بعد. لم يتم استبدال بيانات الهاتف.'}; }
   if (busy) return {ok:false,message:'هناك مزامنة أخرى قيد التنفيذ.'};
   if (knownRevision === null) return {ok:false,message:'المزامنة الأولى لم تكتمل بعد؛ انتظر ظهور حالة الاتصال.'};
   clearTimeout(timer); dirty = true;
   const ok = await uploadLocal(false);
   return ok ? {ok:true} : {ok:false,message:'لم تكتمل المزامنة. راجع رسالة حالة السحابة أعلى التطبيق.'};
 };
-window.addEventListener('online',()=>{if(currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),700)}});
-window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),500)}});
+window.addEventListener('online',()=>{if(currentUser&&!cloudReady){startCloud(currentUser);return;}if(currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),700)}});
+window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser&&!cloudReady){startCloud(currentUser);return;}if(document.visibilityState==='visible'&&currentUser&&dirty&&!busy){clearTimeout(timer);timer=setTimeout(()=>uploadLocal(false),500)}});
+async function flushPendingLocalDuringBootstrap() {
+  for (let attempt=0; attempt<3; attempt++) {
+    const state=localPendingState();
+    if (!state.pending) return true;
+    if (!state.verified) return false;
+    dirty=true;
+    const ok=await uploadLocal(false,true);
+    if (!ok) return false;
+  }
+  return !localPendingState().pending;
+}
+
+function subscribeCloudUpdates() {
+  if (unsubscribe) { unsubscribe(); unsubscribe=null; }
+  unsubscribe=onSnapshot(cloudRef, async snap2=>{
+    if (!snap2.exists()) return;
+    const d2=snap2.data(); const rev=Number(d2.revision||0);
+    if (knownRevision===null) { knownRevision=rev; setMeta({revision:rev,lastSyncAt:new Date().toISOString()}); firstSnapshot=false; return; }
+    if (rev===knownRevision) { firstSnapshot=false; return; }
+    if (dirty || localPendingState().pending) { pendingCloud=d2; showConflict(); return; }
+    try {
+      const sequenceBeforeDownload=localChangeSeq;
+      const remotePayload=await downloadPayload(d2);
+      if (dirty || localPendingState().pending || localChangeSeq!==sequenceBeforeDownload) {
+        pendingCloud=d2; showConflict(); return;
+      }
+      applyCloud(remotePayload);
+      knownRevision=rev; setMeta({revision:rev,lastSyncAt:new Date().toISOString()});
+      showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.');
+    } catch(e) { showCloudNotice('تعذر تطبيق التحديث السحابي: '+e.message,true); }
+    firstSnapshot=false;
+  }, err=>showCloudNotice('انقطع الاتصال بالمزامنة: '+err.message,true));
+}
+
 async function startCloud(user) {
+  if (cloudStarting) return;
+  cloudStarting = true; cloudReady = false;
   currentUser=user; firstSnapshot=true; dirty=false; pendingCloud=null;
   if (unsubscribe) unsubscribe();
   try {
-    const snap=await getDoc(cloudRef);
+    let snap=await getDoc(cloudRef);
     if (!snap.exists()) {
       if (localHasBusinessData()) {
         const ok=confirm('لم نعثر على نسخة سحابية لهذا المعرض. هل هذا هو الهاتف الذي يحتوي على البيانات الأصلية وتريد رفع بياناته الحالية لأول مرة؟ لا توافق من هاتف جديد فارغ.');
@@ -217,40 +319,72 @@ async function startCloud(user) {
       }
     } else {
       let d=snap.data();
-      if (localStorage.getItem('nageh_local_pending_sync_v1')==='1' && localHasBusinessData()) {
-        knownRevision=Number(d.revision||0); dirty=true;
-        await uploadLocal(true);
+      const pending=localPendingState();
+      const hasLocalBusinessData=localHasBusinessData();
+      if (isSetupOnlyPending(pending, hasLocalBusinessData)) {
+        // تثبيت جديد قد يحفظ إعدادات البداية فقط؛ لا نرفع قاعدة فارغة فوق بيانات المعرض الموجودة بالسحابة.
+        showCloudNotice('هذا الهاتف لا يحتوي على سجلات عمل محلية؛ سنحافظ على بيانات المعرض الموجودة في السحابة.');
+      } else if (pending.pending) {
+        if (!pending.verified) {
+          dirty=true; pendingCloud=d;
+          showCloudNotice('توقفنا لحماية البيانات: علامة الحفظ لا تطابق الملف المحلي. لم يتم تنزيل نسخة السحابة أو استبدال بيانات الهاتف.',true);
+          showConflict();
+          return;
+        }
+        const lastRevision=meta().revision;
+        const remoteRevision=Number(d.revision||0);
+        if (lastRevision == null || Number(lastRevision) !== remoteRevision) {
+          knownRevision=remoteRevision; dirty=true; pendingCloud=d;
+          showCloudNotice('توجد تعديلات محلية ونسخة سحابية أحدث أو غير معروفة. لم نستبدل أي بيانات.',true);
+          showConflict();
+          return;
+        }
+        knownRevision=remoteRevision; dirty=true;
+        const uploaded=await flushPendingLocalDuringBootstrap();
+        if (!uploaded) {
+          if (!$('nagehConflict')) showCloudNotice('تعذر رفع التعديلات المحلية أو استقرت تغييرات متزامنة. احتفظ التطبيق بها ولم ينزّل النسخة السحابية فوقها.',true);
+          if (localPendingState().pending && !$('nagehConflict')) showConflict();
+          return;
+        }
         const refreshed=await getDoc(cloudRef);
         if(refreshed.exists()) d=refreshed.data();
       }
-      if (localHasBusinessData() && meta().revision == null) {
-        const ok=confirm('توجد بيانات محلية على هذا الهاتف ونسخة سحابية موجودة. هل تريد تنزيل النسخة السحابية؟ سيتم الاحتفاظ بنسخة استرداد من البيانات المحلية قبل الاستبدال.');
-        if (!ok) { showCloudNotice('لم يتم استبدال البيانات المحلية. راجع النسخة قبل المتابعة.',true); return; }
-        localStorage.setItem('nageh_first_cloud_recovery_'+Date.now(),JSON.stringify(payloadFromLocal()));
+      // لا نفترض أن الإصدارات السابقة كانت تضع علامة تعديل محلي؛ سنقارن محتوى الهاتف بالسحابة فعليًا قبل أي استبدال.
+      // نعيد الفحص بعد تنزيل الأجزاء؛ فقد يسجل المستخدم بيانات أثناء انتظار الشبكة.
+      const sequenceBeforeDownload=localChangeSeq;
+      const remotePayload=await downloadPayload(d);
+      if (localPendingState().pending || dirty || localChangeSeq!==sequenceBeforeDownload) {
+        pendingCloud=d; dirty=true;
+        showCloudNotice('تم إيقاف تنزيل السحابة لأن هناك بيانات محلية أحدث. لم نستبدلها.',true);
+        showConflict();
+        return;
       }
-      applyCloud(await downloadPayload(d));
+      // حماية ترحيل v2.11.1: الإصدارات الأقدم لم تكن تكتب علامة التعديل المحلية؛ لذلك نقارن المحتوى نفسه.
+      // إذا كان الهاتف يحتوي على بيانات عمل تختلف عن السحابة، لا نسمح بتنزيل صامت حتى لو لم توجد علامة معلّقة.
+      if (!pending.pending && localHasBusinessData() && payloadFingerprint(payloadFromLocal()) !== payloadFingerprint(remotePayload)) {
+        pendingCloud=d; dirty=true; knownRevision=Number(d.revision||0);
+        showCloudNotice('وجدنا اختلافًا بين بيانات الهاتف والسحابة. احتفظنا ببيانات الهاتف وأوقفنا الاستبدال التلقائي.',true);
+        showConflict();
+        return;
+      }
+      // لا يتم الاستبدال إلا إذا كانت البيانات المحلية مطابقة أو لا تحتوي سجلات عمل، أو بعد اختيار المستخدم.
+      applyCloud(remotePayload);
       knownRevision=Number(d.revision||0); setMeta({revision:knownRevision,lastSyncAt:new Date().toISOString()});
       showCloudNotice('تم تحميل بيانات المعرض من السحابة.');
     }
-    unsubscribe=onSnapshot(cloudRef, async snap2=>{
-      if (!snap2.exists()) return;
-      const d2=snap2.data(); const rev=Number(d2.revision||0);
-      if (knownRevision===null) { knownRevision=rev; setMeta({revision:rev,lastSyncAt:new Date().toISOString()}); firstSnapshot=false; return; }
-      if (rev===knownRevision) { firstSnapshot=false; return; }
-      if (dirty) { pendingCloud=d2; showConflict(); return; }
-      try { applyCloud(await downloadPayload(d2)); knownRevision=rev; setMeta({revision:rev,lastSyncAt:new Date().toISOString()}); showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.'); }
-      catch(e) { showCloudNotice('تعذر تطبيق التحديث السحابي: '+e.message,true); }
-      firstSnapshot=false;
-    }, err=>showCloudNotice('انقطع الاتصال بالمزامنة: '+err.message,true));
+    cloudReady=true;
+    subscribeCloudUpdates();
+    if (dirty) { clearTimeout(timer); timer=setTimeout(()=>uploadLocal(false),500); }
   } catch(e) {
+    cloudReady=false;
     const msg = e.code==='permission-denied' ? 'رفضت قواعد Firestore الوصول. يجب ضبط قواعد الأمان لحساب المعرض.' : (e.message||e.code||'خطأ غير معروف');
     showCloudNotice('تعذر بدء المزامنة: '+msg,true);
-  }
+  } finally { cloudStarting=false; }
 }
 
 try { await setPersistence(auth, browserLocalPersistence); } catch {}
 onAuthStateChanged(auth, user=>{
-  if (!user) { currentUser=null; if (unsubscribe) unsubscribe(); loginScreen(); return; }
+  if (!user) { currentUser=null; cloudReady=false; if (unsubscribe) {unsubscribe();unsubscribe=null;} loginScreen(); return; }
   if (user.uid !== ALLOWED_ACCOUNT_UID) {
     currentUser = null;
     showCloudNotice('هذا الحساب غير مصرح له بفتح بيانات معرض الناجح.', true);
