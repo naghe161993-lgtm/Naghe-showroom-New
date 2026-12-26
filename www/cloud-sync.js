@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, getDocFromServer, getDocs, deleteDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+import { getFirestore, doc, collection, getDoc, getDocFromServer, getDocs, deleteDoc, setDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
 // إعداد Firebase الخاص بتطبيق معرض الناجح
 const firebaseConfig = {
@@ -24,8 +24,11 @@ const META_KEY = 'nageh_cloud_sync_meta_v1';
 const PENDING_KEY = 'nageh_local_pending_sync_v1';
 // تقسيم الحمولة إلى أجزاء مستقلة؛ لا يوجد حد إجمالي مفروض من التطبيق.
 const CHUNK_CHARS = 160000;
+const UPLOAD_CONCURRENCY = 4;
 let unsubscribe = null;
 let knownRevision = null;
+let inflightRevision = null;
+let inflightGeneration = null;
 let busy = false;
 let dirty = false;
 let timer = null;
@@ -134,13 +137,31 @@ function payloadParts(payload) {
   for (let i = 0; i < serialized.length; i += CHUNK_CHARS) parts.push(serialized.slice(i, i + CHUNK_CHARS));
   return { serialized, parts: parts.length ? parts : ['{}'] };
 }
-async function cleanupOldGeneration(oldGeneration, newGeneration) {
+async function cleanupOldGeneration(oldGeneration, newGeneration, oldChunkCount=null) {
   if (!oldGeneration || oldGeneration === newGeneration) return;
-  try { const snap = await getDocs(collection(cloudRef, 'chunks')); const jobs=[]; snap.forEach(d=>{ if(d.data()?.generation===oldGeneration) jobs.push(deleteDoc(d.ref)); }); await Promise.all(jobs); } catch(e) { console.warn('Old cloud chunks cleanup deferred:',e); }
+  try {
+    const chunksCol = collection(cloudRef, 'chunks');
+    if (Number.isInteger(oldChunkCount) && oldChunkCount > 0) {
+      const jobs = [];
+      for (let i = 0; i < oldChunkCount; i++) jobs.push(deleteDoc(doc(chunksCol, `${oldGeneration}_${i}`)));
+      await Promise.allSettled(jobs);
+      return;
+    }
+    const q = query(chunksCol, where('generation', '==', oldGeneration));
+    const snap = await getDocs(q);
+    const jobs = [];
+    snap.forEach(d => { jobs.push(deleteDoc(d.ref)); });
+    await Promise.allSettled(jobs);
+  } catch (e) { console.warn('Old cloud chunks cleanup deferred:', e); }
 }
 async function uploadParts(generation, parts) {
-  for (let i = 0; i < parts.length; i++) {
-    await setDoc(doc(collection(cloudRef, 'chunks'), `${generation}_${i}`), { generation, index: i, data: parts[i] });
+  const chunksCol = collection(cloudRef, 'chunks');
+  for (let i = 0; i < parts.length; i += UPLOAD_CONCURRENCY) {
+    const batch = [];
+    for (let j = i; j < Math.min(i + UPLOAD_CONCURRENCY, parts.length); j++) {
+      batch.push(setDoc(doc(chunksCol, `${generation}_${j}`), { generation, index: j, data: parts[j] }));
+    }
+    await Promise.all(batch);
   }
 }
 async function downloadPayload(metaDoc, fromServer=false) {
@@ -182,12 +203,17 @@ async function initializeCloudFromThisPhone() {
   const { parts } = payloadParts(payload);
   const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
   await uploadParts(generation, parts);
-  await runTransaction(firestore, async tx => {
-    const snap = await tx.get(cloudRef);
-    if (snap.exists()) throw new Error('البيانات السحابية أُنشئت بالفعل على جهاز آخر. لن نستبدلها.');
-    tx.set(cloudRef, { generation, chunkCount: parts.length, payloadHash, revision: 1, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
-  });
-  knownRevision = 1; setMeta({revision:1,lastSyncAt:new Date().toISOString()});
+  inflightGeneration = generation; inflightRevision = 1;
+  try {
+    await runTransaction(firestore, async tx => {
+      const snap = await tx.get(cloudRef);
+      if (snap.exists()) throw new Error('البيانات السحابية أُنشئت بالفعل على جهاز آخر. لن نستبدلها.');
+      tx.set(cloudRef, { generation, chunkCount: parts.length, payloadHash, revision: 1, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
+    });
+    knownRevision = 1; setMeta({revision:1,lastSyncAt:new Date().toISOString()});
+  } finally {
+    inflightGeneration = null; inflightRevision = null;
+  }
   if (localFingerprint(localStorage.getItem(LOCAL_KEY)||'')===sourceFingerprint && localChangeSeq===changeSeqAtStart) { try{localStorage.removeItem(PENDING_KEY)}catch{} dirty=false; }
   else dirty=true;
   syncPhase='synced';syncDetail='اكتمل إنشاء النسخة السحابية الأولى.';protectionPaused=false;emitCloudStatus();
@@ -249,6 +275,7 @@ async function uploadLocal(force=false, allowDuringBootstrap=false) {
     const generation = `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
     // تُرفع كل الأجزاء أولاً؛ لا يُحدّث مؤشر النسخة إلا بعد اكتمالها كلها.
     await uploadParts(generation, parts);
+    inflightGeneration = generation;
     await runTransaction(firestore, async tx => {
       const snap = await tx.get(cloudRef);
       if (!snap.exists()) throw new Error('لا توجد نسخة سحابية. استخدم إنشاء النسخة الأولى.');
@@ -258,11 +285,13 @@ async function uploadLocal(force=false, allowDuringBootstrap=false) {
       if (rev !== remoteRevision) throw new Error('CONFLICT');
       const next = rev + 1;
       committedRevision = next;
+      inflightRevision = next;
       tx.set(cloudRef, { generation, chunkCount: parts.length, payloadHash: uploadPayloadHash, revision: next, schema: 2, updatedAt: serverTimestamp(), updatedBy: currentUser.uid });
     });
     knownRevision = committedRevision;
+    inflightGeneration = null; inflightRevision = null;
     setMeta({revision:committedRevision,lastSyncAt:new Date().toISOString()});
-    await cleanupOldGeneration(remote.generation || null,generation);
+    await cleanupOldGeneration(remote.generation || null, generation, Number.isInteger(remote.chunkCount) ? remote.chunkCount : null);
     const currentPayloadHash = payloadFingerprint(payloadFromLocal());
     const unchangedDuringUpload = currentPayloadHash === uploadPayloadHash;
     if (unchangedDuringUpload) {
@@ -281,6 +310,7 @@ async function uploadLocal(force=false, allowDuringBootstrap=false) {
     else { syncPhase = navigator.onLine ? 'error' : 'offline'; syncDetail = navigator.onLine ? 'تعذر إكمال فحص أو رفع البيانات؛ النسخة المحلية محفوظة.' : 'لا يوجد اتصال؛ التعديلات محفوظة محليًا وتنتظر عودة الإنترنت.'; cloudStatusError = e.message || e.code || 'خطأ غير معروف'; showCloudNotice(`تعذرت المزامنة: ${e.message || e.code || 'خطأ غير معروف'}. ستظل البيانات المحلية محفوظة ولن نستبدلها بنسخة السحابة.`, true); }
     return false;
   } finally {
+    inflightGeneration = null; inflightRevision = null;
     busy = false;
     emitCloudStatus();
     // نكرر المحاولة فقط إذا نجح رفع نسخة قديمة بينما تغيرت بيانات السجل محليًا.
@@ -305,8 +335,8 @@ function showConflict() {
   $('nagehUseCloud').onclick=async()=>{
     const button=$('nagehUseCloud');button.disabled=true;button.textContent='جارٍ التحقق والتنزيل…';
     try {
-      const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');
-      const d=snap.data();const remote=await downloadPayload(d);
+      const snap=await getDocFromServer(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');
+      const d=snap.data();const remote=await downloadPayload(d,true);
       if (window.nagehSaveLocalRecovery) await window.nagehSaveLocalRecovery(local,'قبل اعتماد نسخة السحابة');
       else localStorage.setItem('nageh_conflict_recovery_'+Date.now(),JSON.stringify(local));
       applyCloud(remote);knownRevision=Number(d.revision||0);setMeta({revision:knownRevision,lastSyncAt:new Date().toISOString()});dirty=false;pendingCloud=null;cloudReady=true;protectionPaused=false;syncPhase='synced';syncDetail='تم اعتماد نسخة السحابة بعد حفظ نسخة استرداد محلية.';emitCloudStatus();wrap.remove();subscribeCloudUpdates();showCloudNotice('تم اعتماد نسخة السحابة مع الاحتفاظ بنسخة استرداد محلية.')
@@ -315,7 +345,7 @@ function showConflict() {
   $('nagehKeepLocal').onclick=async()=>{
     const button=$('nagehKeepLocal');button.disabled=true;button.textContent='جارٍ رفع البيانات المحلية…';
     try {
-      const snap=await getDoc(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');
+      const snap=await getDocFromServer(cloudRef);if(!snap.exists())throw new Error('النسخة السحابية غير موجودة');
       knownRevision=Number(snap.data().revision||0);dirty=true;
       const ok=await uploadLocal(false,true);
       if(ok){wrap.remove();cloudReady=true;protectionPaused=false;syncPhase='synced';syncDetail='تم اعتماد بيانات الهاتف ورفعها إلى السحابة.';emitCloudStatus();subscribeCloudUpdates();}
@@ -418,6 +448,7 @@ function subscribeCloudUpdates() {
     }
     if (!snap2.exists()) return;
     const d2=snap2.data(); const rev=Number(d2.revision||0);
+    if (inflightRevision !== null && rev === inflightRevision && (!inflightGeneration || d2.generation === inflightGeneration)) { knownRevision=rev; firstSnapshot=false; return; }
     if (knownRevision===null) { knownRevision=rev; setMeta({revision:rev,lastSyncAt:new Date().toISOString()}); firstSnapshot=false; return; }
     if (rev===knownRevision) { firstSnapshot=false; return; }
     if (dirty || localPendingState().pending) { pendingCloud=d2; protectionPaused=true; syncPhase='paused'; syncDetail='وصل إصدار سحابي أحدث بينما توجد تغييرات محلية؛ أوقفنا الاستبدال لحماية البيانات.'; emitCloudStatus(); showConflict(); return; }
@@ -484,13 +515,13 @@ async function startCloud(user) {
           if (localPendingState().pending && !$('nagehConflict')) showConflict();
           return;
         }
-        const refreshed=await getDoc(cloudRef);
+        const refreshed=await getDocFromServer(cloudRef);
         if(refreshed.exists()) d=refreshed.data();
       }
       // لا نفترض أن الإصدارات السابقة كانت تضع علامة تعديل محلي؛ سنقارن محتوى الهاتف بالسحابة فعليًا قبل أي استبدال.
       // نعيد الفحص بعد تنزيل الأجزاء؛ فقد يسجل المستخدم بيانات أثناء انتظار الشبكة.
       const sequenceBeforeDownload=localChangeSeq;
-      const remotePayload=await downloadPayload(d);
+      const remotePayload=await downloadPayload(d,true);
       if (localPendingState().pending || dirty || localChangeSeq!==sequenceBeforeDownload) {
         pendingCloud=d; dirty=true; protectionPaused=true; syncPhase='paused'; syncDetail='ظهرت تغييرات محلية أثناء التنزيل؛ أوقفنا الاستبدال لحمايتها.'; emitCloudStatus();
         showCloudNotice('تم إيقاف تنزيل السحابة لأن هناك بيانات محلية أحدث. لم نستبدلها.',true);
