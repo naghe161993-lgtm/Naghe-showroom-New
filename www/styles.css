@@ -1479,3 +1479,49 @@ html[data-theme] body .manage-trash-card strong{color:var(--bad)!important}
   .merchant-profile-actions .supplier-detail-action>span:last-child>b{font-size:12px}
   .merchant-profile-actions .supplier-detail-action small{font-size:9.5px}
 }
+
+
+/* v2.14.3 — clean merchant invoice icon and native-feeling touch feedback */
+/* Keep the merchant header actions evenly aligned; SVG sizing remains 24px via .ic svg. */
+header .icons{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  direction:ltr;
+}
+
+/* Suppress Android's rectangular tap flash only on interactive controls and icons.
+   Inputs and readable content are intentionally excluded so they remain selectable. */
+:where(button,a,[role="button"],[onclick]:not(.sheetbg):not(input):not(textarea):not(select):not([contenteditable="true"]),.ic,.sym,.clickable){
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+/* Transform feedback is subtle; more specific component styles can retain their own
+   approved active treatment. */
+:where(button,a,[role="button"],[onclick]:not(.sheetbg):not(input):not(textarea):not(select):not([contenteditable="true"]),.clickable){
+  transition:transform .1s ease;
+}
+:where(button,a,[role="button"]):active:not(:disabled),
+:where([onclick]:not(.sheetbg):not(input):not(textarea):not(select):not([contenteditable="true"]),.clickable):active{
+  transform:scale(.98);
+}
+
+/* Do not show a mouse/touch focus rectangle, but keep a visible keyboard focus cue. */
+:where(button,a,[role="button"],[onclick]:not(.sheetbg):not(input):not(textarea):not(select):not([contenteditable="true"])):focus:not(:focus-visible){
+  outline:none;
+}
+:where(a,[role="button"],[onclick]:not(.sheetbg):not(input):not(textarea):not(select):not([contenteditable="true"])):focus-visible{
+  outline:2px solid var(--p);
+  outline-offset:2px;
+}
+
+@media(prefers-reduced-motion:reduce){
+  :where(button,a,[role="button"],[onclick]:not(.sheetbg):not(input):not(textarea):not(select):not([contenteditable="true"]),.clickable){
+    transition:none!important;
+  }
+  :where(button,a,[role="button"],[onclick]:not(.sheetbg):not(input):not(textarea):not(select):not([contenteditable="true"]),.clickable):active{
+    transform:none!important;
+  }
+}
