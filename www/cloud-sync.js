@@ -128,6 +128,8 @@ function removeNotice(){ if (cloudNoticeTimer) clearTimeout(cloudNoticeTimer); c
 function payloadFromLocal() {
   const db = window.nagehGetDB();
   const clean = structuredClone(db || {});
+  // المظهر تفضيل خاص بكل جهاز؛ لا يدخل في بصمة البيانات أو الرفع أو التنزيل السحابي.
+  if (clean.settings && typeof clean.settings === 'object') delete clean.settings.dark;
   // المرفقات الكبيرة تبقى محلية؛ صورة الملف الشخصي المصغّرة محفوظة داخل سجل الزبون وتنتقل معه.
   delete clean.media;
   return clean;
