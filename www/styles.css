@@ -1368,3 +1368,114 @@ html[data-theme] body #app .cash-hero .cash-positive{color:#A7F3D0!important}
 html[data-theme] body #app .cash-hero .cash-negative{color:#FECACA!important}
 html[data-theme] body #app .report-hub-hero .negative{color:#FFE4E4!important}
 html[data-theme] body .manage-trash-card strong{color:var(--bad)!important}
+
+/* v2.14.2 — merchant module action grids and safe profile menu */
+.merchant-list-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--line);
+  direction:rtl;
+}
+.merchant-action-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-width:0;
+  min-height:42px;
+  padding:8px 6px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--soft);
+  color:var(--ink);
+  font-size:11px;
+  font-weight:750;
+  line-height:1.3;
+  text-align:center;
+  white-space:normal;
+}
+.merchant-action-btn svg{width:17px;height:17px;flex:0 0 auto;stroke:currentColor;fill:none}
+.merchant-action-btn.is-whatsapp{color:#12805b;border-color:#8acdb0;background:#edf9f2}
+.merchant-action-btn.is-payment{color:#a65315;border-color:#e8c49d}
+.merchant-action-btn.is-collection{color:#087f5b;border-color:#9bd8bd}
+.merchant-profile-actions{direction:rtl;grid-template-columns:repeat(2,minmax(0,1fr))}
+.supplier-detail-action{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:15px;
+}
+.supplier-detail-action.is-whatsapp{border-color:#8acdb0}
+.supplier-detail-action.is-payment{border-color:#e8c49d}
+.supplier-detail-action.is-collection{border-color:#9bd8bd}
+.supplier-detail-action.is-whatsapp>.sym{background:linear-gradient(145deg,#087f5b,#075c45);border-color:#0d9b70}
+.supplier-detail-action.is-payment>.sym{background:linear-gradient(145deg,#a85b19,#7c3d0c);border-color:#d28a42}
+.supplier-detail-action.is-collection>.sym{background:linear-gradient(145deg,#087f5b,#064e3b);border-color:#0d9b70}
+.supplier-profile-menu-wrap{position:relative;display:inline-flex;align-items:center;z-index:25}
+.supplier-profile-dropdown{
+  position:absolute;
+  top:calc(100% + 8px);
+  left:0;
+  z-index:80;
+  display:grid;
+  gap:4px;
+  width:max-content;
+  min-width:198px;
+  padding:7px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--card);
+  color:var(--ink);
+  box-shadow:0 12px 30px #07152530;
+  direction:rtl;
+}
+.supplier-profile-dropdown button{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  min-height:42px;
+  padding:9px 10px;
+  border-radius:10px;
+  color:var(--ink);
+  font-size:12px;
+  font-weight:750;
+  text-align:right;
+}
+.supplier-profile-dropdown button:active{background:var(--soft)}
+.supplier-profile-dropdown svg{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none}
+.supplier-profile-dropdown button.is-danger{color:#c6535a}
+.supplier-payment-mode-banner{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  margin:0 0 12px;
+  padding:11px 13px;
+  border:1px solid var(--line);
+  border-right:4px solid var(--p);
+  border-radius:12px;
+  background:var(--soft);
+}
+.supplier-payment-mode-banner b{font-size:13px}
+.supplier-payment-mode-banner small{font-size:11px;color:var(--mut);line-height:1.4}
+.supplier-payment-mode-banner.is-payment{border-color:#e8c49d;border-right-color:#b86a27;background:#fff7ed}
+.supplier-payment-mode-banner.is-payment b{color:#9a4d12}
+.supplier-payment-mode-banner.is-collection{border-color:#9bd8bd;border-right-color:#087f5b;background:#edf9f2}
+.supplier-payment-mode-banner.is-collection b{color:#087f5b}
+.dark .merchant-action-btn{background:#18293d;border-color:#31465e;color:#e7edf5}
+.dark .merchant-action-btn.is-whatsapp{background:#10382c;border-color:#286d55;color:#a8e5c8}
+.dark .merchant-action-btn.is-payment{background:#382719;border-color:#76502f;color:#f3c18c}
+.dark .merchant-action-btn.is-collection{background:#10382c;border-color:#286d55;color:#a8e5c8}
+.dark .supplier-payment-mode-banner.is-payment{background:#382719;border-color:#76502f}
+.dark .supplier-payment-mode-banner.is-payment b{color:#f3c18c}
+.dark .supplier-payment-mode-banner.is-collection{background:#10382c;border-color:#286d55}
+.dark .supplier-payment-mode-banner.is-collection b{color:#a8e5c8}
+@media(max-width:420px){
+  .merchant-action-btn{min-height:40px;padding:7px 4px;font-size:10.5px;gap:5px}
+  .merchant-profile-actions .supplier-detail-action{min-height:64px;padding:8px;gap:6px}
+  .merchant-profile-actions .supplier-detail-action>.sym{width:34px;height:34px}
+  .merchant-profile-actions .supplier-detail-action>span:last-child>b{font-size:12px}
+  .merchant-profile-actions .supplier-detail-action small{font-size:9.5px}
+}
