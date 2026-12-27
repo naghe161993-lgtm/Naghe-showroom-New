@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.14.4';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.14.6';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -8,7 +8,8 @@ const APP_THEMES=[
   {id:'burgundy',name:'العنابي الملكي',sub:'عنابي وذهبي لامع',primary:'#5E1224',darkBg:'#1C060B',accent:'#D4AF37',lightHeader:'#5E1224',darkHeader:'#2E0C14'},
   {id:'brown',name:'البني الفاخر',sub:'إسبريسو وذهبي دافئ',primary:'#3E2723',darkBg:'#1A110E',accent:'#C59B27',lightHeader:'#3E2723',darkHeader:'#2B1D19'},
   {id:'sunshine',name:'وضع الشمس الساطعة',sub:'وضوح عالٍ تحت الشمس',primary:'#0047AB',darkBg:'#FFFFFF',accent:'#D95300',lightHeader:'#0047AB',darkHeader:'#0047AB',icon:'sun'},
-  {id:'paper',name:'مريح للعين (الوضع الورقي)',sub:'ألوان ورقية دافئة',primary:'#2E4F3E',darkBg:'#201E1A',accent:'#B87D28',lightHeader:'#2E4F3E',darkHeader:'#283B30',icon:'leaf'}
+  {id:'paper',name:'مريح للعين (الوضع الورقي)',sub:'ألوان ورقية دافئة',primary:'#2E4F3E',darkBg:'#201E1A',accent:'#B87D28',lightHeader:'#2E4F3E',darkHeader:'#283B30',icon:'leaf'},
+  {id:'charcoal',name:'الرمادي الفحمي',sub:'فحمي وفضي دافئ',primary:'#3B434D',darkBg:'#11161D',accent:'#B7833F',lightHeader:'#343C46',darkHeader:'#1B222B',icon:'grid'}
 ];
 function getAppTheme(){try{const t=localStorage.getItem(THEME_KEY)||'emerald';return APP_THEMES.some(x=>x.id===t)?t:'emerald';}catch(_){return 'emerald';}}
 // تفضيلات المظهر إعدادات جهاز محلية وليست جزءًا من بيانات المعرض أو المزامنة.
