@@ -222,6 +222,7 @@ async function initializeCloudFromThisPhone() {
 }
 async function uploadLocal(force=false, allowDuringBootstrap=false) {
   if (!currentUser || busy || (!cloudReady && !allowDuringBootstrap)) return false;
+  if (window.nagehLoadFailed?.()) return false;
   busy = true;
   syncPhase = 'checking'; protectionPaused = false; cloudStatusError = ''; syncDetail = 'جارٍ مقارنة بيانات الهاتف بالنسخة السحابية قبل تحديد الحاجة إلى الرفع…'; emitCloudStatus();
   let committedRevision = null;
