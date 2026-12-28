@@ -2611,3 +2611,45 @@ html[data-theme="sunshine"] body #app .card.hero{
 html[data-theme="sunshine"] body #app .card.hero .btn.out{
   color:#0047AB!important;
 }
+html[data-theme] body #app .btn.good,
+html[data-theme] body #app .btn.discount-action,
+html[data-theme] body #app .btn.bad,
+html[data-theme] body #app .btn.out,
+html[data-theme] body #app .btn.soft{
+  background:var(--card)!important;
+  color:var(--ink)!important;
+  border:1.5px solid var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app .btn.good{
+  color:var(--status-income,var(--green))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] body #app .btn.discount-action{
+  color:var(--status-warning,var(--gold,var(--p)))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] body #app .btn.bad{
+  color:var(--status-expense,var(--red))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] body #app .fab{
+  background:var(--card)!important;
+  color:var(--ink)!important;
+  border:1.5px solid var(--line)!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.18)!important;
+}
+html[data-theme].dark body #app .btn.good,
+html[data-theme].dark body #app .btn.discount-action,
+html[data-theme].dark body #app .btn.bad,
+html[data-theme].dark body #app .btn.out,
+html[data-theme].dark body #app .btn.soft,
+html[data-theme].dark body #app .fab{
+  background:var(--card-elev,var(--soft))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme].dark body #app .btn.out,
+html[data-theme].dark body #app .btn.soft,
+html[data-theme].dark body #app .fab{
+  color:var(--ink)!important;
+}
