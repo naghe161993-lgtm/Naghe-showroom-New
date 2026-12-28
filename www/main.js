@@ -173,10 +173,10 @@ function manage(){
 
     <div class="manage-section-heading"><span><i></i>الحسابات والإدارة اليومية</span><small>الوصول السريع</small></div>
     <div class="manage-action-grid">
-      ${actionCard('truck','حسابات التجار','مشتريات ومبيعات ودفعات وخصومات',`صافي الحسابات: <b class="${stateClass(traderNet)}">${amount(traderNet)}</b>` ,"go('suppliers')",'gold')}
-      ${actionCard('users','إدارة الموظفين','بيانات الموظفين وكشوف الحساب',`${fmt((db.employees||[]).length)} موظف · صافي المبالغ: <b class="${employeeNet>0?'is-negative':employeeNet<0?'is-positive':'is-zero'}">${amount(employeeNet)}</b>`,"go('employees')",'green')}
-      ${actionCard('users','مديونيات مبيعات الكاش','العملاء الذين لديهم مبالغ متبقية',`إجمالي المتبقي: <b class="is-negative">${fmt(cashDebt)} ${esc(S().currency)}</b>`,"go('cashDebts')",'red')}
-      ${actionCard('money','الخزينة والحركة النقدية','تسجيل الإيرادات والمصروفات ومراجعة الرصيد',`صافي حركة الخزينة: <b>${amount(cashNet)}</b>`,"go('cash')",'navy')}
+      ${actionCard('truck','حسابات التجار','شراء وبيع ودفعات',`صافي الحسابات: <b class="${stateClass(traderNet)}">${amount(traderNet)}</b>` ,"go('suppliers')",'gold')}
+      ${actionCard('users','إدارة الموظفين','بيانات وكشوف حساب',`${fmt((db.employees||[]).length)} موظف · صافي المبالغ: <b class="${employeeNet>0?'is-negative':employeeNet<0?'is-positive':'is-zero'}">${amount(employeeNet)}</b>`,"go('employees')",'green')}
+      ${actionCard('users','مديونيات الكاش','مبالغ العملاء المتبقية',`إجمالي المتبقي: <b class="is-negative">${fmt(cashDebt)} ${esc(S().currency)}</b>`,"go('cashDebts')",'red')}
+      ${actionCard('money','حركة الخزينة','الإيرادات والمصروفات والرصيد',`صافي حركة الخزينة: <b>${amount(cashNet)}</b>`,"go('cash')",'navy')}
     </div>
 
     <div class="manage-section-heading"><span><i></i>السجلات الأساسية</span><small>${fmt(Object.entries(types).filter(([k])=>k!=='contracts').length)} أقسام</small></div>
@@ -184,16 +184,16 @@ function manage(){
 
     <div class="manage-section-heading"><span><i></i>المخزون والمتابعة</span><small>حركة وقيمة المخزون</small></div>
     <div class="manage-action-grid">
-      ${actionCard('chart','تقييم المخزون','قيمة الوحدات المتاحة حسب تكلفة كل وحدة',`قيمة المخزون: <b>${fmt(stockValue)} ${esc(S().currency)}</b>`,'stockValuation()','gold')}
-      ${actionCard('history','سجل حركات المخزون','مراجعة حركة كل وحدة داخل المادة التابعة لها',`${fmt((db.stockMoves||[]).length)} حركة مسجلة`,'stockHistory()','blue')}
+      ${actionCard('chart','تقييم المخزون','تكلفة الوحدات المتاحة',`قيمة المخزون: <b>${fmt(stockValue)} ${esc(S().currency)}</b>`,'stockValuation()','gold')}
+      ${actionCard('history','حركات المخزون','سجل حركة الوحدات',`${fmt((db.stockMoves||[]).length)} حركة مسجلة`,'stockHistory()','blue')}
     </div>
 
-    <div class="manage-section-heading"><span><i></i>أدوات ذكية ومُطوَّرة</span><small>جديدة في v2.12.0</small></div>
+    <div class="manage-section-heading"><span><i></i>أدوات ذكية ومُطوَّرة</span><small>أدوات مساعدة</small></div>
     <div class="manage-action-grid">
-      ${actionCard('camera','الجرد والباركود','مسح رقم الشاسيه أو الموتور وجرد المعرض',`المتاح المسجل: <b>${fmt((db.productUnits||[]).filter(isUnitInStock).length)}</b> وحدة`,"go('stocktake')",'blue')}
-      ${actionCard('file','متابعة الجوابات والأوراق','تتبع كل ورقة من المورد حتى تسليمها للمشتري',`غير مسلّم: <b>${fmt((db.productUnits||[]).filter(u=>u.status==='sold'&&!u.paperDeliveredDate).length)}</b>`,"go('paperwork')",'gold')}
-      ${actionCard('chart','الأرباح والخسائر','صافي الربح الفعلي مع مقارنة آخر 6 شهور',`عرض تحليل الفترة الحالية`,"openPnlReport()",'green')}
-      ${actionCard('calc','حاسبة عرض التقسيط','احسب القسط وأرسل العرض للعميل على واتساب',`تحويل مباشر إلى عقد جديد`,"installmentCalcSheet()",'navy')}
+      ${actionCard('camera','الجرد والباركود','مسح الشاسيه والموتور',`المتاح المسجل: <b>${fmt((db.productUnits||[]).filter(isUnitInStock).length)}</b> وحدة`,"go('stocktake')",'blue')}
+      ${actionCard('file','الجوابات والأوراق','تتبع تسليم الأوراق',`غير مسلّم: <b>${fmt((db.productUnits||[]).filter(u=>u.status==='sold'&&!u.paperDeliveredDate).length)}</b>`,"go('paperwork')",'gold')}
+      ${actionCard('chart','الأرباح والخسائر','صافي الربح والمقارنة',`عرض تحليل الفترة الحالية`,"openPnlReport()",'green')}
+      ${actionCard('calc','حاسبة التقسيط','احسب وأرسل عرضاً',`تحويل مباشر إلى عقد جديد`,"installmentCalcSheet()",'navy')}
     </div>
     <div class="manage-section-heading"><span><i></i>أدوات النظام</span><small>إدارة البيانات</small></div>
     <button type="button" class="manage-trash-card" onclick="trashMenu()"><span>${I('trash')}</span><span><b>سلة المحذوفات</b><small>استعراض السجلات المحذوفة أو استرجاعها</small></span><strong>فتح السلة</strong>${I('chev')}</button>
@@ -313,17 +313,17 @@ function reports(){
   let months=Array.from({length:12},(_,i)=>{let f2=`${y}-${String(i+1).padStart(2,'0')}-01`,t2=`${y}-${String(i+1).padStart(2,'0')}-${new Date(y,i+1,0).getDate()}`,di=contracts.flatMap(c=>(c.installments||[]).filter(x=>inRange(String(x.date||''),f2,t2)));return{m:i+1,due:sum(di.map(x=>x.amount)),got:sum(di.flatMap(x=>(x.payments||[]).filter(p=>inRange(String(p.date||''),f2,t2)).map(p=>p.amount))),cnt:di.length}});
   let monthChip=mth=>`<button class="chip ${!all&&reportMonth===mth?'on':''}" onclick="reportScope='month';reportMonth=${mth};render()">${['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][mth-1]}</button>`;
   let categories=[
-    ['treasury','حركة الخزينة','رصيد البداية والنهاية وكل الإيرادات والمصروفات','wallet','التدفقات النقدية'],
-    ['cashDebt','مديونيات الكاش','مبيعات العملاء والتحصيل والخصومات والمتبقي الحالي','users','أرصدة العملاء'],
-    ['creditSales','مبيعات الكاش الآجل','كل عملية بيع مسجلة على حساب العميل','tag','المبيعات'],
-    ['sales','عقود التقسيط','قيمة العقود والتكلفة والمدفوع والمتبقي','file','المبيعات'],
-    ['suppliers','التجار والموردون','المشتريات والمبيعات والمدفوعات وصافي الحساب','truck','حسابات الأطراف'],
-    ['employees','الموظفون','الصرف والمرتجعات وصافي حركات كل موظف','users','المصروفات'],
-    ['inventory','تقييم المخزون','تكلفة الوحدات المتاحة وقيمة البيع المتوقعة','box','الأصول والمخزون'],
-    ['due','الأقساط المستحقة','المستحق خلال الفترة والمحصل خلالها والمتبقي الآن','calendar','التحصيل'],
-    ['late','الأقساط المتعثرة','الأقساط المتأخرة وأيام التأخير والكفلاء','bell','التحصيل'],
-    ['partners','المساهمون','الحصص والمبالغ المستلمة والمستحقة','users','الشركاء'],
-    ['guarantors','الكفلاء والضمانات','العقود المكفولة ومبالغها المتبقية','shield','الشركاء']
+    ['treasury','حركة الخزينة','الإيرادات والمصروفات والرصيد','wallet','التدفقات النقدية'],
+    ['cashDebt','مديونيات الكاش','المبيعات والتحصيل والمتبقي','users','أرصدة العملاء'],
+    ['creditSales','الكاش الآجل','مبيعات حساب العملاء','tag','المبيعات'],
+    ['sales','عقود التقسيط','القيمة والمدفوع والمتبقي','file','المبيعات'],
+    ['suppliers','التجار والموردون','المشتريات والمبيعات والصافي','truck','حسابات الأطراف'],
+    ['employees','حسابات الموظفين','الصرف والمرتجعات والصافي','users','المصروفات'],
+    ['inventory','تقييم المخزون','تكلفة الوحدات المتاحة','box','الأصول والمخزون'],
+    ['due','الأقساط المستحقة','المستحق والمحصل الآن','calendar','التحصيل'],
+    ['late','الأقساط المتعثرة','المتأخرات وأيام التأخير','bell','التحصيل'],
+    ['partners','حسابات المساهمين','الحصص والمستحق للشريك','users','الشركاء'],
+    ['guarantors','الكفلاء والضمانات','العقود المكفولة والمتبقي','shield','الشركاء']
   ];
   page(header('مركز التقارير المالية',ib('history','go(\'logs\')','سجل حركة النظام')+ib('download','reportCenter()','مركز التقارير والتصدير الذكي')),
   `<section class="report-hub-hero">
@@ -336,7 +336,7 @@ function reports(){
     </div>
     <div class="report-hub-period"><span>من ${dateStr(f)} إلى ${dateStr(t)}</span><span>${periodCash.length} حركة نقدية</span></div>
   </section>
-  <section class="report-hub-period-picker"><div class="row between"><b>الفترة الزمنية</b><select class="chip" onchange="reportYear=Number(this.value);render()">${Array.from({length:16},(_,i)=>new Date().getFullYear()+5-i).map(yy=>`<option value="${yy}" ${yy===y?'selected':''}>${yy}</option>`).join('')}</select></div><div class="chips"><button class="chip ${all?'on':''}" onclick="reportScope='all';render()">السنة بالكامل</button>${Array.from({length:12},(_,i)=>monthChip(i+1)).join('')}</div></section>
+  <section class="report-hub-period-picker period-strip-wrap"><label class="period-year-pill" aria-label="اختر السنة">${I('calendar')}<select onchange="reportYear=Number(this.value);render()">${Array.from({length:16},(_,i)=>new Date().getFullYear()+5-i).map(yy=>`<option value="${yy}" ${yy===y?'selected':''}>${yy}</option>`).join('')}</select></label><div class="period-scroll-strip" role="tablist" aria-label="اختر الشهر"><button type="button" class="chip ${all?'on':''}" onclick="reportScope='all';render()">الكل</button>${Array.from({length:12},(_,i)=>monthChip(i+1)).join('')}</div></section>
   <div class="report-hub-section-title"><b>مؤشرات المعرض</b><small>الأرصدة الحالية وليست حركة الفترة</small></div>
   <div class="report-hub-indicators">
     <button class="report-hub-indicator" onclick="reportFilter('cashDebt')"><small>مديونيات مبيعات الكاش</small><b class="red">${fmt(cashDebt)}</b><span>${cashDebtRows.length} عميل مدين</span></button>
