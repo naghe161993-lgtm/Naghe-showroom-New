@@ -2688,3 +2688,34 @@ html[data-theme].dark body #app .cprof-contact-actions .btn{
   color:var(--ink)!important;
   border-color:var(--line)!important;
 }
+html[data-theme] body #app .cprof-panel-actions .btn,
+html[data-theme] body #app .cprof-panel-actions .btn:not(.out):not(.good):not(.bad):not(.discount-action){
+  background:var(--card)!important;
+  color:var(--p)!important;
+  border:1.5px solid var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app .cprof-panel-actions .btn svg,
+html[data-theme] body #app .cprof-panel-actions .btn:not(.out):not(.good):not(.bad):not(.discount-action) svg{
+  color:var(--p)!important;
+  stroke:var(--p)!important;
+}
+html[data-theme] body #app .cprof-panel-actions .btn.discount-action{
+  color:var(--status-warning,var(--gold,var(--p)))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] body #app .cprof-panel-actions .btn.discount-action svg{
+  color:var(--status-warning,var(--gold,var(--p)))!important;
+  stroke:var(--status-warning,var(--gold,var(--p)))!important;
+}
+html[data-theme].dark body #app .cprof-panel-actions .btn,
+html[data-theme].dark body #app .cprof-panel-actions .btn:not(.out):not(.good):not(.bad):not(.discount-action){
+  background:var(--card-elev,var(--soft))!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme].dark body #app .cprof-panel-actions .btn svg,
+html[data-theme].dark body #app .cprof-panel-actions .btn:not(.out):not(.good):not(.bad):not(.discount-action) svg{
+  color:var(--ink)!important;
+  stroke:var(--ink)!important;
+}
