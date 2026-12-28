@@ -2807,3 +2807,105 @@ html[data-theme="sunshine"] body #app .nav button.on .nav-lbl{
   display:block!important;
   font-weight:800!important;
 }
+html[data-theme] body #app .nav button .nav-lbl,
+html[data-theme="paper"] body #app .nav button .nav-lbl{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  font-size:10.5px!important;
+  font-weight:700!important;
+  line-height:1.15!important;
+}
+html[data-theme] body #app .nav button:not(.on) .nav-lbl,
+html[data-theme="paper"] body #app .nav button:not(.on) .nav-lbl{
+  color:var(--ink)!important;
+}
+html[data-theme] body #app .nav button:not(.on) .ic,
+html[data-theme] body #app .nav button:not(.on) .ic svg,
+html[data-theme="paper"] body #app .nav button:not(.on) .ic,
+html[data-theme="paper"] body #app .nav button:not(.on) .ic svg{
+  color:var(--ink)!important;
+  stroke:var(--ink)!important;
+  opacity:1!important;
+}
+html[data-theme] body #app .nav button.on .nav-lbl,
+html[data-theme="paper"] body #app .nav button.on .nav-lbl{
+  color:var(--p)!important;
+  font-weight:800!important;
+}
+html[data-theme].dark body #app .nav button.on .nav-lbl,
+html[data-theme="paper"].dark body #app .nav button.on .nav-lbl{
+  color:var(--gold,var(--p))!important;
+}
+
+html[data-theme] body #app .supplier-list-summary,
+html[data-theme] body #app .employee-list-summary,
+html[data-theme] body #app .supplier-profile-hero,
+html[data-theme] body #app .employee-profile-hero{
+  color:var(--hero-ink,#FFFFFF)!important;
+}
+html[data-theme] body #app .supplier-list-summary-grid>div b.green,
+html[data-theme] body #app .supplier-list-summary-grid>div .green,
+html[data-theme] body #app .employee-list-summary-grid>div b.green,
+html[data-theme] body #app .employee-list-summary-grid>div .green,
+html[data-theme] body #app .supplier-list-summary .green,
+html[data-theme] body #app .employee-list-summary .green,
+html[data-theme] body #app .cash-hero .cash-positive,
+html[data-theme] body #app .manage-hero .is-positive{
+  color:#86EFAC!important;
+}
+html[data-theme] body #app .supplier-list-summary-grid>div b.red,
+html[data-theme] body #app .supplier-list-summary-grid>div .red,
+html[data-theme] body #app .employee-list-summary-grid>div b.red,
+html[data-theme] body #app .employee-list-summary-grid>div .red,
+html[data-theme] body #app .supplier-list-summary .red,
+html[data-theme] body #app .employee-list-summary .red,
+html[data-theme] body #app .cash-hero .cash-negative,
+html[data-theme] body #app .manage-hero .is-negative{
+  color:#FCA5A5!important;
+}
+html[data-theme] body #app .supplier-list-summary-grid>div,
+html[data-theme] body #app .employee-list-summary-grid>div{
+  background:rgba(255,255,255,.11)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+}
+html[data-theme] body #app .supplier-list-summary-grid>div small,
+html[data-theme] body #app .supplier-list-summary-grid>div span,
+html[data-theme] body #app .employee-list-summary-grid>div small,
+html[data-theme] body #app .employee-list-summary-grid>div span{
+  color:rgba(255,255,255,.86)!important;
+}
+
+html[data-theme] body #app .supplier-profile-hero .supplier-profile,
+html[data-theme] body #app .employee-profile-hero .employee-profile-text{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:5px!important;
+}
+html[data-theme] body #app .supplier-profile-hero .supplier-profile>b,
+html[data-theme] body #app .supplier-profile-hero .supplier-profile>.ltr,
+html[data-theme] body #app .employee-profile-hero .employee-profile-text>b,
+html[data-theme] body #app .employee-profile-hero .employee-profile-text>.ltr{
+  display:block!important;
+  color:#FFFFFF!important;
+}
+html[data-theme] body #app .supplier-profile-hero .supplier-status,
+html[data-theme] body #app .employee-profile-hero .employee-status{
+  color:#FFFFFF!important;
+  background:rgba(255,255,255,.18)!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  font-weight:700!important;
+}
+html[data-theme] body #app .supplier-profile-hero .supplier-status.is-positive,
+html[data-theme] body #app .employee-profile-hero .employee-status.is-positive{
+  background:rgba(22,163,74,.38)!important;
+  border-color:rgba(134,239,172,.68)!important;
+  color:#FFFFFF!important;
+}
+html[data-theme] body #app .supplier-profile-hero .supplier-status.is-negative,
+html[data-theme] body #app .employee-profile-hero .employee-status.is-negative{
+  background:rgba(220,38,38,.38)!important;
+  border-color:rgba(252,165,165,.68)!important;
+  color:#FFFFFF!important;
+}
