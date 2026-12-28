@@ -4193,3 +4193,254 @@ html[data-theme] body #app .merchant-list-actions.is-4-row .merchant-action-btn 
   min-width:13px!important;
   flex:0 0 auto!important;
 }
+
+/* === v2.20.1: Ledger Statement Circular Actions, Compact Move Cards & Hero Contrast === */
+html[data-theme] body #modal .ledger-hero-card .small{
+  color:rgba(255,255,255,.86)!important;
+  font-weight:700!important;
+}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-total{color:#FFFFFF!important;}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-paid{color:#86EFAC!important;}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-due{color:#FCA5A5!important;}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-disc{color:#FDE047!important;}
+
+.ledger-circle-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:22px!important;
+  margin:12px 0 6px!important;
+}
+html[data-theme] body #modal .ledger-circle-item{
+  background:transparent!important;
+  border:0!important;
+  padding:0!important;
+  margin:0!important;
+  min-height:auto!important;
+  display:inline-flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  gap:5px!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  cursor:pointer!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #modal .ledger-circle-item small{
+  font-size:11.5px!important;
+  font-weight:800!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg{
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  border-radius:999px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-shadow:0 3px 10px rgba(15,23,42,.12)!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg svg{
+  width:20px!important;
+  height:20px!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-wa{
+  background:#22C55E!important;
+  border:1.5px solid #16A34A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-wa svg,
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-wa svg *{
+  stroke:#FFFFFF!important;
+  color:#FFFFFF!important;
+  fill:none!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-call{
+  background:rgba(37,99,235,.12)!important;
+  border:1.5px solid rgba(37,99,235,.32)!important;
+  color:var(--p,#1D4ED8)!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-call svg,
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-call svg *{
+  stroke:var(--p,#1D4ED8)!important;
+  color:var(--p,#1D4ED8)!important;
+  fill:none!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-copy{
+  background:var(--soft,#F1F5F9)!important;
+  border:1.5px solid var(--line,#CBD5E1)!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-copy svg,
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-copy svg *{
+  stroke:var(--txt,var(--ink,#0F172A))!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  fill:none!important;
+}
+html[data-theme] body #modal .card.ledger-move-card{
+  padding:10px 12px!important;
+  border-top:3px solid var(--line)!important;
+}
+html[data-theme] body #modal .card.ledger-move-card.is-sale-mv{border-top-color:var(--p,#1D4ED8)!important;}
+html[data-theme] body #modal .card.ledger-move-card.is-pay-mv{border-top-color:var(--status-income,#16A34A)!important;}
+html[data-theme] body #modal .card.ledger-move-card.is-disc-mv{border-top-color:var(--gold,#D97706)!important;}
+html[data-theme] body #modal .move-icon-btn{
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  border:1px solid var(--line)!important;
+  background:var(--soft)!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+html[data-theme] body #modal .move-icon-btn.is-danger{
+  color:var(--status-expense,#DC2626)!important;
+  border-color:rgba(220,38,38,.28)!important;
+  background:rgba(220,38,38,.07)!important;
+}
+html[data-theme] body #modal .move-icon-btn svg{
+  width:14.5px!important;
+  height:14.5px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+
+/* === v2.20.3: Contract Detail Compact Redesign === */
+html[data-theme] body #app .card.hero.contract-hero-compact{
+  padding:13px 14px 8px!important;
+}
+.contract-hero-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+.contract-identity-rtl{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  text-align:right!important;
+}
+.contract-hero-copy{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:3px!important;
+}
+.contract-hero-name{
+  font-size:16.5px!important;
+  line-height:1.25!important;
+  text-align:right!important;
+  color:#FFFFFF!important;
+  text-decoration:underline!important;
+  text-decoration-color:rgba(255,255,255,.35)!important;
+  text-underline-offset:3px!important;
+  display:-webkit-box!important;
+  -webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;
+  overflow:hidden!important;
+}
+.contract-hero-expand{
+  display:flex!important;
+  justify-content:center!important;
+  margin-top:4px!important;
+}
+.contract-hero-expand .ic{
+  width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:0!important;
+}
+
+/* Compact document photo strip */
+html[data-theme] body #app .card.photo-section-compact{
+  padding:10px 12px!important;
+}
+html[data-theme] body #app .photo-section-compact .photos,
+html[data-theme] body #app .photo-section-compact .photobox{
+  margin-top:8px!important;
+  gap:8px!important;
+  align-items:center!important;
+}
+html[data-theme] body #app .photo-section-compact .photobox .thumb,
+html[data-theme] body #app .photo-section-compact .photobox img,
+html[data-theme] body #app .photo-section-compact .addphoto{
+  height:56px!important;
+  min-height:56px!important;
+  border-radius:12px!important;
+}
+html[data-theme] body #app .photo-section-compact .addphoto{
+  flex:1 1 auto!important;
+  min-width:110px!important;
+  width:auto!important;
+  flex-direction:row!important;
+  gap:6px!important;
+  padding:0 12px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+}
+
+/* Contract totals with Top Accent Border */
+.contract-totals-grid{
+  gap:8px!important;
+  margin:8px 0!important;
+}
+html[data-theme] body #app .card.contract-stat-card{
+  padding:10px 12px!important;
+  margin:0!important;
+  text-align:center!important;
+  border-top:3px solid var(--p,#1D4ED8)!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-rem{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-paid{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .card.contract-stat-card>b{
+  display:block!important;
+  margin-top:4px!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-rem>b{
+  color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-paid>b{
+  color:var(--status-income,#16A34A)!important;
+}
+
+/* Unified single-row pill buttons above schedule */
+html[data-theme] body #app .contract-detail-pills.pill-action-grid-3{
+  margin:8px 0 6px!important;
+}
+html[data-theme] body #app .pill-action-btn.is-disc{
+  color:var(--gold,#B45309)!important;
+  border-color:rgba(217,119,6,.32)!important;
+  background:rgba(217,119,6,.08)!important;
+}
+
+/* Installment card Top Accent Border */
+html[data-theme] body #app .card.install-card-unified{
+  padding:12px!important;
+  border-top:3px solid var(--line)!important;
+}
+html[data-theme] body #app .card.install-card-unified.is-paid-inst{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .card.install-card-unified.is-due-inst{
+  border-top-color:var(--status-warning,#D97706)!important;
+}
+html[data-theme] body #app .card.install-card-unified.is-late-inst{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
