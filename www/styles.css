@@ -3261,3 +3261,387 @@ html[data-theme] body #app .report-hub-card-copy>em{
 html[data-theme].dark body #app .report-hub-card-copy>em{
   color:var(--gold,var(--p))!important;
 }
+html[data-theme] body #app .header-search{
+  direction:rtl!important;
+  text-align:right!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  padding:0 12px!important;
+  height:38px!important;
+  border-radius:12px!important;
+}
+html[data-theme] body #app .brand-center{
+  border-radius:12px!important;
+  padding:3px 10px!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.1)!important;
+  border:1px solid rgba(255,255,255,.35)!important;
+}
+html[data-theme] body #app .brand-header .ic,
+html[data-theme] body #app .brand-header button.ic{
+  border-radius:12px!important;
+  height:38px!important;
+  width:38px!important;
+}
+
+html[data-theme] body #app article.card.home-ccard{
+  padding:12px 13px!important;
+  margin-bottom:10px!important;
+  border-radius:16px!important;
+  border:1px solid var(--line)!important;
+  border-top:3px solid var(--p)!important;
+  background:var(--card)!important;
+  box-shadow:var(--u-shadow)!important;
+  cursor:pointer!important;
+  text-align:right!important;
+}
+html[data-theme] body #app article.card.home-ccard.is-soon{
+  border-top-color:#D97706!important;
+}
+html[data-theme] body #app article.card.home-ccard.is-late{
+  border-top-color:#DC2626!important;
+}
+html[data-theme].dark body #app article.card.home-ccard.is-ok{
+  border-top-color:var(--gold,var(--p))!important;
+}
+
+.home-ccard-top{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-align:right;
+  width:100%;
+}
+.home-ccard-id{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:right;
+  flex:1;
+  min-width:0;
+  gap:2px;
+}
+.home-ccard-name{
+  font-size:15.5px;
+  font-weight:800;
+  color:var(--ink);
+  line-height:1.25;
+  text-align:right;
+  width:100%;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.home-ccard-item{
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--mut);
+  line-height:1.3;
+  text-align:right;
+  width:100%;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.home-late-badge{
+  flex:0 0 auto;
+  font-size:11px!important;
+  font-weight:800!important;
+  padding:4px 8px!important;
+  border-radius:999px!important;
+  font-variant-numeric:tabular-nums!important;
+}
+
+.home-ccard-rem{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  margin-top:9px;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+}
+.home-ccard-amount{
+  font-size:18px;
+  font-weight:800;
+  color:var(--p);
+  font-variant-numeric:tabular-nums;
+  direction:ltr;
+  unicode-bidi:isolate;
+}
+html[data-theme].dark .home-ccard-amount{
+  color:var(--gold,var(--p));
+}
+.home-ccard-prog{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:7px;
+}
+.home-ccard-prog .bar,.home-ccard-prog .progress{
+  flex:1;
+  height:6px!important;
+  margin:0!important;
+}
+.home-ccard-pct{
+  font-size:11.5px;
+  font-weight:800;
+  color:var(--status-income,#15803D);
+  font-variant-numeric:tabular-nums;
+  min-width:34px;
+  text-align:left;
+}
+
+.home-ccard-next{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:9px;
+  padding:8px 11px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--soft);
+}
+.home-ccard-next.is-ok{
+  background:rgba(22,163,74,.08)!important;
+  border-color:rgba(22,163,74,.28)!important;
+}
+.home-ccard-next.is-ok .home-ccard-next-lbl,
+.home-ccard-next.is-ok .home-ccard-next-date{
+  color:#15803D!important;
+}
+html[data-theme].dark .home-ccard-next.is-ok .home-ccard-next-lbl,
+html[data-theme].dark .home-ccard-next.is-ok .home-ccard-next-date{
+  color:#86EFAC!important;
+}
+.home-ccard-next.is-soon{
+  background:rgba(217,119,6,.10)!important;
+  border-color:rgba(217,119,6,.34)!important;
+}
+.home-ccard-next.is-soon .home-ccard-next-lbl,
+.home-ccard-next.is-soon .home-ccard-next-date{
+  color:#B45309!important;
+}
+html[data-theme].dark .home-ccard-next.is-soon .home-ccard-next-lbl,
+html[data-theme].dark .home-ccard-next.is-soon .home-ccard-next-date{
+  color:#FCD34D!important;
+}
+.home-ccard-next.is-late{
+  background:rgba(220,38,38,.09)!important;
+  border-color:rgba(220,38,38,.34)!important;
+}
+.home-ccard-next.is-late .home-ccard-next-lbl,
+.home-ccard-next.is-late .home-ccard-next-date{
+  color:#B91C1C!important;
+}
+html[data-theme].dark .home-ccard-next.is-late .home-ccard-next-lbl,
+html[data-theme].dark .home-ccard-next.is-late .home-ccard-next-date{
+  color:#FCA5A5!important;
+}
+.home-ccard-next-lbl{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  font-weight:700;
+}
+.home-ccard-next-lbl svg{
+  width:15px;
+  height:15px;
+  stroke:currentColor;
+  fill:none;
+}
+.home-ccard-next-date{
+  font-size:12.5px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  direction:ltr;
+  unicode-bidi:isolate;
+}
+.home-ccard-remind{
+  min-height:28px!important;
+  padding:3px 10px!important;
+  font-size:11.5px!important;
+  border-radius:999px!important;
+}
+.home-ccard-sublist{
+  margin-top:8px;
+  padding-top:6px;
+  border-top:1px solid var(--line);
+}
+.home-ccard-sublist>div{
+  padding:5px 0;
+}
+.home-num{
+  color:var(--p)!important;
+  font-variant-numeric:tabular-nums;
+  direction:ltr;
+  unicode-bidi:isolate;
+}
+.num-ltr{
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+  font-variant-numeric:tabular-nums!important;
+  font-weight:800!important;
+  display:inline-block;
+}
+html[data-theme] body #app article.merchant-card{
+  padding:12px 13px!important;
+  border:1px solid var(--line)!important;
+  border-top:3px solid var(--mut)!important;
+  border-radius:16px!important;
+  margin-bottom:10px!important;
+}
+html[data-theme] body #app article.merchant-card.is-positive{
+  border-top-color:var(--status-income,#15803D)!important;
+}
+html[data-theme] body #app article.merchant-card.is-negative{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app article.merchant-card.is-zero{
+  border-top-color:#94A3B8!important;
+}
+html[data-theme] body #app .supplier-list-person{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  flex:1!important;
+  min-width:0!important;
+}
+html[data-theme] body #app .supplier-list-person-copy{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  text-align:right!important;
+  min-width:0!important;
+  flex:1!important;
+  gap:3px!important;
+}
+html[data-theme] body #app .supplier-list-person-copy>b{
+  text-align:right!important;
+  width:100%!important;
+  font-size:15.5px!important;
+  line-height:1.25!important;
+}
+.merchant-phone-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:nowrap;
+  width:100%;
+  justify-content:flex-start;
+}
+.merchant-inline-contact{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+}
+.merchant-circle-btn{
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  background:var(--soft)!important;
+  border:1px solid var(--line)!important;
+  color:var(--p)!important;
+  cursor:pointer!important;
+}
+.merchant-circle-btn.is-wa{
+  color:var(--status-income,#15803D)!important;
+  border-color:rgba(22,163,74,.32)!important;
+  background:rgba(22,163,74,.08)!important;
+}
+.merchant-circle-btn svg{
+  width:15px!important;
+  height:15px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+.merchant-inline-contact.is-hero .merchant-circle-btn{
+  background:rgba(255,255,255,.16)!important;
+  border:1px solid rgba(255,255,255,.3)!important;
+  color:#FFFFFF!important;
+}
+.merchant-inline-contact.is-hero .merchant-circle-btn.is-wa{
+  background:rgba(22,163,74,.36)!important;
+  border-color:rgba(134,239,172,.68)!important;
+  color:#FFFFFF!important;
+}
+html[data-theme] body #app .merchant-list-actions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;
+  margin-top:9px!important;
+  padding-top:9px!important;
+  border-top:1px solid var(--line)!important;
+}
+html[data-theme] body #app .merchant-action-btn{
+  min-height:36px!important;
+  padding:5px 8px!important;
+  border-radius:11px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  gap:5px!important;
+}
+html[data-theme] body #app .merchant-profile-actions-6{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin:10px 0 4px!important;
+}
+html[data-theme] body #app .merchant-profile-actions-6 .supplier-detail-action{
+  min-height:44px!important;
+  padding:7px 10px!important;
+  border-radius:13px!important;
+  border:1px solid var(--line)!important;
+  border-top:2.5px solid var(--p)!important;
+  gap:8px!important;
+  align-items:center!important;
+}
+html[data-theme] body #app .merchant-profile-actions-6 .supplier-detail-action .sym{
+  width:32px!important;
+  height:32px!important;
+  min-width:32px!important;
+  border-radius:10px!important;
+}
+html[data-theme] body #app .merchant-profile-actions-6 .supplier-detail-action b{
+  font-size:13px!important;
+  font-weight:800!important;
+}
+.move-impact-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+  margin:5px 0 2px;
+  border:1px solid var(--line);
+  background:var(--soft);
+  color:var(--mut);
+}
+.move-impact-pill.is-positive{
+  color:var(--status-income,#15803D);
+  background:rgba(22,163,74,.1);
+  border-color:rgba(22,163,74,.32);
+}
+.move-impact-pill.is-negative{
+  color:var(--status-expense,#DC2626);
+  background:rgba(220,38,38,.1);
+  border-color:rgba(220,38,38,.32);
+}
+html[data-theme] body #app .card.move-card{
+  border-right:1px solid var(--line)!important;
+  border-top:3px solid var(--line)!important;
+}
+html[data-theme] body #app .card.move-card.is-purchase{border-top-color:var(--p)!important;}
+html[data-theme] body #app .card.move-card.is-sale,
+html[data-theme] body #app .card.move-card.is-pay-in{border-top-color:var(--status-income,#15803D)!important;}
+html[data-theme] body #app .card.move-card.is-pay-out{border-top-color:var(--status-warning,#D97706)!important;}
+html[data-theme] body #app .card.move-card.is-discount-for{border-top-color:var(--gold,#C59B27)!important;}
+html[data-theme] body #app .card.move-card.is-discount-to{border-top-color:var(--status-expense,#DC2626)!important;}
