@@ -2737,3 +2737,36 @@ html[data-theme] body #app .report-hub-hero .report-hub-period small,
 html[data-theme] body #app .report-hub-hero .report-hub-period span{
   color:var(--hero-mut,rgba(255,255,255,.86))!important;
 }
+html[data-theme] #modal .sheet .btn,
+html[data-theme] #modal .sheet .btn.good,
+html[data-theme] #modal .sheet .btn.bad,
+html[data-theme] #modal .sheet .btn.discount-action,
+html[data-theme] #modal .sheet .btn.out,
+html[data-theme] #modal .sheet .btn.soft{
+  background:var(--card)!important;
+  color:var(--ink)!important;
+  border:1.5px solid var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #modal .sheet .btn.good{
+  color:var(--status-income,var(--green))!important;
+}
+html[data-theme] #modal .sheet .btn.bad{
+  color:var(--status-expense,var(--red))!important;
+}
+html[data-theme] #modal .sheet .btn.discount-action{
+  color:var(--status-warning,var(--gold,var(--p)))!important;
+}
+html[data-theme].dark #modal .sheet .btn,
+html[data-theme].dark #modal .sheet .btn.good,
+html[data-theme].dark #modal .sheet .btn.bad,
+html[data-theme].dark #modal .sheet .btn.discount-action,
+html[data-theme].dark #modal .sheet .btn.out,
+html[data-theme].dark #modal .sheet .btn.soft{
+  background:var(--card-elev,var(--soft))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme].dark #modal .sheet .btn.out,
+html[data-theme].dark #modal .sheet .btn.soft{
+  color:var(--ink)!important;
+}
