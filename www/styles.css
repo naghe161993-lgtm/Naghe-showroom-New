@@ -4001,7 +4001,8 @@ html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-wa{
 .move-meta-text{
   flex:1 1 auto!important;
   min-width:0!important;
-  overflow-wrap:anywhere!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
   word-break:break-word!important;
   line-height:1.45!important;
   text-align:right!important;
@@ -4556,7 +4557,8 @@ html[data-theme] body #app .cash-movement-head{
 html[data-theme] body #app .cash-movement-head>b{
   flex:1 1 auto!important;
   min-width:0!important;
-  overflow-wrap:anywhere!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
   word-break:break-word!important;
   line-height:1.4!important;
   text-align:right!important;
@@ -4871,7 +4873,8 @@ html[data-theme] body #app .merchant-circle-btn.is-preview-lg.is-call svg *{
 #paper.is-exporting-report .preview-table-scroll>table th{
   padding:6px!important;
   white-space:normal!important;
-  overflow-wrap:anywhere!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
   min-width:0!important;
 }
 @media print{
@@ -4895,7 +4898,8 @@ html[data-theme] body #app .merchant-circle-btn.is-preview-lg.is-call svg *{
   .preview-table-scroll>table th{
     padding:5px 6px!important;
     white-space:normal!important;
-    overflow-wrap:anywhere!important;
+    overflow-wrap:normal!important;
+  word-break:normal!important;
     min-width:0!important;
   }
   .report-final-box,
@@ -4903,4 +4907,34 @@ html[data-theme] body #app .merchant-circle-btn.is-preview-lg.is-call svg *{
     break-inside:avoid!important;
     page-break-inside:avoid!important;
   }
+}
+
+/* === v2.22.1: Prevent Arabic mid-word breaks in PDF / Print / Image === */
+#paper th,#paper td{
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+#paper th{
+  white-space:nowrap!important;
+}
+#paper ol{
+  padding-right:0!important;
+  list-style-position:inside!important;
+  text-align:right!important;
+}
+
+/* === v2.22.2: Standardized LTR Date Input Styling === */
+input[type="date"] {
+  direction: ltr !important;
+  text-align: center !important;
+  font-family: system-ui, -apple-system, sans-serif !important;
+  font-variant-numeric: lining-nums !important;
+  unicode-bidi: isolate !important;
+}
+
+input[type="date"]::-webkit-datetime-edit {
+  direction: ltr !important;
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
 }
