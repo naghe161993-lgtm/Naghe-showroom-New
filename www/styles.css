@@ -5019,3 +5019,27 @@ input[type="date"]::-webkit-datetime-edit {
   stroke:#1D4ED8!important;
   color:#1D4ED8!important;
 }
+
+/* === v2.22.6: CRITICAL FIX — never let .num-ltr turn <td>/<th> into inline-block! === */
+td.num-ltr,
+th.num-ltr{
+  display:table-cell!important;
+  vertical-align:middle!important;
+}
+
+/* === v2.23.0: Official Guarantor Card Header Layout === */
+.guarantor-card-top{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+.guarantor-card-top .sym{
+  margin:0!important;
+  flex-shrink:0!important;
+}
+.guarantor-card-details{
+  margin-top:8px!important;
+  padding-top:2px!important;
+  text-align:right!important;
+  line-height:1.65!important;
+}
