@@ -2653,3 +2653,38 @@ html[data-theme].dark body #app .btn.soft,
 html[data-theme].dark body #app .fab{
   color:var(--ink)!important;
 }
+html[data-theme] body #app .cprof-section .btn,
+html[data-theme] body #app .cprof-installments .btn,
+html[data-theme] body #app .cprof-sales .btn,
+html[data-theme] body #app .cprof-actions .btn,
+html[data-theme] body #app .cprof-contact-actions .btn{
+  background:var(--card)!important;
+  color:var(--p)!important;
+  border:1.5px solid var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app .cprof-section .btn svg,
+html[data-theme] body #app .cprof-installments .btn svg,
+html[data-theme] body #app .cprof-sales .btn svg,
+html[data-theme] body #app .cprof-actions .btn svg,
+html[data-theme] body #app .cprof-contact-actions .btn svg{
+  color:var(--p)!important;
+  stroke:var(--p)!important;
+}
+html[data-theme] body #app .cprof-sales .btn.discount-action{
+  color:var(--status-warning,var(--gold,var(--p)))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] body #app .cprof-sales .btn.discount-action svg{
+  color:var(--status-warning,var(--gold,var(--p)))!important;
+  stroke:var(--status-warning,var(--gold,var(--p)))!important;
+}
+html[data-theme].dark body #app .cprof-section .btn,
+html[data-theme].dark body #app .cprof-installments .btn,
+html[data-theme].dark body #app .cprof-sales .btn,
+html[data-theme].dark body #app .cprof-actions .btn,
+html[data-theme].dark body #app .cprof-contact-actions .btn{
+  background:var(--card-elev,var(--soft))!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
