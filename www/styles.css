@@ -1753,3 +1753,935 @@ html[data-theme]:not(.dark) body #app .nav button.on .ic{
   border-color:var(--nav-active-border)!important;
 }
 html[data-theme]:not(.dark) body #app .nav button.on .ic svg{color:var(--nav-active-ink)!important;stroke:var(--nav-active-ink)!important}
+
+/* =====================================================================
+   UNIFIED DESIGN SYSTEM (v2.15.0) — الهوية البصرية الموحدة النقية
+   One icon style, one shape scale, one calm elevation, one color token
+   language across every screen, card, button, badge, modal, and theme.
+   ===================================================================== */
+
+:root{
+  --r-hero:20px;
+  --r-card:16px;
+  --r-control:13px;
+  --r-icon:12px;
+  --r-icon-sm:10px;
+  --r-pill:999px;
+  --r-sheet:24px;
+  --u-border:1px solid var(--line);
+  --u-shadow:0 2px 8px rgba(15,23,42,.045);
+  --u-shadow-hover:0 6px 18px rgba(15,23,42,.075);
+  --u-stroke:1.85;
+}
+html.dark,body.dark{
+  --u-shadow:0 2px 10px rgba(0,0,0,.22);
+  --u-shadow-hover:0 8px 22px rgba(0,0,0,.32);
+}
+
+/* --- 1. Pure, Calm Base Surface & Crisp Arabic Typography --- */
+html,body{
+  background:var(--bg)!important;
+  color:var(--ink)!important;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body #app{
+  font-feature-settings:"tnum" 1;
+}
+.section,.sec-title{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:14px!important;
+  font-weight:800!important;
+  letter-spacing:0;
+  color:var(--p)!important;
+  margin:18px 2px 9px!important;
+}
+.section::before{
+  content:"";
+  width:4px;
+  height:15px;
+  border-radius:var(--r-pill);
+  background:var(--gold,var(--p));
+  flex:0 0 auto;
+}
+
+/* --- 2. Unified SVG Line Icons (Zero Mixed Styles, Zero Emojis) --- */
+svg[viewBox="0 0 24 24"]{
+  fill:none;
+  stroke:currentColor;
+  stroke-width:var(--u-stroke);
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex-shrink:0;
+}
+.ic svg{
+  width:24px;height:24px;
+  stroke-width:var(--u-stroke)!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+
+/* Single unified icon container shape & soft theme surface everywhere */
+html[data-theme] body #app .sym,
+html[data-theme] body #app .quicktile .sym,
+html[data-theme] body #app .supplier-detail-action .sym,
+html[data-theme] body #app .merchant-action-btn .sym,
+html[data-theme] body #app .option .sym,
+html[data-theme] body #app .setting-row .sym,
+html[data-theme] body #app .manage-tile .sym,
+html[data-theme] body #app .report-tile .sym,
+html[data-theme] body #app .cash-method-row .sym{
+  background:var(--soft)!important;
+  color:var(--p)!important;
+  border:1px solid var(--line)!important;
+  border-radius:var(--r-icon)!important;
+  box-shadow:none!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  transition:transform .16s ease,background-color .16s ease,border-color .16s ease;
+}
+html[data-theme] body #app .sym:not(.sm){
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+}
+html[data-theme] body #app .sym.sm{
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  border-radius:var(--r-icon-sm)!important;
+}
+html[data-theme] body #app .sym svg,
+html[data-theme] body #app .quicktile .sym svg,
+html[data-theme] body #app .supplier-detail-action .sym svg,
+html[data-theme] body #app .merchant-action-btn .sym svg{
+  width:20px!important;
+  height:20px!important;
+  color:var(--p)!important;
+  stroke:var(--p)!important;
+  fill:none!important;
+  stroke-width:var(--u-stroke)!important;
+}
+html[data-theme] body #app .sym.sm svg{
+  width:17px!important;
+  height:17px!important;
+}
+/* Keep daylight & dark mode high contrast on icon tiles */
+html[data-theme="charcoal"].dark body #app .sym,
+html[data-theme].dark body #app .sym{
+  background:var(--soft)!important;
+  color:var(--gold,var(--p))!important;
+  border-color:var(--line)!important;
+}
+html[data-theme].dark body #app .sym svg{
+  color:var(--gold,var(--p))!important;
+  stroke:var(--gold,var(--p))!important;
+}
+/* Inline icons inside chips, buttons, and metadata lines */
+.chip svg,.btn svg,.lock-submit svg,.small svg{
+  width:15px;
+  height:15px;
+  vertical-align:-3px;
+  flex-shrink:0;
+}
+.chip,.merchant-action-btn,.lock-submit{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+
+/* --- 3. Unified Cards & Clean Minimal Surfaces --- */
+html[data-theme] body #app .card:not(.hero):not(.cprof-hero):not(.supplier-profile-hero):not(.settings-welcome):not(.cash-hero):not(.manage-hero):not(.report-hero):not(.employee-hero),
+html[data-theme] body #app .employee-list-card,
+html[data-theme] body #app .cash-debt-card,
+html[data-theme] body #app .employee-movement-card,
+html[data-theme] body #app .theme-panel,
+html[data-theme] body #app .supplier-overview-grid>div{
+  background:var(--card)!important;
+  border:var(--u-border)!important;
+  border-radius:var(--r-card)!important;
+  box-shadow:var(--u-shadow)!important;
+  padding:14px 15px!important;
+}
+html[data-theme] body #app .tile{
+  background:var(--soft)!important;
+  border:1px solid var(--line)!important;
+  border-radius:var(--r-control)!important;
+  box-shadow:none!important;
+}
+
+/* Unified Quicktiles & Action Grids */
+html[data-theme] body #app .quicktile,
+html[data-theme] body #app .supplier-detail-action,
+html[data-theme] body #app .merchant-action-btn{
+  background:var(--card)!important;
+  border:var(--u-border)!important;
+  border-radius:var(--r-card)!important;
+  box-shadow:var(--u-shadow)!important;
+  color:var(--ink)!important;
+  transition:transform .14s ease,box-shadow .16s ease,border-color .16s ease;
+}
+html[data-theme] body #app .quicktile:active,
+html[data-theme] body #app .supplier-detail-action:active,
+html[data-theme] body #app .merchant-action-btn:active{
+  border-color:var(--p)!important;
+}
+
+/* Unified Hero Banners across every screen */
+html[data-theme] body #app .card.hero,
+html[data-theme] body #app .supplier-profile-hero,
+html[data-theme] body #app .settings-welcome,
+html[data-theme] body #app .cash-hero,
+html[data-theme] body #app .manage-hero,
+html[data-theme] body #app .report-hero,
+html[data-theme] body #app .employee-hero,
+html[data-theme] body #app .supplier-balance-panel{
+  border-radius:var(--r-hero)!important;
+  border:1px solid var(--gold-border,rgba(255,255,255,.16))!important;
+  box-shadow:var(--shadow-hero,0 8px 20px rgba(0,0,0,.14))!important;
+}
+/* Clean inner hero stat boxes */
+.supplier-profile-stats>div,.cprof-hero-metrics>div{
+  border-radius:var(--r-control)!important;
+}
+
+/* --- 4. Unified Semantic Movement Cards (replaces legacy hardcoded pastel inline styles) --- */
+html[data-theme] body #app .card.move-card{
+  border-radius:var(--r-card)!important;
+  border:var(--u-border)!important;
+  border-right:4px solid var(--line)!important;
+  background:var(--card)!important;
+  box-shadow:var(--u-shadow)!important;
+}
+html[data-theme] body #app .card.move-card.is-purchase{
+  border-right-color:var(--p)!important;
+}
+html[data-theme] body #app .card.move-card.is-sale,
+html[data-theme] body #app .card.move-card.is-pay-in{
+  border-right-color:var(--status-income,var(--green))!important;
+}
+html[data-theme] body #app .card.move-card.is-pay-out{
+  border-right-color:var(--status-warning,var(--orange))!important;
+}
+html[data-theme] body #app .card.move-card.is-discount-for{
+  border-right-color:var(--gold,var(--p))!important;
+}
+html[data-theme] body #app .card.move-card.is-discount-to{
+  border-right-color:var(--status-expense,var(--red))!important;
+}
+
+/* --- 5. Unified Buttons, Chips & Badges --- */
+html[data-theme] body #app .btn{
+  border-radius:var(--r-control)!important;
+  min-height:44px;
+  font-weight:800!important;
+  letter-spacing:0;
+  box-shadow:none!important;
+}
+html[data-theme] body #app .btn:not(.out):not(.good):not(.bad):not(.discount-action){
+  background:var(--btn-primary-bg,var(--p))!important;
+  color:var(--btn-primary-ink,#FFFFFF)!important;
+  border:1px solid transparent!important;
+}
+html[data-theme] body #app .btn.out{
+  background:var(--card)!important;
+  color:var(--p)!important;
+  border:1px solid var(--line)!important;
+}
+html[data-theme] body #app .chip{
+  border-radius:var(--r-pill)!important;
+  min-height:34px;
+  padding:6px 12px!important;
+  font-weight:700!important;
+  font-size:12.5px!important;
+  border:1px solid var(--line)!important;
+  background:var(--soft)!important;
+  color:var(--ink)!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app .chip.on{
+  background:var(--btn-primary-bg,var(--p))!important;
+  color:var(--btn-primary-ink,#FFFFFF)!important;
+  border-color:transparent!important;
+}
+html[data-theme] body #app .supplier-status,
+html[data-theme] body #app .customer-status{
+  border-radius:var(--r-pill)!important;
+  font-weight:700!important;
+  letter-spacing:0;
+}
+
+/* --- 6. Unified Inputs, Selects & Textareas --- */
+html[data-theme] body #app input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.lock-hidden-input),
+html[data-theme] body #app select,
+html[data-theme] body #app textarea{
+  border-radius:var(--r-control)!important;
+  border:1px solid var(--line)!important;
+  background:var(--input-bg,var(--card))!important;
+  color:var(--ink)!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app input:focus:not([type="checkbox"]):not([type="radio"]),
+html[data-theme] body #app select:focus,
+html[data-theme] body #app textarea:focus{
+  border-color:var(--p)!important;
+  box-shadow:0 0 0 3px rgba(0,0,0,.06)!important;
+}
+
+/* --- 7. Unified Bottom Navigation & Floating Action Button --- */
+html[data-theme] body #app .nav{
+  background:var(--nav-bg,var(--card))!important;
+  border-top:1px solid var(--line)!important;
+  box-shadow:0 -4px 18px rgba(15,23,42,.05)!important;
+}
+html[data-theme] body #app .nav button .ic{
+  border-radius:var(--r-icon)!important;
+  transition:background-color .16s ease,color .16s ease,transform .16s ease;
+}
+html[data-theme] body #app .nav button.on .ic{
+  background:var(--nav-active-bg,var(--p))!important;
+  color:var(--nav-active-ink,#FFFFFF)!important;
+  border:1px solid transparent!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app .nav button.on .ic svg{
+  color:var(--nav-active-ink,#FFFFFF)!important;
+  stroke:var(--nav-active-ink,#FFFFFF)!important;
+}
+html[data-theme] body #app .fab{
+  border-radius:16px!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.2)!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+}
+
+/* --- 8. Unified Header Bar --- */
+html[data-theme] body #app header{
+  border-bottom:1px solid var(--gold-border,rgba(255,255,255,.16))!important;
+  box-shadow:0 2px 10px rgba(0,0,0,.08)!important;
+}
+html[data-theme] body #app header .icons{
+  display:flex;align-items:center;gap:12px;direction:ltr;
+}
+
+/* --- 9. Unified Modals & Bottom Sheets --- */
+.sheet{
+  border-radius:var(--r-sheet) var(--r-sheet) 0 0!important;
+  border-top:1px solid var(--line)!important;
+  box-shadow:0 -10px 34px rgba(0,0,0,.18)!important;
+}
+.sheet::before{
+  content:"";
+  display:block;
+  width:42px;
+  height:4px;
+  border-radius:var(--r-pill);
+  background:var(--line);
+  margin:0 auto 12px;
+  opacity:.85;
+}
+.theme-card{
+  border-radius:var(--r-card)!important;
+  border:1px solid var(--line)!important;
+  background:var(--card)!important;
+  box-shadow:none!important;
+}
+.theme-card.is-active{
+  border:2px solid var(--p)!important;
+}
+.theme-swatch{
+  border-radius:var(--r-control)!important;
+}
+
+/* --- 10. Unified Progress Bar, Tables & Avatars --- */
+.bar,.progress{
+  border-radius:var(--r-pill)!important;
+  overflow:hidden;
+}
+.customer-avatar,.supplier-avatar,.person-avatar{
+  border-radius:var(--r-pill)!important;
+  border:2px solid var(--line)!important;
+}
+.card.hero .customer-avatar,
+.card.cprof-hero .customer-avatar,
+.supplier-profile-hero .supplier-avatar{
+  border-color:rgba(255,255,255,.45)!important;
+}
+
+/* --- 11. Respect Reduced Motion --- */
+@media (prefers-reduced-motion:reduce){
+  html[data-theme] body #app .sym,
+  html[data-theme] body #app .quicktile,
+  html[data-theme] body #app .supplier-detail-action,
+  html[data-theme] body #app .merchant-action-btn,
+  html[data-theme] body #app .nav button .ic{
+    transition:none!important;
+  }
+}
+
+/* =====================================================================
+   v2.15.0 EXECUTIVE HOME, LABELED NAV & VISUAL CRAFT POLISH
+   Cleaner hierarchy, generous breathing room, crisp tabular numbers,
+   and unmistakable flagship mobile-app polish across all 7 themes.
+   ===================================================================== */
+
+/* --- Executive Summary Hero (Home Top Card) --- */
+.exec-hero{
+  background:var(--hero-grad,linear-gradient(135deg,#065F46,#043E2E))!important;
+  color:var(--hero-ink,var(--header-ink,#FFFFFF))!important;
+  border-radius:22px!important;
+  padding:18px 18px 16px!important;
+  margin:2px 0 12px!important;
+  border:1px solid var(--gold-border,rgba(255,255,255,.16))!important;
+  box-shadow:var(--shadow-hero,0 10px 26px rgba(0,0,0,.16))!important;
+  position:relative;
+  overflow:hidden;
+}
+.exec-hero::after{
+  content:"";
+  position:absolute;
+  top:-48px;
+  left:-48px;
+  width:150px;
+  height:150px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.11) 0%,rgba(255,255,255,0) 70%);
+  pointer-events:none;
+}
+.exec-hero-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  cursor:pointer;
+  position:relative;
+  z-index:1;
+}
+.exec-hero-copy{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0;
+}
+.exec-hero-eyebrow{
+  font-size:12px;
+  font-weight:700;
+  color:var(--hero-mut,rgba(255,255,255,.78));
+  letter-spacing:.01em;
+}
+.exec-hero-amount{
+  font-size:28px;
+  font-weight:800;
+  line-height:1.15;
+  color:var(--hero-ink,var(--header-ink,#FFFFFF));
+  font-variant-numeric:tabular-nums;
+}
+.exec-hero-amount small{
+  font-size:14px;
+  font-weight:700;
+  opacity:.85;
+}
+.exec-hero-hint{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--hero-mut,rgba(255,255,255,.78));
+  margin-top:2px;
+}
+.exec-hero-hint svg{
+  width:13px;
+  height:13px;
+  stroke:currentColor;
+  fill:none;
+}
+.exec-hero-badge{
+  width:46px;
+  height:46px;
+  min-width:46px;
+  border-radius:14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.22);
+  color:var(--hero-gold,var(--hero-ink,#FFFFFF));
+}
+.exec-hero-badge svg{
+  width:22px;
+  height:22px;
+  stroke:currentColor;
+  fill:none;
+}
+.exec-hero-stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-top:16px;
+  padding-top:14px;
+  border-top:1px solid rgba(255,255,255,.15);
+  position:relative;
+  z-index:1;
+}
+.exec-hero-stats>div{
+  background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:12px;
+  padding:8px 6px;
+  text-align:center;
+}
+.exec-hero-stats span{
+  display:block;
+  font-size:11px;
+  font-weight:600;
+  color:var(--hero-mut,rgba(255,255,255,.78));
+  margin-bottom:2px;
+}
+.exec-hero-stats b{
+  font-size:14.5px;
+  font-weight:800;
+  color:var(--hero-ink,var(--header-ink,#FFFFFF));
+  font-variant-numeric:tabular-nums;
+}
+.exec-hero-progress{
+  margin-top:12px;
+  position:relative;
+  z-index:1;
+}
+.exec-hero-progress-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--hero-mut,rgba(255,255,255,.85));
+  margin-bottom:6px;
+}
+.exec-hero-progress-row b{
+  color:var(--hero-gold,var(--hero-ink,#FFFFFF));
+  font-variant-numeric:tabular-nums;
+}
+.exec-hero .bar,.exec-hero .progress{
+  background:rgba(255,255,255,.2)!important;
+  height:7px!important;
+  border-radius:999px!important;
+}
+.exec-hero .bar>i,.exec-hero .progress>i{
+  background:var(--hero-gold,#F5D076)!important;
+  border-radius:999px!important;
+}
+
+/* --- 2×2 Smart KPI Grid --- */
+.exec-kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:0 0 12px;
+}
+.exec-kpi{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:right;
+  gap:5px;
+  padding:12px 13px;
+  border-radius:16px;
+  background:var(--card)!important;
+  border:1px solid var(--line)!important;
+  box-shadow:var(--u-shadow)!important;
+  color:var(--ink)!important;
+  width:100%;
+  min-width:0;
+  cursor:pointer;
+}
+.exec-kpi:active{
+  transform:scale(.98);
+  border-color:var(--p)!important;
+}
+.exec-kpi-head{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  width:100%;
+}
+.exec-kpi-lbl{
+  font-size:12px;
+  font-weight:700;
+  color:var(--mut);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.exec-kpi-val{
+  font-size:16.5px;
+  font-weight:800;
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:100%;
+}
+.exec-kpi-val small{
+  font-size:11px;
+  font-weight:700;
+  opacity:.8;
+}
+.exec-kpi-val.is-red{color:var(--status-expense,var(--red))!important;}
+.exec-kpi-val.is-green{color:var(--status-income,var(--green))!important;}
+.exec-kpi-val.is-primary{color:var(--p)!important;}
+.exec-kpi-val.is-neutral{color:var(--ink)!important;}
+.exec-kpi-sub{
+  font-size:11px;
+  font-weight:600;
+  color:var(--mut);
+}
+
+/* --- Minimal Stock Alert Strip --- */
+.exec-alert-strip{
+  padding:11px 14px!important;
+  margin:0 0 12px!important;
+  border-radius:16px!important;
+}
+.exec-alert-head{
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+.exec-alert-head svg{
+  width:17px;
+  height:17px;
+  stroke:var(--stock-alert,var(--red));
+  fill:none;
+}
+
+/* --- Sleek 4×2 Quick Actions Dock --- */
+.exec-section-head{
+  margin:14px 2px 8px!important;
+}
+.exec-section-head::before{
+  display:none!important;
+}
+.exec-section-head>span{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.count-pill{
+  font-style:normal;
+  font-size:11.5px;
+  font-weight:800;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--soft);
+  color:var(--p);
+  border:1px solid var(--line);
+  font-variant-numeric:tabular-nums;
+}
+.exec-actions-dock{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px;
+  padding:12px 10px;
+  border-radius:18px;
+  background:var(--card);
+  border:1px solid var(--line);
+  box-shadow:var(--u-shadow);
+  margin:0 0 10px;
+}
+.exec-action{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  gap:6px;
+  padding:6px 2px;
+  border:none;
+  background:transparent;
+  color:var(--ink);
+  font-size:11.2px;
+  font-weight:700;
+  line-height:1.25;
+  text-align:center;
+  cursor:pointer;
+}
+.exec-action:active .exec-action-ic{
+  transform:scale(.94);
+  border-color:var(--p);
+}
+.exec-action-ic{
+  width:46px;
+  height:46px;
+  border-radius:14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--soft);
+  border:1px solid var(--line);
+  color:var(--p);
+  transition:transform .12s ease,border-color .15s ease,background-color .15s ease;
+}
+html[data-theme].dark .exec-action-ic{
+  color:var(--gold,var(--p));
+}
+.exec-action-ic svg{
+  width:21px;
+  height:21px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.85;
+}
+
+/* --- Upgraded Labeled Bottom Navigation --- */
+html[data-theme] body #app .nav{
+  padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))!important;
+  gap:6px!important;
+  height:auto!important;
+}
+html[data-theme] body #app .nav button{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  padding:4px 6px!important;
+  min-height:50px!important;
+}
+html[data-theme] body #app .nav button .ic{
+  width:46px!important;
+  height:28px!important;
+  border-radius:999px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border:none!important;
+  background:transparent!important;
+}
+html[data-theme] body #app .nav button .ic svg{
+  width:20px!important;
+  height:20px!important;
+}
+html[data-theme] body #app .nav button .nav-lbl{
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--mut);
+  line-height:1.1;
+}
+html[data-theme] body #app .nav button.on .nav-lbl{
+  color:var(--p)!important;
+  font-weight:800;
+}
+html[data-theme].dark body #app .nav button.on .nav-lbl{
+  color:var(--gold,var(--p))!important;
+}
+html[data-theme] body #app .nav button.on .ic{
+  background:var(--nav-active-bg,var(--p))!important;
+  color:var(--nav-active-ink,#FFFFFF)!important;
+}
+html[data-theme] body #app .nav button.on .ic svg{
+  color:var(--nav-active-ink,#FFFFFF)!important;
+  stroke:var(--nav-active-ink,#FFFFFF)!important;
+}
+
+/* Keep small phones crisp */
+@media (max-width:340px){
+  .exec-actions-dock{gap:6px;padding:10px 6px;}
+  .exec-action-ic{width:40px;height:40px;border-radius:12px;}
+  .exec-action{font-size:10.4px;}
+  .exec-hero-amount{font-size:24px;}
+}
+main.home-wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;}
+.fab{bottom:calc(var(--fab,72px) + 12px + env(safe-area-inset-bottom,0px))!important;}
+
+/* =====================================================================
+   v2.15.1 — COMPLETE ALL-SCREENS UNIFICATION
+   Management, Reports, Cash/Treasury, Settings, Merchants, Customers,
+   Employees, Cash Debts, Empty States, and Search Bar — all speaking
+   one exact visual language (same hero grammar, same icon boxes, same
+   card radii, same calm borders, same tabular numbers).
+   ===================================================================== */
+
+/* --- A. Unified Hero Header Grammar across ALL main screens --- */
+html[data-theme] body #app .manage-hero,
+html[data-theme] body #app .report-hub-hero,
+html[data-theme] body #app .cash-hero,
+html[data-theme] body #app .settings-welcome,
+html[data-theme] body #app .supplier-profile-hero,
+html[data-theme] body #app .cash-debt-summary,
+html[data-theme] body #app .employee-hero{
+  background:var(--hero-grad)!important;
+  color:var(--hero-ink,var(--header-ink,#FFFFFF))!important;
+  border-radius:22px!important;
+  border:1px solid var(--gold-border,rgba(255,255,255,.16))!important;
+  box-shadow:var(--shadow-hero,0 10px 26px rgba(0,0,0,.16))!important;
+}
+html[data-theme] body #app .manage-hero-mark,
+html[data-theme] body #app .report-hub-icon,
+html[data-theme] body #app .cash-hero-mark,
+html[data-theme] body #app .settings-welcome-mark{
+  width:46px!important;
+  height:46px!important;
+  min-width:46px!important;
+  border-radius:14px!important;
+  background:rgba(255,255,255,.14)!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  color:var(--hero-gold,var(--hero-ink,#FFFFFF))!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #app .manage-hero-mark svg,
+html[data-theme] body #app .report-hub-icon svg,
+html[data-theme] body #app .cash-hero-mark svg,
+html[data-theme] body #app .settings-welcome-mark svg{
+  width:22px!important;
+  height:22px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+html[data-theme] body #app .manage-hero-stats>div,
+html[data-theme] body #app .cash-hero-metrics>div,
+html[data-theme] body #app .report-hub-cash-metrics>div{
+  border-radius:12px!important;
+  background:rgba(255,255,255,.09)!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+}
+
+/* --- B. Single Unified Icon Tile Language across ALL screens (No Rainbow Boxes!) --- */
+html[data-theme] body #app .manage-action-icon,
+html[data-theme] body #app .manage-record-icon,
+html[data-theme] body #app .report-hub-card-icon,
+html[data-theme] body #app .settings-row .sym,
+html[data-theme] body #app .cash-breakdown-item .sym{
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  border-radius:12px!important;
+  background:var(--soft)!important;
+  border:1px solid var(--line)!important;
+  color:var(--p)!important;
+  box-shadow:none!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+html[data-theme].dark body #app .manage-action-icon,
+html[data-theme].dark body #app .manage-record-icon,
+html[data-theme].dark body #app .report-hub-card-icon{
+  color:var(--gold,var(--p))!important;
+}
+html[data-theme] body #app .manage-action-icon svg,
+html[data-theme] body #app .manage-record-icon svg,
+html[data-theme] body #app .report-hub-card-icon svg{
+  width:20px!important;
+  height:20px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+  stroke-width:1.85!important;
+}
+
+/* --- C. Unified Screen Cards: Management, Reports, Cash, Settings --- */
+html[data-theme] body #app .manage-action-card,
+html[data-theme] body #app .manage-record-card,
+html[data-theme] body #app .manage-trash-card,
+html[data-theme] body #app .report-hub-card,
+html[data-theme] body #app .report-hub-balance,
+html[data-theme] body #app .report-hub-indicator,
+html[data-theme] body #app .report-hub-monthly,
+html[data-theme] body #app .report-hub-period,
+html[data-theme] body #app .report-hub-collection,
+html[data-theme] body #app .cash-filter-panel,
+html[data-theme] body #app .cash-breakdown-item,
+html[data-theme] body #app .settings-row,
+html[data-theme] body #app .settings-toggle-card,
+html[data-theme] body #app .settings-about{
+  background:var(--card)!important;
+  border:1px solid var(--line)!important;
+  border-radius:16px!important;
+  box-shadow:var(--u-shadow)!important;
+}
+/* Clean pill counter on Management record cards */
+html[data-theme] body #app .manage-record-count{
+  background:var(--soft)!important;
+  color:var(--p)!important;
+  border:1px solid var(--line)!important;
+  border-radius:999px!important;
+  font-weight:800!important;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme].dark body #app .manage-record-count{
+  color:var(--gold,var(--p))!important;
+}
+/* Unified Section Titles across Management, Reports, Settings */
+html[data-theme] body #app .manage-section-heading,
+html[data-theme] body #app .report-hub-section-title,
+html[data-theme] body #app .settings-subhead,
+html[data-theme] body #app .cash-debt-section-title{
+  font-size:14px!important;
+  font-weight:800!important;
+  color:var(--p)!important;
+  margin:18px 2px 9px!important;
+}
+/* Unified category pills inside Cash Ledger */
+html[data-theme] body #app .cash-category-pill{
+  border-radius:999px!important;
+  background:var(--soft)!important;
+  border:1px solid var(--line)!important;
+  color:var(--p)!important;
+  font-weight:700!important;
+}
+
+/* --- D. Unified Sleek Search Pill in Header --- */
+html[data-theme] body #app .header-search{
+  border-radius:999px!important;
+  background:rgba(255,255,255,.15)!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  color:var(--header-ink,#FFFFFF)!important;
+  box-shadow:none!important;
+}
+html[data-theme="sunshine"] body #app .header-search{
+  background:rgba(255,255,255,.22)!important;
+}
+
+/* --- E. Unified Clean Empty States --- */
+html[data-theme] body #app .empty{
+  background:var(--card)!important;
+  border:1px dashed var(--line)!important;
+  border-radius:18px!important;
+  padding:28px 18px!important;
+  text-align:center;
+  color:var(--mut)!important;
+}
+html[data-theme] body #app .empty .ic{
+  width:52px!important;
+  height:52px!important;
+  margin:0 auto 10px!important;
+  border-radius:16px!important;
+  background:var(--soft)!important;
+  border:1px solid var(--line)!important;
+  color:var(--p)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+html[data-theme] body #app .empty b{
+  color:var(--ink)!important;
+  font-size:15px!important;
+  display:block;
+  margin-bottom:4px;
+}
+
+/* --- F. Clean Subtle Action Feedback on Cards --- */
+html[data-theme] body #app .manage-action-card:active,
+html[data-theme] body #app .manage-record-card:active,
+html[data-theme] body #app .report-hub-card:active,
+html[data-theme] body #app .settings-row:active,
+html[data-theme] body #app .cash-debt-card:active,
+html[data-theme] body #app .employee-list-card:active{
+  border-color:var(--p)!important;
+}
