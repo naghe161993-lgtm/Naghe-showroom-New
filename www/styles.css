@@ -3083,3 +3083,181 @@ html[data-theme] body #app .period-scroll-strip .chip{
   white-space:nowrap!important;
   margin:0!important;
 }
+html[data-theme] body #app header.manage-centered-header{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+}
+html[data-theme] body #app header.manage-centered-header h1{
+  font-size:21px!important;
+  font-weight:800!important;
+  text-align:center!important;
+  width:100%!important;
+  margin:0!important;
+  letter-spacing:0!important;
+}
+
+html[data-theme] body #app .manage-action-card,
+html[data-theme] body #app .manage-record-card{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  text-align:right!important;
+  padding:12px 13px!important;
+  gap:6px!important;
+  height:100%!important;
+  min-height:118px!important;
+  border-radius:16px!important;
+  border:1px solid var(--line)!important;
+  border-right:1px solid var(--line)!important;
+  border-top:3px solid var(--manage-accent,var(--p))!important;
+  background:var(--card)!important;
+  box-shadow:var(--u-shadow)!important;
+  position:relative!important;
+}
+html[data-theme] body #app .manage-action-card.accent-gold{--manage-accent:var(--gold,#C59B27);}
+html[data-theme] body #app .manage-action-card.accent-green{--manage-accent:var(--status-income,#087F5B);}
+html[data-theme] body #app .manage-action-card.accent-red{--manage-accent:var(--status-expense,#DC2626);}
+html[data-theme] body #app .manage-action-card.accent-navy,
+html[data-theme] body #app .manage-action-card.accent-blue{--manage-accent:var(--p);}
+
+html[data-theme] body #app .manage-card-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  width:100%!important;
+  margin-bottom:2px!important;
+}
+html[data-theme] body #app .manage-action-icon,
+html[data-theme] body #app .manage-record-icon{
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  border-radius:12px!important;
+  margin:0!important;
+}
+html[data-theme] body #app .manage-card-badge,
+html[data-theme] body #app .manage-record-count{
+  position:static!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:34px!important;
+  height:26px!important;
+  padding:0 9px!important;
+  border-radius:999px!important;
+  background:var(--soft)!important;
+  color:var(--p)!important;
+  border:1px solid var(--line)!important;
+  font-size:13px!important;
+  font-weight:800!important;
+  font-variant-numeric:tabular-nums!important;
+  line-height:1!important;
+}
+html[data-theme].dark body #app .manage-card-badge,
+html[data-theme].dark body #app .manage-record-count{
+  color:var(--gold,var(--p))!important;
+}
+
+html[data-theme] body #app .manage-action-copy>b,
+html[data-theme] body #app .manage-record-card>b{
+  font-size:14.5px!important;
+  font-weight:800!important;
+  color:var(--ink)!important;
+  line-height:1.25!important;
+  text-align:right!important;
+}
+html[data-theme] body #app .manage-action-copy>small,
+html[data-theme] body #app .manage-record-card>small{
+  font-size:11.5px!important;
+  font-weight:600!important;
+  color:var(--mut)!important;
+  line-height:1.3!important;
+  text-align:right!important;
+}
+html[data-theme] body #app .manage-action-copy>em{
+  display:block!important;
+  width:100%!important;
+  margin-top:auto!important;
+  padding-top:7px!important;
+  border-top:1px solid var(--line)!important;
+  font-style:normal!important;
+  font-size:11.5px!important;
+  font-weight:700!important;
+  color:var(--mut)!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  line-height:1.35!important;
+  font-variant-numeric:tabular-nums!important;
+}
+html[data-theme] body #app .manage-action-copy>em b{
+  font-weight:800!important;
+  font-size:12px!important;
+  font-variant-numeric:tabular-nums!important;
+  white-space:nowrap!important;
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+}
+html[data-theme] body #app .manage-action-copy>em b.is-positive{
+  color:var(--status-income,#15803D)!important;
+}
+html[data-theme] body #app .manage-action-copy>em b.is-negative{
+  color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .manage-action-copy>em b.is-info,
+html[data-theme] body #app .manage-action-copy>em b.is-zero{
+  color:var(--p)!important;
+}
+html[data-theme].dark body #app .manage-action-copy>em b.is-info,
+html[data-theme].dark body #app .manage-action-copy>em b.is-zero{
+  color:var(--gold,var(--p))!important;
+}
+html[data-theme] body #app .report-hub-card{
+  border:1px solid var(--line)!important;
+  border-top:3px solid var(--p)!important;
+  border-radius:16px!important;
+  padding:12px 13px!important;
+  gap:6px!important;
+  background:var(--card)!important;
+  box-shadow:var(--u-shadow)!important;
+  height:100%!important;
+  min-height:118px!important;
+}
+html[data-theme].dark body #app .report-hub-card{
+  border-top-color:var(--gold,var(--p))!important;
+}
+html[data-theme] body #app .report-hub-card-icon{
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  border-radius:12px!important;
+}
+html[data-theme] body #app .report-hub-card-copy>b{
+  font-size:14.5px!important;
+  font-weight:800!important;
+  color:var(--ink)!important;
+  line-height:1.25!important;
+}
+html[data-theme] body #app .report-hub-card-copy>small{
+  font-size:11.5px!important;
+  font-weight:600!important;
+  color:var(--mut)!important;
+  line-height:1.3!important;
+}
+html[data-theme] body #app .report-hub-card-copy>em{
+  display:block!important;
+  width:100%!important;
+  margin-top:auto!important;
+  padding-top:7px!important;
+  border-top:1px solid var(--line)!important;
+  font-style:normal!important;
+  font-size:11.5px!important;
+  font-weight:700!important;
+  color:var(--p)!important;
+}
+html[data-theme].dark body #app .report-hub-card-copy>em{
+  color:var(--gold,var(--p))!important;
+}
