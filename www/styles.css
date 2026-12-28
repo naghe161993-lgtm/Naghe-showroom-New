@@ -2770,3 +2770,40 @@ html[data-theme].dark #modal .sheet .btn.out,
 html[data-theme].dark #modal .sheet .btn.soft{
   color:var(--ink)!important;
 }
+html[data-theme="sunshine"] body .bottom,
+html[data-theme="sunshine"] body #app .nav{
+  background:#FFFFFF!important;
+  border-top:1.5px solid #CBD5E1!important;
+  box-shadow:0 -4px 16px rgba(15,23,42,.08)!important;
+}
+html[data-theme="sunshine"] body #app .nav button{
+  opacity:1!important;
+}
+html[data-theme="sunshine"] body #app .nav button:not(.on) .ic,
+html[data-theme="sunshine"] body #app .nav button:not(.on) .ic svg{
+  color:#0F172A!important;
+  stroke:#0F172A!important;
+  opacity:1!important;
+}
+html[data-theme="sunshine"] body #app .nav button:not(.on) .nav-lbl{
+  color:#0F172A!important;
+  opacity:1!important;
+  visibility:visible!important;
+  display:block!important;
+  font-weight:700!important;
+}
+html[data-theme="sunshine"] body #app .nav button.on .ic{
+  background:#0047AB!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="sunshine"] body #app .nav button.on .ic svg{
+  color:#FFFFFF!important;
+  stroke:#FFFFFF!important;
+}
+html[data-theme="sunshine"] body #app .nav button.on .nav-lbl{
+  color:#0047AB!important;
+  opacity:1!important;
+  visibility:visible!important;
+  display:block!important;
+  font-weight:800!important;
+}
