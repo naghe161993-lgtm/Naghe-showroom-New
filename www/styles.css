@@ -2564,3 +2564,50 @@ white-space:nowrap;
 .fixedcredit{display:none!important;}
 main.wrap:not(.home-wrap){padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important;}
 main.home-wrap{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;}
+html[data-theme] body #app .card.hero,
+html[data-theme] body #app .card.hero *:not(.btn):not(.btn *){
+  color:var(--hero-ink,var(--header-ink,#FFFFFF))!important;
+}
+html[data-theme] body #app .card.hero .hero-sub,
+html[data-theme] body #app .card.hero .mut,
+html[data-theme] body #app .card.hero small{
+  color:var(--hero-mut,rgba(255,255,255,.82))!important;
+}
+html[data-theme] body #app .card.hero .ic,
+html[data-theme] body #app .card.hero .ic svg,
+html[data-theme] body #app .card.hero svg{
+  color:var(--hero-ink,var(--header-ink,#FFFFFF))!important;
+  stroke:var(--hero-ink,var(--header-ink,#FFFFFF))!important;
+}
+html[data-theme] body #app .card.hero .btn.out{
+  background:rgba(255,255,255,.94)!important;
+  color:var(--pd,var(--p))!important;
+  border-color:transparent!important;
+}
+html[data-theme].dark body #app .card.hero .btn.out{
+  background:rgba(255,255,255,.14)!important;
+  color:var(--hero-ink,#FFFFFF)!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+}
+html[data-theme] body #app .card.hero .customer-identity{
+  flex:1;min-width:0;
+}
+html[data-theme] body #app .card.hero .row.between{
+  align-items:center;gap:10px;
+}
+html[data-theme] body #app .card.hero,
+html[data-theme] body #app .manage-hero *:not(.btn),
+html[data-theme] body #app .report-hub-hero *:not(.btn),
+html[data-theme] body #app .cash-hero *:not(.btn),
+html[data-theme] body #app .settings-welcome *:not(.btn),
+html[data-theme] body #app .supplier-profile-hero *:not(.btn){
+  color:var(--hero-ink,var(--header-ink,#FFFFFF));
+}
+html[data-theme="sunshine"] body #app .card.hero{
+  background:linear-gradient(135deg,#0047AB 0%,#003580 100%)!important;
+  --hero-ink:#FFFFFF;
+  --hero-mut:rgba(255,255,255,.86);
+}
+html[data-theme="sunshine"] body #app .card.hero .btn.out{
+  color:#0047AB!important;
+}
