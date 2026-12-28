@@ -2719,3 +2719,21 @@ html[data-theme].dark body #app .cprof-panel-actions .btn:not(.out):not(.good):n
   color:var(--ink)!important;
   stroke:var(--ink)!important;
 }
+html[data-theme] body #app .report-hub-hero .report-hub-balance,
+html[data-theme] body #app .report-hub-hero .report-hub-period{
+  background:rgba(255,255,255,.11)!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  color:var(--hero-ink,#FFFFFF)!important;
+  box-shadow:none!important;
+  border-radius:14px!important;
+}
+html[data-theme] body #app .report-hub-hero .report-hub-balance *,
+html[data-theme] body #app .report-hub-hero .report-hub-period *{
+  color:var(--hero-ink,#FFFFFF)!important;
+}
+html[data-theme] body #app .report-hub-hero .report-hub-balance small,
+html[data-theme] body #app .report-hub-hero .report-hub-balance span,
+html[data-theme] body #app .report-hub-hero .report-hub-period small,
+html[data-theme] body #app .report-hub-hero .report-hub-period span{
+  color:var(--hero-mut,rgba(255,255,255,.86))!important;
+}
