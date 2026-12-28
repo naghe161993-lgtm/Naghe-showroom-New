@@ -3910,3 +3910,187 @@ html[data-theme] body #app .move-pill-actions .pill-action-btn{
   min-height:32px!important;
   font-size:11.5px!important;
 }
+
+/* === v2.19.1: Force crisp icon stroke inside 3-dots dropdown menu === */
+html[data-theme] body #app .header .supplier-profile-dropdown button svg,
+html[data-theme] body #app .header .supplier-profile-dropdown button svg *,
+html[data-theme] body #app .supplier-profile-dropdown button svg,
+html[data-theme] body #app .supplier-profile-dropdown button svg *{
+  stroke:var(--txt,var(--ink,#0F172A))!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  fill:none!important;
+  opacity:1!important;
+}
+html[data-theme] body #app .header .supplier-profile-dropdown button.is-danger svg,
+html[data-theme] body #app .header .supplier-profile-dropdown button.is-danger svg *,
+html[data-theme] body #app .supplier-profile-dropdown button.is-danger svg,
+html[data-theme] body #app .supplier-profile-dropdown button.is-danger svg *{
+  stroke:var(--status-expense,#DC2626)!important;
+  color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme="charcoal"].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg,
+html[data-theme="charcoal"].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg *,
+html[data-theme].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg,
+html[data-theme].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg *{
+  stroke:var(--txt,#F8FAFC)!important;
+  color:var(--txt,#F8FAFC)!important;
+}
+
+/* === v2.19.2: Larger Call & WhatsApp buttons replacing duplicate pencil in Employee Hero === */
+html[data-theme] body #app .employee-profile-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+.employee-hero-contacts{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  flex:0 0 auto!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg{
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  border-radius:999px!important;
+  box-shadow:0 4px 12px rgba(15,23,42,.2)!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg svg{
+  width:20px!important;
+  height:20px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-call{
+  background:rgba(255,255,255,.96)!important;
+  border:1.5px solid #FFFFFF!important;
+  color:#1D4ED8!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-wa{
+  background:#22C55E!important;
+  border:1.5px solid #86EFAC!important;
+  color:#FFFFFF!important;
+}
+
+/* === v2.19.3: Compact Movement Card Row 2 with non-overlapping Edit/Delete Icon Buttons === */
+.move-card-row-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+.move-card-row-top>b:first-child{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  text-align:right!important;
+}
+.move-card-row-top>b:last-child{
+  flex:0 0 auto!important;
+  white-space:nowrap!important;
+  text-align:left!important;
+}
+.move-card-row-meta{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  margin-top:5px!important;
+}
+.move-meta-stack,
+.move-meta-text{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:break-word!important;
+  line-height:1.45!important;
+  text-align:right!important;
+}
+.move-icon-actions{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:6px!important;
+  flex:0 0 auto!important;
+  padding-top:1px!important;
+}
+html[data-theme] body #app .move-icon-btn{
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  border:1px solid var(--line)!important;
+  background:var(--soft)!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+html[data-theme] body #app .move-icon-btn svg{
+  width:14.5px!important;
+  height:14.5px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+html[data-theme] body #app .move-icon-btn.is-danger{
+  color:var(--status-expense,#DC2626)!important;
+  border-color:rgba(220,38,38,.28)!important;
+  background:rgba(220,38,38,.07)!important;
+}
+html[data-theme] body #app .employee-movement-card{
+  padding:10px 12px!important;
+}
+html[data-theme] body #app .card.move-card{
+  padding:10px 12px!important;
+}
+
+/* === v2.19.4: Employee List Card 4-Column Metrics & Larger Side Contact Buttons === */
+.employee-card-contacts{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  flex:0 0 auto!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-card-lg{
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  border-radius:999px!important;
+  box-shadow:0 2px 6px rgba(15,23,42,.08)!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-card-lg svg{
+  width:18px!important;
+  height:18px!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:4px!important;
+  text-align:center!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4>div{
+  min-width:0!important;
+  padding:4px 2px!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4 small{
+  font-size:10.5px!important;
+  white-space:nowrap!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4 b{
+  font-size:13px!important;
+  white-space:nowrap!important;
+}
+
+/* === v2.19.5: 2-Column Employee List Card Actions === */
+.pill-action-grid-2,
+html[data-theme] body #app .employee-list-actions.pill-action-grid-2{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin-top:9px!important;
+  padding-top:9px!important;
+  border-top:1px solid var(--line)!important;
+}
