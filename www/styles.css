@@ -4504,3 +4504,70 @@ html[data-theme] body #app .cprof-pill-row{
 html[data-theme] body #app .cprof-pill-row-sm{
   margin-top:6px!important;
 }
+
+/* === v2.20.7: Cash Page Overlap Fix, Unified Pills, Filter Bar & Accent Borders === */
+html[data-theme] body #app .cash-quick-pills{
+  margin:10px 0 12px!important;
+}
+html[data-theme] body #app .cash-type-pills{
+  margin:8px 0!important;
+}
+html[data-theme] body #app .pill-action-btn.is-active-filter{
+  background:var(--p,#1D4ED8)!important;
+  border-color:var(--p,#1D4ED8)!important;
+  color:#FFFFFF!important;
+}
+.cash-select-row{
+  gap:8px!important;
+  margin-bottom:8px!important;
+}
+.cash-select-row select{
+  width:100%!important;
+  min-width:0!important;
+}
+.cash-clear-row{
+  display:flex!important;
+  justify-content:flex-end!important;
+}
+html[data-theme] body #app .cash-date-filters input[type="date"]{
+  direction:ltr!important;
+  text-align:center!important;
+}
+html[data-theme] body #app .cash-movement-card{
+  border-top:3px solid var(--line)!important;
+  border-right:1px solid var(--line)!important;
+}
+html[data-theme] body #app .cash-movement-card.is-in{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .cash-movement-card.is-out{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .cash-movement-content{
+  min-width:0!important;
+  flex:1 1 auto!important;
+}
+html[data-theme] body #app .cash-movement-head{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+html[data-theme] body #app .cash-movement-head>b{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:break-word!important;
+  line-height:1.4!important;
+  text-align:right!important;
+}
+html[data-theme] body #app .cash-movement-head>strong{
+  flex:0 0 auto!important;
+  white-space:nowrap!important;
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+  text-align:left!important;
+}
+.cash-move-icons{
+  margin-top:6px!important;
+}
