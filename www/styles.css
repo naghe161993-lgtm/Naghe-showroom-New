@@ -4444,3 +4444,63 @@ html[data-theme] body #app .card.install-card-unified.is-due-inst{
 html[data-theme] body #app .card.install-card-unified.is-late-inst{
   border-top-color:var(--status-expense,#DC2626)!important;
 }
+
+/* === v2.20.5: Unified Customer Profile (Compact Hero, Top Accent Borders, Pill Buttons) === */
+html[data-theme] body #app .card.cprof-hero.cprof-hero-unified{
+  padding:13px 14px!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;
+  margin-top:10px!important;
+  padding-top:9px!important;
+  border-top:1px solid rgba(255,255,255,.18)!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4>div{
+  text-align:center!important;
+  padding:4px 2px!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4 small{
+  font-size:10.5px!important;
+  white-space:nowrap!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4 b{
+  font-size:13.5px!important;
+  font-weight:800!important;
+}
+html[data-theme] body #app .card.cprof-panel.cprof-panel-accent{
+  border-top:3px solid var(--p,#1D4ED8)!important;
+  padding:12px!important;
+}
+html[data-theme] body #app .card.cprof-panel.cprof-panel-accent.is-sales-panel{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .cprof-metrics-accent>div{
+  border-top:2.5px solid var(--line)!important;
+  padding:7px 4px!important;
+  text-align:center!important;
+}
+html[data-theme] body #app .cprof-metrics-accent>div.is-total{border-top-color:var(--p,#1D4ED8)!important;}
+html[data-theme] body #app .cprof-metrics-accent>div.is-paid{border-top-color:var(--status-income,#16A34A)!important;}
+html[data-theme] body #app .cprof-metrics-accent>div.is-rem{border-top-color:var(--status-expense,#DC2626)!important;}
+html[data-theme] body #app .cprof-metrics-accent>div.is-disc{border-top-color:var(--gold,#D97706)!important;}
+html[data-theme] body #app .cprof-metrics.cprof-four.is-compact-4{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;
+}
+html[data-theme] body #app .cprof-metrics.cprof-four.is-compact-4 small{
+  font-size:10.5px!important;
+  white-space:nowrap!important;
+}
+html[data-theme] body #app .cprof-metrics.cprof-four.is-compact-4 b{
+  font-size:13.5px!important;
+  font-weight:800!important;
+}
+html[data-theme] body #app .cprof-pill-row{
+  margin-top:9px!important;
+}
+html[data-theme] body #app .cprof-pill-row-sm{
+  margin-top:6px!important;
+}
