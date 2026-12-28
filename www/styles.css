@@ -4938,3 +4938,84 @@ input[type="date"]::-webkit-datetime-edit {
   justify-content: center;
   width: 100%;
 }
+
+/* === v2.22.3: Fix RTL table header alignment & white gap in html2canvas PDF export === */
+#paper.is-exporting-report .preview-table-scroll{
+  border-radius:0!important;
+  overflow:visible!important;
+  width:100%!important;
+}
+#paper.is-exporting-report .preview-table-scroll>table{
+  table-layout:fixed!important;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+  width:100%!important;
+  min-width:0!important;
+  direction:rtl!important;
+}
+#paper.is-exporting-report .preview-table-scroll>table td,
+#paper.is-exporting-report .preview-table-scroll>table th,
+#paper.is-exporting-report .preview-table-scroll>table td:nth-child(3),
+#paper.is-exporting-report .preview-table-scroll>table td:nth-child(4){
+  min-width:0!important;
+  box-sizing:border-box!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+
+/* === v2.22.4: Polished Customers List & Quick WA/Call Circles === */
+.customer-list-card{
+  border-top:3px solid var(--p,#1D4ED8)!important;
+  padding:12px!important;
+}
+.cust-list-name{
+  color:var(--ink,#0F172A)!important;
+  font-weight:800!important;
+  line-height:1.35!important;
+  display:block!important;
+}
+.cust-list-contact{
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  flex-shrink:0!important;
+}
+.customer-list-card .merchant-circle-btn.is-list-lg{
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+}
+.customer-list-card .merchant-circle-btn.is-wa svg,
+.customer-list-card .merchant-circle-btn.is-wa svg *{
+  stroke:#15803D!important;
+  color:#15803D!important;
+}
+.customer-list-card .merchant-circle-btn.is-call svg,
+.customer-list-card .merchant-circle-btn.is-call svg *{
+  stroke:#1D4ED8!important;
+  color:#1D4ED8!important;
+}
+#records{
+  padding-bottom:96px!important;
+}
+
+/* === v2.22.5: Polished Guarantors List & Deduplicated Currency === */
+.guarantor-list-card{
+  border-top:3px solid var(--p,#1D4ED8)!important;
+  padding:12px!important;
+}
+.guarantor-list-card .merchant-circle-btn.is-list-lg{
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+}
+.guarantor-list-card .merchant-circle-btn.is-wa svg,
+.guarantor-list-card .merchant-circle-btn.is-wa svg *{
+  stroke:#15803D!important;
+  color:#15803D!important;
+}
+.guarantor-list-card .merchant-circle-btn.is-call svg,
+.guarantor-list-card .merchant-circle-btn.is-call svg *{
+  stroke:#1D4ED8!important;
+  color:#1D4ED8!important;
+}
