@@ -4094,3 +4094,102 @@ html[data-theme] body #app .employee-list-actions.pill-action-grid-2{
   padding-top:9px!important;
   border-top:1px solid var(--line)!important;
 }
+
+/* === v2.19.8: Merchant Hero Layout & Razor-Sharp Call/WA Icon Strokes === */
+html[data-theme] body #app .supplier-profile-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+html[data-theme] body #app .supplier-profile-person{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-call svg,
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-call svg *{
+  stroke:#1D4ED8!important;
+  color:#1D4ED8!important;
+  fill:none!important;
+  opacity:1!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-wa svg,
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-wa svg *{
+  stroke:#FFFFFF!important;
+  color:#FFFFFF!important;
+  fill:none!important;
+  opacity:1!important;
+}
+
+/* === v2.19.9: Merchant List Card Clean Balance + Call/WA Stacked Under Amount === */
+html[data-theme] body #app .supplier-list-balance.is-compact-side{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  gap:6px!important;
+  flex:0 0 auto!important;
+}
+.merchant-list-contacts{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:7px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg{
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  border-radius:999px!important;
+  box-shadow:0 2px 6px rgba(15,23,42,.08)!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg svg{
+  width:16.5px!important;
+  height:16.5px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-call svg,
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-call svg *{
+  stroke:var(--p,#1D4ED8)!important;
+  color:var(--p,#1D4ED8)!important;
+  fill:none!important;
+  opacity:1!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-wa svg,
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-wa svg *{
+  stroke:#FFFFFF!important;
+  color:#FFFFFF!important;
+  fill:none!important;
+  opacity:1!important;
+}
+
+/* === v2.19.10: Single-row 4 Equal Compact Pill Buttons on Merchant List Cards === */
+html[data-theme] body #app .merchant-list-actions.is-4-row{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;
+  margin-top:9px!important;
+  padding-top:9px!important;
+  border-top:1px solid var(--line)!important;
+}
+html[data-theme] body #app .merchant-list-actions.is-4-row .merchant-action-btn{
+  min-height:34px!important;
+  height:34px!important;
+  padding:0 4px!important;
+  border-radius:999px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  gap:3px!important;
+  white-space:nowrap!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+html[data-theme] body #app .merchant-list-actions.is-4-row .merchant-action-btn svg{
+  width:13px!important;
+  height:13px!important;
+  min-width:13px!important;
+  flex:0 0 auto!important;
+}
