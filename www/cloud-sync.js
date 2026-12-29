@@ -324,18 +324,106 @@ async function uploadLocal(force=false, allowDuringBootstrap=false) {
     }
   }
 }
-function showConflict() {
+function summarizeDb(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  const arr = k => Array.isArray(d[k]) ? d[k] : [];
+  const cashMoves = arr('cashMoves');
+  const cashBalance = Math.round(cashMoves.reduce((t, m) => t + (m?.type === 'in' ? Number(m.amount || 0) : -Number(m.amount || 0)), 0) * 100) / 100;
+  const lastLog = arr('logs')[0]?.date ? String(arr('logs')[0].date).slice(0, 16).replace('T', ' ').replace(/-/g, '/') : '—';
+  return {
+    contracts: arr('contracts').length,
+    customers: arr('customers').length,
+    suppliers: arr('suppliers').length,
+    units: arr('productUnits').length,
+    cashCount: cashMoves.length,
+    cashBalance,
+    trustReceipts: arr('trustReceipts').length,
+    tradeIns: arr('tradeIns').length,
+    lastLog
+  };
+}
+function renderConflictDiffHtml(localData, remoteData) {
+  const l = summarizeDb(localData);
+  const c = remoteData ? summarizeDb(remoteData) : null;
+  const fmtNum = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const rows = [
+    ['العقود', l.contracts, c?.contracts],
+    ['الزبائن', l.customers, c?.customers],
+    ['التجار والموردون', l.suppliers, c?.suppliers],
+    ['الوحدات', l.units, c?.units],
+    ['حركات الخزينة', l.cashCount, c?.cashCount],
+    ['رصيد الخزينة', fmtNum(l.cashBalance), c ? fmtNum(c.cashBalance) : null],
+    ['إيصالات الأمانة', l.trustReceipts, c?.trustReceipts],
+    ['الاستبدالات', l.tradeIns, c?.tradeIns],
+    ['آخر سجل', l.lastLog, c?.lastLog]
+  ];
+  return `<div style="margin:10px 0 14px;border:1px solid var(--line,#CBD5E1);border-radius:12px;overflow:hidden;font-size:12.5px">
+    <table style="width:100%;border-collapse:collapse;text-align:center">
+      <thead><tr style="background:var(--soft,#EEF2F6);color:var(--ink,#0F172A)">
+        <th style="padding:7px 6px;text-align:right">البيان</th>
+        <th style="padding:7px 6px">هذا الهاتف</th>
+        <th style="padding:7px 6px">السحابة</th>
+      </tr></thead>
+      <tbody>${rows.map(([label, lv, cv]) => {
+        const diff = c && String(lv) !== String(cv);
+        return `<tr style="border-top:1px solid var(--line,#E2E8F0);${diff ? 'background:rgba(217,119,6,0.12);font-weight:700' : ''}">
+          <td style="padding:6px;text-align:right">${label}</td>
+          <td style="padding:6px;direction:ltr">${lv}</td>
+          <td style="padding:6px;direction:ltr">${c ? cv : '…'}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+    ${c ? '' : '<div style="padding:6px;text-align:center;color:var(--mut,#64748B);font-size:11.5px">جارٍ تحميل ملخص السحابة للمقارنة…</div>'}
+  </div>`;
+}
+function downloadConflictBackup(localData) {
+  try {
+    const raw = JSON.stringify(localData || {}, null, 2);
+    const blob = new Blob([raw], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'nageh-local-before-sync-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showCloudNotice('تم تنزيل نسخة احتياطية من بيانات الهاتف.');
+  } catch (e) {
+    showCloudNotice('تعذر تنزيل النسخة الاحتياطية: ' + (e.message || e), true);
+  }
+}
+function showConflict(remotePayloadPrefetched = null) {
   if ($('nagehConflict')) return;
   let local = {};
   try { local = structuredClone(window.nagehGetDB() || {}); } catch {}
   const wrap = document.createElement('div'); wrap.id='nagehConflict';
-  wrap.style.cssText="position:fixed;inset:0;background:rgba(7,25,18,0.68);backdrop-filter:blur(4px);z-index:10001;display:grid;place-items:center;padding:18px;font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif";
-  wrap.innerHTML=`<section dir="rtl" style="background:var(--card,#F8FAFC);color:var(--ink,#0F172A);border:1.5px solid var(--gold,#C59B27);border-radius:20px;padding:22px;width:min(100%,430px);box-shadow:0 20px 50px rgba(0,0,0,0.28)">
-    <h3 style="margin:0 0 8px;color:var(--p,#065F46);font-size:18px;font-weight:800">نحتاج إلى تأكيد النسخة قبل المزامنة</h3><p style="line-height:1.7;font-size:13.5px;color:var(--mut,#475569);margin:0 0 14px">وجدنا تعديلات محلية لم نتمكن من تأكيد مزامنتها، أو أن نسخة السحابة تغيرت على جهاز آخر. أوقفنا الاستبدال التلقائي حفاظًا على البيانات. اختر النسخة التي تريد اعتمادها؛ وسيتم الاحتفاظ بنسخة استرداد محلية قبل تنزيل السحابة.</p>
-    <button id="nagehUseCloud" class="btn full" style="width:100%;min-height:46px;padding:11px 14px;margin:6px 0;background:var(--btn-primary-bg,#065F46);color:var(--btn-primary-ink,#FFFFFF);border:1.5px solid var(--gold,#C59B27);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">اعتماد بيانات السحابة على هذا الهاتف</button>
-    <button id="nagehKeepLocal" class="btn out full" style="width:100%;min-height:46px;padding:11px 14px;margin:6px 0;background:var(--card,#FFFFFF);border:1.5px solid var(--gold,#C59B27);color:var(--p,#065F46);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
-    <button id="nagehCancelConflict" style="width:100%;min-height:44px;padding:10px;margin-top:6px;border:1px solid var(--line,#CBD5E1);background:var(--soft,#EEF2F6);color:var(--mut,#475569);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">ليس الآن</button></section>`;
+  wrap.style.cssText="position:fixed;inset:0;background:rgba(7,25,18,0.68);backdrop-filter:blur(4px);z-index:10001;display:grid;place-items:center;padding:18px;font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;overflow:auto";
+  wrap.innerHTML=`<section dir="rtl" style="background:var(--card,#F8FAFC);color:var(--ink,#0F172A);border:1.5px solid var(--gold,#C59B27);border-radius:20px;padding:20px;width:min(100%,440px);box-shadow:0 20px 50px rgba(0,0,0,0.28)">
+    <h3 style="margin:0 0 6px;color:var(--p,#065F46);font-size:17.5px;font-weight:800">نحتاج إلى تأكيد النسخة قبل المزامنة</h3>
+    <p style="line-height:1.65;font-size:13px;color:var(--mut,#475569);margin:0 0 8px">أوقفنا الاستبدال التلقائي لحماية البيانات. قارن الملخص التالي قبل الاختيار (تُلوَّن الصفوف المختلفة تلقائياً).</p>
+    <div id="nagehConflictDiff">${renderConflictDiffHtml(local, remotePayloadPrefetched)}</div>
+    <button id="nagehBackupLocalFirst" style="width:100%;min-height:40px;padding:8px 12px;margin:0 0 8px;border:1px dashed var(--gold,#C59B27);background:transparent;color:var(--ink,#0F172A);border-radius:10px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer">تنزيل نسخة احتياطية JSON من الهاتف أولاً</button>
+    <button id="nagehUseCloud" class="btn full" style="width:100%;min-height:46px;padding:11px 14px;margin:5px 0;background:var(--btn-primary-bg,#065F46);color:var(--btn-primary-ink,#FFFFFF);border:1.5px solid var(--gold,#C59B27);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">اعتماد بيانات السحابة على هذا الهاتف</button>
+    <button id="nagehKeepLocal" class="btn out full" style="width:100%;min-height:46px;padding:11px 14px;margin:5px 0;background:var(--card,#FFFFFF);border:1.5px solid var(--gold,#C59B27);color:var(--p,#065F46);border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer">اعتماد بيانات هذا الهاتف ورفعها للسحابة</button>
+    <button id="nagehCancelConflict" style="width:100%;min-height:42px;padding:9px;margin-top:5px;border:1px solid var(--line,#CBD5E1);background:var(--soft,#EEF2F6);color:var(--mut,#475569);border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">ليس الآن</button></section>`;
   document.body.append(wrap);
+  $('nagehBackupLocalFirst').onclick = () => downloadConflictBackup(local);
+  if (!remotePayloadPrefetched) {
+    (async () => {
+      try {
+        const snap = await getDocFromServer(cloudRef);
+        if (!snap.exists() || !$('nagehConflictDiff')) return;
+        const remote = await downloadPayload(snap.data(), true);
+        if ($('nagehConflictDiff')) $('nagehConflictDiff').innerHTML = renderConflictDiffHtml(local, remote);
+      } catch (e) {
+        if ($('nagehConflictDiff')) {
+          const note = document.createElement('div');
+          note.style.cssText = 'padding:6px;text-align:center;color:#B45309;font-size:11.5px';
+          note.textContent = 'تعذر تحميل ملخص السحابة حالياً؛ تحقق من الاتصال.';
+          $('nagehConflictDiff').append(note);
+        }
+      }
+    })();
+  }
   $('nagehUseCloud').onclick=async()=>{
     const button=$('nagehUseCloud');button.disabled=true;button.textContent='جارٍ التحقق والتنزيل…';
     try {
@@ -529,7 +617,7 @@ async function startCloud(user) {
       if (localPendingState().pending || dirty || localChangeSeq!==sequenceBeforeDownload) {
         pendingCloud=d; dirty=true; protectionPaused=true; syncPhase='paused'; syncDetail='ظهرت تغييرات محلية أثناء التنزيل؛ أوقفنا الاستبدال لحمايتها.'; emitCloudStatus();
         showCloudNotice('تم إيقاف تنزيل السحابة لأن هناك بيانات محلية أحدث. لم نستبدلها.',true);
-        showConflict();
+        showConflict(remotePayload);
         return;
       }
       // حماية ترحيل v2.11.1: الإصدارات الأقدم لم تكن تكتب علامة التعديل المحلية؛ لذلك نقارن المحتوى نفسه.
@@ -537,7 +625,7 @@ async function startCloud(user) {
       if (!pending.pending && localHasBusinessData() && payloadFingerprint(payloadFromLocal()) !== payloadFingerprint(remotePayload)) {
         pendingCloud=d; dirty=true; knownRevision=Number(d.revision||0); protectionPaused=true; syncPhase='paused'; syncDetail='بيانات الهاتف تختلف عن السحابة؛ لم نستبدل أي بيانات تلقائيًا.'; emitCloudStatus();
         showCloudNotice('وجدنا اختلافًا بين بيانات الهاتف والسحابة. احتفظنا ببيانات الهاتف وأوقفنا الاستبدال التلقائي.',true);
-        showConflict();
+        showConflict(remotePayload);
         return;
       }
       // لا يتم الاستبدال إلا إذا كانت البيانات المحلية مطابقة أو لا تحتوي سجلات عمل، أو بعد اختيار المستخدم.
