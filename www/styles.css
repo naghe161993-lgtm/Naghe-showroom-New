@@ -5114,3 +5114,47 @@ th.num-ltr{
   font-size:11px!important;
   white-space:nowrap!important;
 }
+
+/* === v2.23.6: Ultra-Sharp High-Contrast Crisp Ink for Reports & PDF === */
+#paper.is-exporting-report{
+  color:#0F172A!important;
+  background:#FFFFFF!important;
+  -webkit-font-smoothing:antialiased!important;
+}
+#paper.is-exporting-report p,
+#paper.is-exporting-report div,
+#paper.is-exporting-report span,
+#paper.is-exporting-report td{
+  color:#111827;
+}
+#paper.is-exporting-report .mut,
+#paper.is-exporting-report .small.mut{
+  color:#334155!important;
+  font-weight:600!important;
+}
+#paper.is-exporting-report .doc-top-addr,
+#paper.is-exporting-report .doc-top-meta{
+  color:#0F172A!important;
+  font-weight:700!important;
+}
+#paper.is-exporting-report .preview-table-scroll>table tbody tr:nth-child(even) td{
+  background:#F8FAFC!important;
+}
+#paper.is-exporting-report .preview-table-scroll>table td{
+  font-weight:600!important;
+  color:#0F172A!important;
+}
+#paper.is-exporting-report .preview-table-scroll>table th{
+  font-weight:800!important;
+  color:#FFFFFF!important;
+}
+#paper.is-exporting-report .tile{
+  border:1px solid #CBD5E1!important;
+  color:#0F172A!important;
+  font-weight:600!important;
+}
+#paper.is-exporting-report .credit,
+#paper.is-exporting-report .credit *{
+  color:#1E293B!important;
+  font-weight:700!important;
+}
