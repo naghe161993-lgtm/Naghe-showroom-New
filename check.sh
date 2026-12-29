@@ -475,10 +475,10 @@ const vm = require('vm');
 const assert = require('assert');
 const main = fs.readFileSync('www/main.js', 'utf8');
 const s = main.indexOf('const toLatinDigits=');
-const e = main.indexOf(';const today=', s);
+const e = main.indexOf('const today=', s);
 assert(s >= 0 && e > s, 'digit/date helpers must exist');
 const box = { N: x => Number(String(x).replace(/[٠-٩۰-۹]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c) >= 0 ? '٠١٢٣٤٥٦٧٨٩'.indexOf(c) : '۰۱۲۳۴۵۶۷۸۹'.indexOf(c))), Date, String, Number, isNaN };
-const res = vm.runInNewContext(main.slice(s, e + 1) + '({toLatinDigits,fmtDateTime,fmt})', box);
+const res = vm.runInNewContext(main.slice(s, e) + '({toLatinDigits,fmtDateTime,fmt})', box);
 assert.strictEqual(res.toLatinDigits('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'), '01234567890123456789');
 assert.strictEqual(res.fmt(12345.5), '12,345.5');
 const dt = res.fmtDateTime('2026-12-26T14:05:00Z');
@@ -586,7 +586,6 @@ api.applyAppTheme('invalid-id', false);
 assert.strictEqual(store.get('nageh_theme_v1'), 'emerald', 'invalid theme must fall back to emerald');
 console.log('7-theme system behavioral checks passed: four royal themes, warm paper light/dark, charcoal light/dark, sunshine always-daylight, and localStorage persistence.');
 NODE
-node tests/data-safety.test.js
 
 
 # Local-only theme preferences and installment manual redistribution tests.
@@ -635,14 +634,6 @@ assert.strictEqual(box.result.media,undefined,'existing media exclusion must rem
 assert.strictEqual(box.result.customers.length,1);
 console.log('Cloud payload excludes device appearance while preserving business data.');
 NODE
-node tests/legacy-installment-edit.test.js
-node tests/person-duplicate-and-operation-locks.test.js
-
-node tests/merchant-module-refactor.test.js
-
-# inherited merchant invoice icon and touch interaction regression tests
-node tests/touch-interaction-ui.test.js
-node tests/customer-profile-refactor.test.js
 grep -q 'function planDueNotifications' www/main.js
 for t in tests/*.test.js; do node "$t"; done
 echo 'All checks passed.'

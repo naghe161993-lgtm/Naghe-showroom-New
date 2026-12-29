@@ -16,6 +16,7 @@ npx cap sync android
 ملاحظات:
 - إذا كان Workflow يثبت هذه الإضافات بالفعل، فلا تكرر تثبيتها في خطوة ثانية؛ يكفي التأكد من وجودها قبل npx cap sync android.
 - تصدير Excel على Android يحفظ ملف XLSX مؤقتًا في Cache ثم يفتح نافذة المشاركة الأصلية، ومنها يمكن اختيار Excel أو Google Drive أو تطبيق الملفات حسب التطبيقات المثبتة.
+- إشعارات الأقساط (@capacitor/local-notifications) تستخدم الأيقونتين `ic_stat_nageh` (أيقونة بيضاء صغيرة في شريط الحالة داخل `android/app/src/main/res/drawable/`) و`nageh_large` (الأيقونة الكبيرة). تأكد من إضافتهما في مشروع Android حتى تظهر الإشعارات بشكل سليم على كل إصدارات النظام.
 - ملف المصدر يحتوي مجلد www فقط، ولا يتضمن مجلد android أو ملف Workflow.
 
 
