@@ -5158,3 +5158,36 @@ th.num-ltr{
   color:#1E293B!important;
   font-weight:700!important;
 }
+
+/* === v2.24.1: Pure Black True-Bold (700) Ink for Contract & Report Clarity === */
+#paper.is-exporting-report,
+#paper.is-exporting-report p,
+#paper.is-exporting-report div,
+#paper.is-exporting-report span,
+#paper.is-exporting-report td,
+#paper.is-exporting-report .tile,
+#paper.is-exporting-report .doc-term-row,
+#paper.is-exporting-report .doc-term-row span{
+  color:#000000!important;
+  font-weight:700!important;
+  font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif!important;
+  text-rendering:geometricPrecision!important;
+}
+#paper.is-exporting-report p{
+  font-size:13.5px!important;
+  line-height:1.75!important;
+}
+#paper.is-exporting-report .doc-term-row{
+  font-size:13.5px!important;
+}
+#paper.is-exporting-report .preview-table-scroll>table td{
+  color:#000000!important;
+  font-weight:700!important;
+  font-size:13px!important;
+  border-color:#64748b!important;
+}
+#paper.is-exporting-report .preview-table-scroll>table th{
+  color:#FFFFFF!important;
+  font-weight:800!important;
+  font-size:13px!important;
+}
