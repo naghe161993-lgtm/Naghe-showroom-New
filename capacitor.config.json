@@ -1,6 +1,6 @@
 {
-  "appId": "com.nagehmohamed.installments",
-  "appName": "معرض ناجح محمد",
+  "appId": "com.nageh.showroom.newapp",
+  "appName": "معرض الناجح",
   "webDir": "www",
   "bundledWebRuntime": false
 }
