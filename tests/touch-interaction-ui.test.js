@@ -3,7 +3,7 @@ const assert = require('assert');
 const main = fs.readFileSync('www/main.js', 'utf8');
 const css = fs.readFileSync('www/styles.css', 'utf8');
 
-assert.match(main, /APP_VERSION='2\.27\.1'/, 'app version should identify this UI patch');
+assert.match(main, /APP_VERSION='2\.27\.2'/, 'app version should identify this UI patch');
 
 const iconMatch = main.match(/invoiceDollar:'([^']*)'/);
 assert(iconMatch, 'invoiceDollar SVG path must exist');
@@ -38,4 +38,4 @@ assert.match(css, /prefers-reduced-motion:\s*reduce/,
 assert.match(css, /\[onclick\]:not\(\.sheetbg\):not\(input\):not\(textarea\):not\(select\):not\(\[contenteditable=\"true\"\]\)/,
   'editable fields and contenteditable nodes must be excluded from tap selection rules');
 
-console.log('v2.27.1 inherited invoice icon and touch interaction UI checks passed.');
+console.log('v2.27.2 inherited invoice icon and touch interaction UI checks passed.');

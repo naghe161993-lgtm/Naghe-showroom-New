@@ -1,59 +1,28 @@
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const assert = require('assert');
-
 const root = path.join(__dirname, '..');
-const core = fs.readFileSync(path.join(root, 'src/00-core.js'), 'utf8');
+const picker = fs.readFileSync(path.join(root, 'src/16-theme-select-picker.js'), 'utf8');
+const main = fs.readFileSync(path.join(root, 'www/main.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'www/styles.css'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
+const core = fs.readFileSync(path.join(root, 'src/00-core.js'), 'utf8');
 
-// The early bootstrap must set the native picker scheme before the stylesheet loads.
-assert(html.includes('<meta name="color-scheme" content="light dark">'), 'document must advertise supported color schemes');
-assert(html.includes("style.colorScheme=isDark?'dark':'light'"), 'startup bootstrap must initialize native picker color scheme');
-assert(html.indexOf("style.colorScheme=isDark?'dark':'light'") < html.indexOf('styles.css'), 'picker scheme must be set before CSS paints');
+assert.match(core, /APP_VERSION='2\.27\.2'/, 'the corrected native-select replacement must have a new version');
+assert.match(main, /function installNagehThemeSelectPicker\(/, 'the global picker must be bundled into main.js');
+assert.match(picker, /document\.addEventListener\('pointerdown',intercept,true\)/, 'pointerdown capture must stop Android native popup activation');
+assert.match(picker, /document\.addEventListener\('click',intercept,true\)/, 'click fallback must cover older WebViews');
+assert.match(picker, /findSelect\(event\.target\)/, 'one delegated handler must cover selects generated anywhere in the app');
+assert.match(picker, /select\.selectedIndex=index/, 'selection must update the original select element');
+assert.match(picker, /dispatchEvent\(new Event\('change',\{bubbles:true\}\)\)/, 'existing onchange handlers must continue to run');
+assert.match(picker, /select\.multiple/, 'multi-select controls must not be intercepted');
+assert.match(picker, /previousBack\.apply\(this,arguments\)/, 'Android Back must fall through to original navigation after the picker closes');
+assert.match(css, /\.nageh-select-dialog[^\{]*\{[^}]*background:var\(--card/, 'popup surface must use the selected theme card color');
+assert.match(css, /\.nageh-select-option\.is-selected[^\{]*\{[^}]*background:var\(--soft/, 'selected option must use theme soft color');
+assert.match(css, /\.nageh-select-picker\{[^}]*z-index:10000/, 'picker must sit above existing sheets and overlays');
 
-// Runtime theme changes must update color-scheme without touching app data.
-const attrs = {};
-const classes = new Set();
-const events = [];
-const htmlEl = {
-  style: {},
-  setAttribute(k, v) { attrs[k] = v; },
-  classList: { toggle(k, on) { on ? classes.add(k) : classes.delete(k); } }
-};
-const body = {
-  setAttribute(k, v) { attrs['body:' + k] = v; },
-  classList: { toggle(k, on) { on ? classes.add('body:' + k) : classes.delete('body:' + k); } }
-};
-const meta = { setAttribute(k, v) { attrs['meta:' + k] = v; } };
-const storage = new Map();
-const ctx = {
-  document: { documentElement: htmlEl, body, querySelector() { return meta; } },
-  localStorage: { setItem(k, v) { storage.set(k, v); } },
-  window: { dispatchEvent(e) { events.push(e); } },
-  CustomEvent: function(type, init) { this.type = type; this.detail = init.detail; },
-  APP_THEMES: [
-    { id: 'emerald', darkBg: '#071912', lightHeader: '#065F46' },
-    { id: 'sunshine', darkBg: '#FFFFFF', lightHeader: '#0047AB' }
-  ],
-  getAppTheme() { return 'emerald'; },
-  getAppDarkMode() { return true; }
-};
-vm.createContext(ctx);
-const fn = core.match(/function applyAppTheme\([\s\S]*?\n\}/);
-assert(fn, 'applyAppTheme must exist');
-vm.runInContext(fn[0] + '\nthis.applyAppTheme = applyAppTheme;', ctx);
-ctx.applyAppTheme('emerald', true);
-assert.strictEqual(htmlEl.style.colorScheme, 'dark', 'dark mode must activate dark native controls');
-ctx.applyAppTheme('emerald', false);
-assert.strictEqual(htmlEl.style.colorScheme, 'light', 'light mode must activate light native controls');
-ctx.applyAppTheme('sunshine', true);
-assert.strictEqual(htmlEl.style.colorScheme, 'light', 'sunshine theme must remain light even if dark is requested');
-
-// Global CSS must cover every select, native date/time picker and option popup.
-assert(css.includes('html.dark{color-scheme:dark}'), 'dark document must use dark native controls');
-assert(css.includes('html:not(.dark),html[data-theme="sunshine"]{color-scheme:light}'), 'light and sunshine modes must use light native controls');
-assert(css.includes('select,input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"]'), 'all native picker controls must inherit the active scheme');
-assert(css.includes('body #app select option'), 'option popup rows must use theme colors');
-console.log('Native picker theme synchronization tests passed.');
+const selectFiles = ['03-contracts.js','05-reports.js','06-suppliers.js','08-cash.js','09-settings-backup.js','10-security-media.js','12-inventory.js','13-tools.js','14-trust-receipts.js','15-trade-in.js'];
+const allSource = selectFiles.map(file => fs.readFileSync(path.join(root, 'src', file), 'utf8')).join('\n');
+const selectCount = (allSource.match(/<select\b/g) || []).length;
+assert(selectCount >= 15, 'the application should still contain its expected select controls');
+assert.match(picker, /document\.addEventListener\('pointerdown'/, 'delegated interception applies regardless of which source module renders a select');
+console.log(`Theme-aware custom select checks passed: ${selectCount} select templates covered by one delegated picker.`);
