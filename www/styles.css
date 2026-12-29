@@ -5043,3 +5043,74 @@ th.num-ltr{
   text-align:right!important;
   line-height:1.65!important;
 }
+
+/* === v2.23.1: Interactive Paperwork Tracker & Cancel Buttons === */
+.v212-step-btn{
+  background:transparent!important;
+  border:0!important;
+  padding:2px!important;
+  cursor:pointer!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  gap:4px!important;
+  font:inherit!important;
+  color:inherit!important;
+}
+.paper-stage-grid{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:6px!important;
+}
+.paper-stage-chip{
+  border:1px solid var(--line,#cbd5e1)!important;
+  background:var(--card,#fff)!important;
+  color:var(--ink,#1e293b)!important;
+  border-radius:999px!important;
+  padding:5px 10px!important;
+  font-size:11.5px!important;
+  font-weight:700!important;
+  cursor:pointer!important;
+  line-height:1.2!important;
+}
+.paper-stage-chip.is-cur{
+  border-color:transparent!important;
+  font-weight:800!important;
+}
+.paper-x-btn{
+  width:28px!important;
+  height:28px!important;
+  min-width:28px!important;
+  padding:0!important;
+  border-radius:50%!important;
+  border:1px solid var(--line,#cbd5e1)!important;
+  color:var(--mut,#94a3b8)!important;
+  background:transparent!important;
+  opacity:.65!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+.paper-x-btn.is-active{
+  border-color:#dc2626!important;
+  color:#dc2626!important;
+  background:rgba(220,38,38,.08)!important;
+  opacity:1!important;
+}
+.paper-x-btn.is-active svg,.paper-x-btn.is-active svg *{
+  stroke:#dc2626!important;
+  color:#dc2626!important;
+}
+
+/* === v2.23.5: 4-Column WA / WA PDF / WA Image / Print Action Row === */
+.ledger-circle-actions.is-4{
+  display:flex!important;
+  justify-content:space-around!important;
+  align-items:flex-start!important;
+  gap:6px!important;
+}
+.ledger-circle-actions.is-4 .ledger-circle-item small{
+  font-size:11px!important;
+  white-space:nowrap!important;
+}
