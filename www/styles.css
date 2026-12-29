@@ -5123,3 +5123,28 @@ html[data-theme] body #app .cash-hero .cash-negative{color:#FFD0D0!important}
 html[data-theme] body #app .cash-hero .cash-positive{color:#B7F7D4!important}
 html[data-theme] body #app#app#app .pill-action-grid-3 .pill-action-btn{line-height:1.8!important;height:auto!important;min-height:44px!important;padding-top:4px!important;padding-bottom:4px!important;overflow:visible!important}
 html[data-theme] body #app#app#app .pill-action-grid-3 .pill-action-btn span{line-height:1.8!important;overflow:visible!important}
+
+/* v2.27.1 — Theme-aware native form pickers across the entire app.
+   Android WebView may render <select> menus and date/time pickers outside the page
+   layer; color-scheme must therefore be applied at the document root, not only
+   to the closed control. */
+:root{color-scheme:light}
+html.dark{color-scheme:dark}
+html:not(.dark),html[data-theme="sunshine"]{color-scheme:light}
+html[data-theme] body #app :is(select,input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"]){
+  color-scheme:inherit!important;
+  accent-color:var(--p)!important;
+}
+html[data-theme] body #app select,
+html[data-theme] body #app select optgroup,
+html[data-theme] body #app select option{
+  background-color:var(--input-bg,var(--card))!important;
+  color:var(--ink)!important;
+}
+html[data-theme] body #app select option:checked{
+  background-color:var(--soft)!important;
+  color:var(--ink)!important;
+}
+html[data-theme] body #app select:disabled{
+  opacity:.65;
+}
