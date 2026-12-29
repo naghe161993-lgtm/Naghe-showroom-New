@@ -65,7 +65,7 @@ async function syncDueNotifications(askPermission) {
   const rows = db.contracts.flatMap(c => (c.installments || []).filter(i => irem(i) > 0 && i.date)
     .map(i => ({ date: i.date, name: customer(c).name || 'زبون', amount: fmt(irem(i)) + ' ' + S().currency })));
   const list = planDueNotifications(rows, S(), new Date());
-  if (list.length) await call('schedule', { notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at.toISOString(), allowWhileIdle: true } })) });
+  if (list.length) await call('schedule', { notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, smallIcon: 'ic_stat_nageh', largeIcon: 'nageh_large', schedule: { at: n.at.toISOString(), allowWhileIdle: true } })) });
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && window.Capacitor) {
