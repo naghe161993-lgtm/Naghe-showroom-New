@@ -1,0 +1,446 @@
+
+/* === الاستبدال (بدل القديم بالجديد): بيع وحدة جديدة + إدخال وحدة مستعملة للمخزون === */
+const TRADE_IN_CONDITIONS = ['ممتاز', 'جيد جداً', 'جيد', 'يحتاج صيانة'];
+
+function ensureTradeIns() {
+  if (!Array.isArray(db.tradeIns)) db.tradeIns = [];
+  return db.tradeIns;
+}
+
+function computeTradeInTotals(newPrice, tradeInValue, paidNow) {
+  const np = Math.max(0, r(N(newPrice)));
+  const ov = Math.max(0, r(N(tradeInValue)));
+  const diff = r(np - ov);
+  const paid = diff > 0 ? Math.max(0, r(N(paidNow))) : 0;
+  const remaining = diff > 0 ? Math.max(0, r(diff - paid)) : 0;
+  const payout = diff < 0 ? r(Math.abs(diff)) : 0;
+  return { newPrice: np, tradeInValue: ov, diff, paid, remaining, payout };
+}
+
+function ensureTradeInProduct() {
+  db.products = db.products || [];
+  let p = db.products.find(x => x.isTradeInBucket || x.name === 'مستعمل / استبدال');
+  if (!p) {
+    p = {
+      id: uid(),
+      name: 'مستعمل / استبدال',
+      buy: 0,
+      sell: 0,
+      qty: 0,
+      category: 'مستعمل',
+      isTradeInBucket: true,
+      notes: 'مادة تلقائية للوحدات المستعملة المستلمة في عمليات الاستبدال'
+    };
+    db.products.push(p);
+  }
+  return p;
+}
+
+function tradeInsPage() {
+  const list = ensureTradeIns();
+  const q = String(query || '').trim().toLowerCase();
+  const rows = list.filter(x => {
+    if (!q) return true;
+    return [x.customerName, x.newUnitLabel, x.oldModel, x.oldChassis, x.oldEngine, x.notes]
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
+  const totalOld = sum(list.map(x => x.tradeInValue));
+  const totalDiff = sum(list.map(x => Math.max(0, N(x.diff))));
+  const body = `
+    <div class="grid2">
+      ${stat('عمليات الاستبدال', fmt(list.length), 'blue')}
+      ${stat('قيمة المستعمل المستلم', fmt(totalOld) + ' ' + esc(S().currency), 'green')}
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="row between">
+        <span class="small mut">إجمالي الفروق المستحقة من العملاء</span>
+        <b class="num-ltr blue">${fmt(totalDiff)} ${esc(S().currency)}</b>
+      </div>
+    </div>
+    <input class="search" value="${esc(query)}" placeholder="بحث بالعميل أو الموديل أو رقم الشاسيه" oninput="query=this.value;render()">
+    ${rows.length ? rows.map(x => `
+      <article class="card" style="margin-bottom:10px">
+        <div class="row between">
+          <div class="grow">
+            <b>${esc(x.customerName || 'عميل')}</b>
+            <div class="small mut"><span class="num-ltr">${dateStr(x.date || '')}</span> • ${esc(x.method || 'نقدي')}</div>
+          </div>
+          <div style="text-align:left">
+            <b class="num-ltr ${N(x.diff) >= 0 ? 'blue' : 'red'}">${N(x.diff) >= 0 ? 'فرق للعميل: ' : 'فرق على المعرض: '}${fmt(Math.abs(N(x.diff)))} ${esc(S().currency)}</b>
+          </div>
+        </div>
+        <div class="tile" style="margin-top:8px;font-size:12.5px">
+          <div><b>الجديدة (مباعة):</b> ${esc(x.newUnitLabel || '—')} — <span class="num-ltr">${fmt(x.newPrice)}</span></div>
+          <div style="margin-top:4px"><b>المستعملة (للمخزون):</b> ${esc(x.oldModel || '—')}${x.oldChassis ? ' • شاسيه ' + esc(x.oldChassis) : ''} — <span class="num-ltr">${fmt(x.tradeInValue)}</span> (${esc(x.oldCondition || 'جيد')})</div>
+          ${N(x.remaining) > 0 ? `<div class="red" style="margin-top:4px">متبقي آجل على العميل: <span class="num-ltr">${fmt(x.remaining)} ${esc(S().currency)}</span></div>` : ''}
+        </div>
+        <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+          ${btn('طباعة محضر الاستبدال', `printTradeInReport('${esc(x.id)}')`, 'out small')}
+          ${ib('trash', `confirmDeleteTradeIn('${esc(x.id)}')`, 'إلغاء وحذف الاستبدال')}
+        </div>
+      </article>
+    `).join('') : `<div class="card center mut">لا توجد عمليات استبدال مسجلة بعد.</div>`}
+  `;
+  page(header('الاستبدال (بدل القديم بالجديد)', ib('plus', 'tradeInForm()', 'عملية استبدال جديدة'), "backPage()"), body);
+}
+
+function tradeInForm() {
+  ensureUnitInventoryMigration();
+  const avail = (db.productUnits || []).filter(isUnitInStock);
+  if (!avail.length) {
+    return openSheet('عملية استبدال جديدة', `<div class="notice">لا توجد وحدات متاحة في المخزون حالياً لاستبدالها. أضف وحدة متاحة أولاً.</div>${btn('فتح الوحدات', "closeSheet();go('units')", 'full')}`);
+  }
+  const customers = (db.customers || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+  openSheet(
+    'عملية استبدال جديدة (بدل)',
+    `<label class="field"><span>الوحدة الجديدة (المباعة من المخزون)</span><select id="tiNewUnit" onchange="tradeInUnitChanged()">
+       <option value="">اختر الوحدة الجديدة</option>
+       ${avail.map(u => `<option value="${esc(u.id)}" data-price="${N(u.expectedSalePrice || u.cost || 0)}">${esc(unitOptionLabel(u))}</option>`).join('')}
+     </select></label>
+     <label class="field"><span>العميل المسجل (اختياري)</span><select id="tiCustomer" onchange="tradeInCustomerChanged()">
+       <option value="">عميل مباشر / إدخال يدوي</option>
+       ${customers.map(c => `<option value="${esc(c.id)}">${esc(c.name || '')}${c.phone ? ' — ' + esc(c.phone) : ''}</option>`).join('')}
+     </select></label>
+     <div class="grid2">
+       ${field('tiCustomerName', 'اسم العميل', '', 'text', 'اسم العميل')}
+       ${field('tiCustomerPhone', 'رقم الهاتف', '', 'tel', 'رقم الهاتف')}
+     </div>
+     <div class="grid2">
+       ${field('tiNewPrice', 'سعر الجديدة', '', 'number', 'سعر الوحدة الجديدة', false, 'oninput="updateTradeInCalc()"')}
+       ${field('tiDate', '', today(), 'date', 'التاريخ')}
+     </div>
+     <div class="line"></div>
+     <b>بيانات الوحدة المستعملة (ستُضاف للمخزون تلقائياً)</b>
+     <div class="grid2">
+       ${field('tiOldModel', 'الموديل / النوع', '', 'text', 'الموديل والماركة')}
+       ${field('tiOldColor', 'اللون', '', 'text', 'اللون')}
+     </div>
+     <div class="grid2">
+       ${field('tiOldChassis', 'رقم الشاسيه (اختياري)', '', 'text', 'رقم الشاسيه')}
+       ${field('tiOldEngine', 'رقم الموتور (اختياري)', '', 'text', 'رقم الموتور')}
+     </div>
+     <div class="grid2">
+       <label class="field"><span>الحالة</span><select id="tiOldCond">${TRADE_IN_CONDITIONS.map(c => `<option value="${c}">${c}</option>`).join('')}</select></label>
+       ${field('tiOldValue', 'تقييم المستعمل', '', 'number', 'قيمة الاستبدال', false, 'oninput="updateTradeInCalc()"')}
+     </div>
+     <div id="tiSummaryBox" class="tile" style="margin:8px 0"></div>
+     <div class="grid2">
+       ${paymentMethodField('tiMethod', 'نقدي')}
+       ${field('tiPaidNow', 'المدفوع الآن من الفرق', '', 'number', 'المدفوع الآن', false, 'oninput="updateTradeInCalc()"')}
+     </div>
+     <p class="small mut">ملاحظة: إذا بقي فرق آجل وتم اختيار عميل مسجل، يُسجل الفرق تلقائياً كبيع آجل في حسابه.</p>
+     ${field('tiNotes', 'ملاحظات إضافية', '', 'textarea', 'ملاحظات')}
+     ${btn('تنفيذ عملية الاستبدال', 'saveTradeIn()', 'full')}`
+  );
+  updateTradeInCalc();
+}
+
+function tradeInUnitChanged() {
+  const sel = document.getElementById('tiNewUnit');
+  const priceEl = document.getElementById('tiNewPrice');
+  if (!sel || !priceEl) return;
+  const opt = sel.options[sel.selectedIndex];
+  const p = Number(opt?.dataset?.price || 0);
+  if (p > 0) priceEl.value = p;
+  updateTradeInCalc();
+}
+
+function tradeInCustomerChanged() {
+  const cu = get('customers', V('tiCustomer'));
+  if (!cu) return;
+  const nEl = document.getElementById('tiCustomerName');
+  const pEl = document.getElementById('tiCustomerPhone');
+  if (nEl) nEl.value = cu.name || '';
+  if (pEl) pEl.value = cu.phone || '';
+}
+
+function updateTradeInCalc() {
+  const box = document.getElementById('tiSummaryBox');
+  if (!box) return;
+  const t = computeTradeInTotals(V('tiNewPrice'), V('tiOldValue'), V('tiPaidNow'));
+  const cur = esc(S().currency);
+  if (t.diff > 0) {
+    box.innerHTML = `<div class="row between"><span>الفرق المطلوب من العميل</span><b class="blue num-ltr">${fmt(t.diff)} ${cur}</b></div>
+      <div class="row between small" style="margin-top:4px"><span>المتبقي بعد المدفوع الآن</span><b class="${t.remaining > 0 ? 'red' : 'green'} num-ltr">${fmt(t.remaining)} ${cur}</b></div>`;
+  } else if (t.diff < 0) {
+    box.innerHTML = `<div class="row between"><span>الفرق يُصرف من المعرض للعميل</span><b class="red num-ltr">${fmt(t.payout)} ${cur}</b></div>`;
+  } else {
+    box.innerHTML = `<div class="row between"><span>العملية</span><b class="green">بدل متساوي (صفر فرق)</b></div>`;
+  }
+}
+
+function saveTradeIn() {
+  ensureUnitInventoryMigration();
+  const newUnit = unitById(V('tiNewUnit'));
+  if (!newUnit || !isUnitInStock(newUnit)) return toast('اختر وحدة جديدة متاحة في المخزون', true);
+  const customerId = V('tiCustomer') || '';
+  const customerName = V('tiCustomerName').trim();
+  const customerPhone = V('tiCustomerPhone').trim();
+  if (!customerName) return toast('أدخل اسم العميل', true);
+  const oldModel = V('tiOldModel').trim();
+  if (!oldModel) return toast('أدخل موديل أو نوع الوحدة المستعملة', true);
+  const oldChassis = V('tiOldChassis').trim();
+  const oldEngine = V('tiOldEngine').trim();
+  const norm = v => String(v || '').trim().toLowerCase();
+  if (
+    (oldChassis || oldEngine) &&
+    (db.productUnits || []).some(
+      u => (oldChassis && norm(u.chassisNumber) === norm(oldChassis)) || (oldEngine && norm(u.engineNumber) === norm(oldEngine))
+    )
+  ) {
+    return toast('رقم الشاسيه أو الموتور للوحدة المستعملة مسجل مسبقاً في المخزون', true);
+  }
+  const calc = computeTradeInTotals(V('tiNewPrice'), V('tiOldValue'), V('tiPaidNow'));
+  if (calc.newPrice <= 0 || calc.tradeInValue <= 0) return toast('أدخل سعر الجديدة وتقييم المستعملة بشكل صحيح', true);
+  if (calc.remaining > 0 && !customerId) {
+    return toast('لوجود فرق آجل متبقٍ، اختر عميلاً مسجلاً أو أدخل كامل الفرق', true);
+  }
+
+  const id = uid();
+  const date = V('tiDate') || today();
+  const method = normalizePaymentMethod(V('tiMethod') || 'نقدي');
+  const oldColor = V('tiOldColor').trim();
+  const oldCondition = V('tiOldCond') || 'جيد';
+  const notes = V('tiNotes').trim();
+
+  // 1) إضافة الوحدة المستعملة للمخزون
+  const bucket = ensureTradeInProduct();
+  const beforeBucket = availableUnitCount(bucket.id);
+  const oldUnitId = uid();
+  const usedUnit = {
+    id: oldUnitId,
+    productId: bucket.id,
+    productName: bucket.name,
+    unitModel: oldModel,
+    color: oldColor,
+    chassisNumber: oldChassis,
+    engineNumber: oldEngine,
+    cost: calc.tradeInValue,
+    purchasePrice: calc.tradeInValue,
+    expectedSalePrice: null,
+    purchaseDate: date,
+    status: 'in_stock',
+    stockCounted: true,
+    condition: 'مستعمل - ' + oldCondition,
+    source: 'trade_in',
+    tradeInId: id,
+    notes: `مستلمة بالاستبدال من ${customerName}${notes ? ' — ' + notes : ''}`,
+    created: new Date().toISOString()
+  };
+  db.productUnits.push(usedUnit);
+  syncMaterialUnitCount(bucket.id);
+  db.stockMoves.unshift({
+    id: uid(),
+    product: bucket.id,
+    productName: bucket.name,
+    type: 'in',
+    qty: 1,
+    before: beforeBucket,
+    after: availableUnitCount(bucket.id),
+    date,
+    note: `استبدال وارد: ${oldModel} (${customerName})`,
+    tradeInId: id,
+    created: new Date().toISOString()
+  });
+
+  // 2) بيع الوحدة الجديدة وإخراجها من المخزون
+  const beforeNew = availableUnitCount(newUnit.productId);
+  const newUnitLabel = unitIdentity(newUnit);
+  Object.assign(newUnit, {
+    status: 'sold',
+    stockCounted: true,
+    soldTo: customerName,
+    soldPhone: customerPhone,
+    soldDate: date,
+    salePrice: calc.newPrice,
+    salePaid: calc.diff > 0 ? calc.paid : calc.newPrice,
+    saleRemaining: calc.remaining,
+    saleSourceType: 'trade_in',
+    saleSourceId: id
+  });
+  syncMaterialUnitCount(newUnit.productId);
+  db.stockMoves.unshift({
+    id: uid(),
+    product: newUnit.productId,
+    productName: newUnit.productName || '',
+    type: 'out',
+    qty: 1,
+    before: beforeNew,
+    after: availableUnitCount(newUnit.productId),
+    date,
+    note: `استبدال صادر: ${newUnitLabel} (${customerName})`,
+    tradeInId: id,
+    created: new Date().toISOString()
+  });
+
+  // 3) حركة الخزينة المرتبطة بالفرق
+  db.cashMoves = db.cashMoves || [];
+  let cashMoveId = '';
+  if (calc.diff > 0 && calc.paid > 0) {
+    cashMoveId = uid();
+    db.cashMoves.push({
+      id: cashMoveId,
+      type: 'in',
+      sourceType: 'trade_in',
+      sourceId: id,
+      title: `فرق استبدال من ${customerName}`,
+      amount: calc.paid,
+      date,
+      method,
+      notes: methodNote(method, `استبدال ${newUnitLabel} مقابل ${oldModel}${notes ? ' — ' + notes : ''}`),
+      created: new Date().toISOString()
+    });
+  } else if (calc.diff < 0 && calc.payout > 0) {
+    cashMoveId = uid();
+    db.cashMoves.push({
+      id: cashMoveId,
+      type: 'out',
+      sourceType: 'trade_in',
+      sourceId: id,
+      title: `فرق استبدال مصروف للعميل ${customerName}`,
+      amount: calc.payout,
+      date,
+      method,
+      notes: methodNote(method, `صرف فرق استبدال ${oldModel} مقابل ${newUnitLabel}${notes ? ' — ' + notes : ''}`),
+      created: new Date().toISOString()
+    });
+  }
+
+  // 4) تسجيل المتبقي الآجل في حساب العميل إن وجد
+  let creditSaleId = '';
+  if (calc.remaining > 0 && customerId) {
+    creditSaleId = uid();
+    db.creditSales = db.creditSales || [];
+    db.creditSales.push({
+      id: creditSaleId,
+      customerId,
+      item: `فرق استبدال: ${newUnitLabel} مقابل ${oldModel}`,
+      productId: newUnit.productId || '',
+      unitId: newUnit.id,
+      unitName: newUnitLabel,
+      qty: 1,
+      unitPrice: calc.remaining,
+      total: calc.remaining,
+      date,
+      invoice: '',
+      notes: notes || 'متبقي عملية استبدال',
+      sourceType: 'trade_in',
+      sourceId: id,
+      createdAt: Date.now()
+    });
+  }
+
+  const record = {
+    id,
+    date,
+    customerId,
+    customerName,
+    customerPhone,
+    newUnitId: newUnit.id,
+    newUnitLabel,
+    newPrice: calc.newPrice,
+    oldUnitId,
+    oldModel,
+    oldColor,
+    oldChassis,
+    oldEngine,
+    oldCondition,
+    tradeInValue: calc.tradeInValue,
+    diff: calc.diff,
+    paid: calc.paid,
+    remaining: calc.remaining,
+    payout: calc.payout,
+    method,
+    cashMoveId,
+    creditSaleId,
+    notes,
+    createdAt: new Date().toISOString()
+  };
+  ensureTradeIns().unshift(record);
+  log('عملية استبدال', `${customerName}: ${newUnitLabel} ← ${oldModel}`, calc.diff, 'الاستبدال');
+  closeSheet();
+  render();
+  toast('تم تنفيذ الاستبدال وإضافة الوحدة المستعملة للمخزون');
+}
+
+function confirmDeleteTradeIn(id) {
+  const x = ensureTradeIns().find(item => String(item.id) === String(id));
+  if (!x) return;
+  confirmBox(`إلغاء وحذف عملية الاستبدال مع ${esc(x.customerName)}؟ ستعود الوحدة الجديدة للمخزون وتُحذف المستعملة والحركة المالية المرتبطة.`, `deleteTradeIn('${esc(id)}')`);
+}
+
+function deleteTradeIn(id) {
+  const list = ensureTradeIns();
+  const idx = list.findIndex(item => String(item.id) === String(id));
+  if (idx < 0) return;
+  const x = list[idx];
+  const oldUnit = unitById(x.oldUnitId);
+  if (oldUnit && oldUnit.status === 'sold') {
+    return toast('لا يمكن إلغاء الاستبدال لأن الوحدة المستعملة تم بيعها بالفعل', true);
+  }
+  if (oldUnit) {
+    db.productUnits = (db.productUnits || []).filter(u => String(u.id) !== String(oldUnit.id));
+    syncMaterialUnitCount(oldUnit.productId);
+  }
+  const newUnit = unitById(x.newUnitId);
+  if (newUnit) {
+    Object.assign(newUnit, {
+      status: 'in_stock',
+      soldTo: '',
+      soldPhone: '',
+      soldDate: '',
+      salePrice: null,
+      salePaid: null,
+      saleRemaining: null,
+      saleSourceType: '',
+      saleSourceId: ''
+    });
+    syncMaterialUnitCount(newUnit.productId);
+  }
+  db.cashMoves = (db.cashMoves || []).filter(m => !(m.sourceType === 'trade_in' && String(m.sourceId) === String(id)));
+  db.stockMoves = (db.stockMoves || []).filter(m => String(m.tradeInId || '') !== String(id));
+  if (x.creditSaleId) {
+    db.creditSales = (db.creditSales || []).filter(s => String(s.id) !== String(x.creditSaleId));
+  }
+  list.splice(idx, 1);
+  log('إلغاء استبدال', `${x.customerName}: ${x.newUnitLabel}`, x.diff, 'الاستبدال');
+  closeSheet();
+  render();
+  toast('تم إلغاء عملية الاستبدال وإرجاع المخزون');
+}
+
+function printTradeInReport(id) {
+  const x = ensureTradeIns().find(item => String(item.id) === String(id));
+  if (!x) return;
+  const cur = esc(S().currency);
+  const html = `<div class="paper" dir="rtl" style="padding:18px;background:#fff;color:#000">
+    ${docTop('محضر وفاتورة استبدال')}
+    <table class="tbl" style="width:100%;margin-top:12px">
+      <tr><th>اسم العميل</th><td>${esc(x.customerName)}</td><th>الهاتف</th><td>${esc(x.customerPhone || '—')}</td></tr>
+      <tr><th>التاريخ</th><td>${dateStr(x.date || '—')}</td><th>طريقة الدفع</th><td>${esc(x.method || 'نقدي')}</td></tr>
+    </table>
+    <h4 style="margin:12px 0 6px">1) الوحدة الجديدة (المباعة للعميل)</h4>
+    <table class="tbl" style="width:100%">
+      <tr><th>البيان</th><td>${esc(x.newUnitLabel)}</td><th>سعر البيع</th><td><b>${fmt(x.newPrice)} ${cur}</b></td></tr>
+    </table>
+    <h4 style="margin:12px 0 6px">2) الوحدة المستعملة (المستلمة من العميل)</h4>
+    <table class="tbl" style="width:100%">
+      <tr><th>الموديل</th><td>${esc(x.oldModel)}</td><th>اللون</th><td>${esc(x.oldColor || '—')}</td></tr>
+      <tr><th>الشاسيه</th><td>${esc(x.oldChassis || '—')}</td><th>الموتور</th><td>${esc(x.oldEngine || '—')}</td></tr>
+      <tr><th>الحالة</th><td>${esc(x.oldCondition || 'جيد')}</td><th>تقييم الاستبدال</th><td><b>${fmt(x.tradeInValue)} ${cur}</b></td></tr>
+    </table>
+    <h4 style="margin:12px 0 6px">3) التسوية المالية</h4>
+    <table class="tbl" style="width:100%">
+      <tr><th>الفرق الصافي</th><td><b>${N(x.diff) >= 0 ? 'مطلوب من العميل: ' : 'مصروف للعميل: '}${fmt(Math.abs(N(x.diff)))} ${cur}</b></td>
+          <th>المدفوع / المتبقي</th><td>${fmt(x.paid)} / ${fmt(x.remaining)} ${cur}</td></tr>
+      ${x.notes ? `<tr><th>ملاحظات</th><td colspan="3">${esc(x.notes)}</td></tr>` : ''}
+    </table>
+    <div style="display:flex;justify-content:space-between;margin-top:34px;font-size:13px;font-weight:700">
+      <span>توقيع العميل: ________________</span>
+      <span>توقيع المعرض: ________________</span>
+    </div>
+  </div>`;
+  openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+}

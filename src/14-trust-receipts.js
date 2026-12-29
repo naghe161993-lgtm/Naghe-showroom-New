@@ -1,0 +1,298 @@
+
+/* === إيصالات الأمانة والكمبيالات والشيكات المرتبطة بالعقود والزبائن === */
+const TRUST_RECEIPT_TYPES = ['إيصال أمانة', 'كمبيالة', 'شيك'];
+const TRUST_RECEIPT_STATUSES = [
+  { id: 'kept', label: 'محفوظ بالمعرض', cls: 'gold' },
+  { id: 'delivered', label: 'مُسلّم للعميل', cls: 'green' },
+  { id: 'legal', label: 'تحت الإجراء', cls: 'red' },
+  { id: 'cancelled', label: 'لاغي / مرتد', cls: 'mut' }
+];
+let trustReceiptFilter = 'all';
+
+function ensureTrustReceipts() {
+  if (!Array.isArray(db.trustReceipts)) db.trustReceipts = [];
+  return db.trustReceipts;
+}
+
+function trustStatusMeta(id) {
+  return TRUST_RECEIPT_STATUSES.find(s => s.id === id) || TRUST_RECEIPT_STATUSES[0];
+}
+
+function trustReceiptStats(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const res = {
+    total: list.length,
+    keptCount: 0,
+    keptAmount: 0,
+    deliveredCount: 0,
+    deliveredAmount: 0,
+    legalCount: 0,
+    legalAmount: 0,
+    cancelledCount: 0
+  };
+  for (const x of list) {
+    const amt = N(x.amount);
+    if (x.status === 'delivered') {
+      res.deliveredCount++;
+      res.deliveredAmount = r(res.deliveredAmount + amt);
+    } else if (x.status === 'legal') {
+      res.legalCount++;
+      res.legalAmount = r(res.legalAmount + amt);
+    } else if (x.status === 'cancelled') {
+      res.cancelledCount++;
+    } else {
+      res.keptCount++;
+      res.keptAmount = r(res.keptAmount + amt);
+    }
+  }
+  return res;
+}
+
+function contractTrustReceipts(contractId) {
+  return ensureTrustReceipts().filter(x => String(x.contractId || '') === String(contractId));
+}
+
+function paidContractsWithKeptReceipts() {
+  const keptByContract = new Set(
+    ensureTrustReceipts()
+      .filter(x => x.contractId && (x.status || 'kept') === 'kept')
+      .map(x => String(x.contractId))
+  );
+  return (db.contracts || []).filter(c => keptByContract.has(String(c.id)) && remain(c) <= 0);
+}
+
+function trustReceiptContractInline(c) {
+  const list = contractTrustReceipts(c.id);
+  const kept = list.filter(x => (x.status || 'kept') === 'kept');
+  const paidAndPending = remain(c) <= 0 && kept.length > 0;
+  return `<div class="card" style="margin-top:10px">
+    <div class="row between">
+      <div>
+        <b>إيصالات الأمانة والكمبيالات (${fmt(list.length)})</b>
+        <div class="small mut">${kept.length ? `محفوظ بالمعرض: ${fmt(kept.length)} بقيمة ${fmt(sum(kept.map(x => x.amount)))} ${esc(S().currency)}` : 'لا توجد إيصالات محفوظة حالياً'}</div>
+      </div>
+      ${ib('plus', `trustReceiptForm('','${esc(c.id)}')`, 'إضافة إيصال أمانة')}
+    </div>
+    ${paidAndPending ? `<div class="tile" style="margin-top:8px;border-right:4px solid var(--gold,#C59B27)"><b class="small">تنبيه: هذا العقد مسدد بالكامل وما زالت توجد إيصالات محفوظة تحتاج تسليماً للعميل.</b></div>` : ''}
+    ${list.length ? `<div style="display:grid;gap:6px;margin-top:8px">${list.map(x => {
+      const st = trustStatusMeta(x.status);
+      return `<div class="row between" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:12.5px">
+        <div class="grow">
+          <b>${esc(x.type || 'إيصال أمانة')}${x.serial ? ' #' + esc(x.serial) : ''}</b>
+          <div class="small mut"><span class="num-ltr">${fmt(x.amount)} ${esc(S().currency)}</span> • ${dateStr(x.date || '')}</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="chip ${st.id === 'delivered' ? 'on' : ''}" style="padding:3px 8px;font-size:11px;cursor:default">${st.label}</span>
+          ${ib('edit', `trustReceiptForm('${esc(x.id)}')`, 'تعديل')}
+        </div>
+      </div>`;
+    }).join('')}</div>` : ''}
+  </div>`;
+}
+
+function trustReceiptsPage() {
+  const all = ensureTrustReceipts();
+  const st = trustReceiptStats(all);
+  const q = String(query || '').trim().toLowerCase();
+  const filtered = all.filter(x => {
+    if (trustReceiptFilter !== 'all' && (x.status || 'kept') !== trustReceiptFilter) return false;
+    if (!q) return true;
+    return [x.serial, x.customerName, x.guarantorName, x.type, x.notes]
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
+  const pendingReturn = paidContractsWithKeptReceipts();
+  const filterChip = (id, label) =>
+    `<button type="button" class="chip ${trustReceiptFilter === id ? 'on' : ''}" onclick="trustReceiptFilter='${id}';render()">${label}</button>`;
+  const body = `
+    <div class="grid2">
+      ${stat('محفوظ بالمعرض', fmt(st.keptCount) + ' • ' + fmt(st.keptAmount) + ' ' + esc(S().currency), 'blue')}
+      ${stat('مُسلّم للعميل', fmt(st.deliveredCount), 'green')}
+    </div>
+    ${st.legalCount ? `<div class="tile" style="margin:8px 0;border-right:4px solid var(--red,#DC2626)"><b class="red">تحت الإجراء القانوني: ${fmt(st.legalCount)} بقيمة ${fmt(st.legalAmount)} ${esc(S().currency)}</b></div>` : ''}
+    ${pendingReturn.length ? `<div class="tile" style="margin:8px 0;border-right:4px solid var(--gold,#C59B27)"><b>تنبيه تسليم:</b> يوجد ${fmt(pendingReturn.length)} عقد مسدد بالكامل وما زالت إيصالاته محفوظة بالمعرض.</div>` : ''}
+    <input class="search" value="${esc(query)}" placeholder="بحث باسم العميل أو الضامن أو رقم الإيصال" oninput="query=this.value;render()">
+    <div class="chips" style="margin-bottom:10px">
+      ${filterChip('all', `الكل (${fmt(st.total)})`)}
+      ${filterChip('kept', `محفوظ (${fmt(st.keptCount)})`)}
+      ${filterChip('delivered', `مُسلّم (${fmt(st.deliveredCount)})`)}
+      ${filterChip('legal', `تحت الإجراء (${fmt(st.legalCount)})`)}
+      ${filterChip('cancelled', `لاغي (${fmt(st.cancelledCount)})`)}
+    </div>
+    ${filtered.length ? filtered.map(x => {
+      const sm = trustStatusMeta(x.status);
+      return `<article class="card" style="margin-bottom:10px">
+        <div class="row between">
+          <div class="grow">
+            <b>${esc(x.type || 'إيصال أمانة')}${x.serial ? ' #' + esc(x.serial) : ''}</b>
+            <div class="small mut">${esc(x.customerName || 'غير محدد')}${x.guarantorName ? ' • الضامن: ' + esc(x.guarantorName) : ''}</div>
+          </div>
+          <div style="text-align:left">
+            <b class="num-ltr blue">${fmt(x.amount)} ${esc(S().currency)}</b>
+            <div class="small ${sm.cls}">${sm.label}</div>
+          </div>
+        </div>
+        <div class="small mut" style="margin-top:6px">
+          تحرير: <span class="num-ltr">${dateStr(x.date || '—')}</span>
+          ${x.dueDate ? ` • استحقاق: <span class="num-ltr">${dateStr(x.dueDate)}</span>` : ''}
+          ${x.deliveredAt ? ` • سُلّم في: <span class="num-ltr">${dateStr(x.deliveredAt)}</span>` : ''}
+        </div>
+        ${x.notes ? `<div class="small" style="margin-top:4px">${esc(x.notes)}</div>` : ''}
+        <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+          ${(x.status || 'kept') === 'kept' ? btn('تسليم للعميل', `setTrustReceiptStatus('${esc(x.id)}','delivered')`, 'soft small') : ''}
+          ${(x.status || 'kept') === 'delivered' ? btn('إرجاع لمحفوظ', `setTrustReceiptStatus('${esc(x.id)}','kept')`, 'out small') : ''}
+          ${(x.status || 'kept') === 'kept' ? btn('تحت الإجراء', `setTrustReceiptStatus('${esc(x.id)}','legal')`, 'out small') : ''}
+          ${btn('طباعة / مخالصة', `printTrustReceiptHandover('${esc(x.id)}')`, 'out small')}
+          ${ib('edit', `trustReceiptForm('${esc(x.id)}')`, 'تعديل')}
+          ${ib('trash', `confirmDeleteTrustReceipt('${esc(x.id)}')`, 'حذف')}
+        </div>
+      </article>`;
+    }).join('') : `<div class="card center mut">لا توجد إيصالات أمانة مطابقة للعرض الحالي.</div>`}
+  `;
+  page(header('إيصالات الأمانة والكمبيالات', ib('plus', "trustReceiptForm()", 'إضافة إيصال'), "backPage()"), body);
+}
+
+function trustReceiptForm(id = '', presetContractId = '') {
+  const existing = id ? ensureTrustReceipts().find(x => String(x.id) === String(id)) : null;
+  const contractId = existing?.contractId || presetContractId || '';
+  const linkedCon = contractId ? con(contractId) : null;
+  const customerName = existing?.customerName || (linkedCon ? customer(linkedCon).name : '') || '';
+  const guarantorName = existing?.guarantorName || (linkedCon ? guar(linkedCon).name : '') || '';
+  const contracts = (db.contracts || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  openSheet(
+    existing ? 'تعديل مستند أمانة' : 'إضافة إيصال أمانة / كمبيالة',
+    `<label class="field"><span>النوع</span><select id="trType">${TRUST_RECEIPT_TYPES.map(t => `<option value="${t}" ${(existing?.type || 'إيصال أمانة') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+     <label class="field"><span>ربط بعقد (اختياري)</span><select id="trContract" onchange="trustReceiptContractChanged()">
+       <option value="">بدون ربط بعقد</option>
+       ${contracts.map(c => `<option value="${esc(c.id)}" ${String(c.id) === String(contractId) ? 'selected' : ''}>${esc(customer(c).name || 'زبون')} — ${esc(c.product || '')} (${fmt(c.total)})</option>`).join('')}
+     </select></label>
+     ${field('trCustomer', 'اسم العميل / المحرّر', customerName, 'text', 'اسم العميل / المحرّر')}
+     ${field('trGuarantor', 'اسم الضامن / الكفيل (اختياري)', guarantorName, 'text', 'اسم الضامن (اختياري)')}
+     <div class="grid2">
+       ${field('trSerial', 'رقم الإيصال / التسلسل', existing?.serial || '', 'text', 'رقم المستند')}
+       ${field('trAmount', 'المبلغ', existing?.amount ?? (linkedCon ? remain(linkedCon) : ''), 'number', 'المبلغ')}
+     </div>
+     <div class="grid2">
+       ${field('trDate', '', existing?.date || today(), 'date', 'تاريخ التحرير')}
+       ${field('trDue', '', existing?.dueDate || '', 'date', 'تاريخ الاستحقاق (اختياري)')}
+     </div>
+     <label class="field"><span>الحالة</span><select id="trStatus">${TRUST_RECEIPT_STATUSES.map(s => `<option value="${s.id}" ${(existing?.status || 'kept') === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
+     ${field('trNotes', 'ملاحظات إضافية', existing?.notes || '', 'textarea', 'ملاحظات')}
+     ${btn(existing ? 'حفظ التعديلات' : 'حفظ المستند', `saveTrustReceipt('${esc(existing?.id || '')}')`, 'full')}`
+  );
+}
+
+function trustReceiptContractChanged() {
+  const c = con(V('trContract'));
+  if (!c) return;
+  const cu = document.getElementById('trCustomer');
+  const gu = document.getElementById('trGuarantor');
+  const am = document.getElementById('trAmount');
+  if (cu && !cu.value.trim()) cu.value = customer(c).name || '';
+  if (gu && !gu.value.trim()) gu.value = guar(c).name || '';
+  if (am && !am.value.trim()) am.value = remain(c) > 0 ? remain(c) : c.total;
+}
+
+function saveTrustReceipt(id = '') {
+  const customerName = V('trCustomer').trim();
+  const amount = r(N(V('trAmount')));
+  if (!customerName) return toast('أدخل اسم العميل أو المحرّر', true);
+  if (amount <= 0) return toast('أدخل مبلغاً صحيحاً أكبر من صفر', true);
+  const contractId = V('trContract') || '';
+  const linkedCon = contractId ? con(contractId) : null;
+  const list = ensureTrustReceipts();
+  const old = id ? list.find(x => String(x.id) === String(id)) : null;
+  const status = V('trStatus') || 'kept';
+  const entry = {
+    id: old?.id || uid(),
+    contractId,
+    customerId: linkedCon?.customer || old?.customerId || '',
+    customerName,
+    guarantorName: V('trGuarantor').trim(),
+    type: V('trType') || 'إيصال أمانة',
+    serial: V('trSerial').trim(),
+    amount,
+    date: V('trDate') || today(),
+    dueDate: V('trDue') || '',
+    status,
+    deliveredAt: status === 'delivered' ? old?.deliveredAt || today() : '',
+    notes: V('trNotes').trim(),
+    createdAt: old?.createdAt || new Date().toISOString()
+  };
+  if (old) {
+    Object.assign(old, entry);
+    log('تعديل إيصال أمانة', `${entry.type} — ${entry.customerName}`, entry.amount, 'المستندات');
+  } else {
+    list.unshift(entry);
+    log('إضافة إيصال أمانة', `${entry.type} — ${entry.customerName}`, entry.amount, 'المستندات');
+  }
+  closeSheet();
+  render();
+  toast(old ? 'تم تحديث المستند' : 'تم حفظ المستند');
+}
+
+function setTrustReceiptStatus(id, nextStatus) {
+  const x = ensureTrustReceipts().find(item => String(item.id) === String(id));
+  if (!x) return;
+  if (!TRUST_RECEIPT_STATUSES.some(s => s.id === nextStatus)) return;
+  x.status = nextStatus;
+  x.deliveredAt = nextStatus === 'delivered' ? today() : '';
+  log('تحديث حالة إيصال أمانة', `${x.customerName} ← ${trustStatusMeta(nextStatus).label}`, x.amount, 'المستندات');
+  render();
+  toast('تم تحديث الحالة إلى: ' + trustStatusMeta(nextStatus).label);
+}
+
+function confirmDeleteTrustReceipt(id) {
+  const x = ensureTrustReceipts().find(item => String(item.id) === String(id));
+  if (!x) return;
+  confirmBox(`حذف ${esc(x.type)} الخاص بـ ${esc(x.customerName)} (${fmt(x.amount)})؟`, `deleteTrustReceipt('${esc(id)}')`);
+}
+
+function deleteTrustReceipt(id) {
+  const list = ensureTrustReceipts();
+  const idx = list.findIndex(item => String(item.id) === String(id));
+  if (idx < 0) return;
+  const [removed] = list.splice(idx, 1);
+  log('حذف إيصال أمانة', `${removed.type} — ${removed.customerName}`, removed.amount, 'المستندات');
+  closeSheet();
+  render();
+  toast('تم حذف المستند');
+}
+
+function printSheetPaper(title) {
+  const el = document.querySelector('#modal .paper');
+  if (!el) return toast('لا يوجد مستند للطباعة', true);
+  if (typeof isApk === 'function' && isApk() && typeof printHtmlNative === 'function') {
+    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Cairo,Arial,sans-serif;direction:rtl;margin:12px;color:#000}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:6px;text-align:right}</style></head><body>${el.outerHTML}</body></html>`;
+    printHtmlNative(html, title || 'مستند معرض الناجح').then(ok => {
+      if (!ok) window.print();
+    });
+    return;
+  }
+  window.print();
+}
+
+function printTrustReceiptHandover(id) {
+  const x = ensureTrustReceipts().find(item => String(item.id) === String(id));
+  if (!x) return;
+  const sm = trustStatusMeta(x.status);
+  const title = x.status === 'delivered' ? 'إقرار تسليم واستلام مستند أمانة' : 'بيان حفظ مستند أمانة';
+  const html = `<div class="paper" dir="rtl" style="padding:18px;background:#fff;color:#000">
+    ${docTop(title)}
+    <table class="tbl" style="width:100%;margin-top:12px">
+      <tr><th>نوع المستند</th><td>${esc(x.type)}</td><th>الرقم / التسلسل</th><td>${esc(x.serial || '—')}</td></tr>
+      <tr><th>اسم العميل / المحرّر</th><td>${esc(x.customerName)}</td><th>اسم الضامن</th><td>${esc(x.guarantorName || '—')}</td></tr>
+      <tr><th>المبلغ</th><td><b>${fmt(x.amount)} ${esc(S().currency)}</b></td><th>الحالة</th><td>${sm.label}</td></tr>
+      <tr><th>تاريخ التحرير</th><td>${dateStr(x.date || '—')}</td><th>تاريخ الاستحقاق</th><td>${dateStr(x.dueDate || '—')}</td></tr>
+      ${x.deliveredAt ? `<tr><th>تاريخ التسليم</th><td colspan="3">${dateStr(x.deliveredAt)}</td></tr>` : ''}
+      ${x.notes ? `<tr><th>ملاحظات</th><td colspan="3">${esc(x.notes)}</td></tr>` : ''}
+    </table>
+    <p style="margin-top:14px;font-size:13px">${x.status === 'delivered' ? 'يقر الطرف المستلم بأنه استلم أصل المستند الموضح أعلاه بحالة سليمة ولا توجد عليه مطالبات تخص هذا المستند.' : 'يُحفظ أصل المستند الموضح أعلاه طرف المعرض كضمان وفق الاتفاق المبرم بين الطرفين.'}</p>
+    <div style="display:flex;justify-content:space-between;margin-top:34px;font-size:13px;font-weight:700">
+      <span>توقيع المستلم: ________________</span>
+      <span>توقيع إدارة المعرض: ________________</span>
+    </div>
+  </div>`;
+  openSheet(title, `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', `printSheetPaper('${esc(title)}')`, 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+}

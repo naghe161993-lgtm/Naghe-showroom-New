@@ -1,9 +1,43 @@
-function checkLocalDataHealth(){try{let raw=localStorage.getItem(KEY)||'';if(raw.length*2>3.8*1024*1024)setTimeout(()=>toast('تنبيه: حجم البيانات المحلية كبير، أنشئ نسخة احتياطية كاملة.',true),1200);for(let k of ['customers','contracts','cashMoves','suppliers','products','logs','trash'])if(!Array.isArray(db[k])){db[k]=[];console.warn('Repaired data collection:',k)}}catch(e){console.warn('Data health check',e)}}checkLocalDataHealth();applyAppTheme(getAppTheme(),getAppDarkMode());const favicon=document.createElement('link');favicon.rel='icon';favicon.type='image/png';favicon.href='./logo.png';document.head.append(favicon);if(S().pinHash){lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,400)}else render();if(!S().firstSeen&&!S().pinHash){S().firstSeen=true;save();openSheet('حماية بياناتك',`<div class="center">${sym('cloud')}<p class="mut">يمكنك حفظ نسخة احتياطية من بياناتك واستعادتها عند الحاجة.</p></div>${btn('إدارة النسخ الاحتياطي','closeAll();backupSheet()','full')}<br><br><button class="mut full" onclick="closeAll()">لا، ربما لاحقاً</button>`,true)}
+function checkLocalDataHealth(){try{
+    let raw=localStorage.getItem(KEY)||'';
+    if(raw.length*2>3.8*1024*1024)setTimeout(()=>toast('تنبيه: حجم البيانات المحلية كبير، أنشئ نسخة احتياطية كاملة.',true),1200);
+    for(let k of ['customers','contracts','cashMoves','suppliers','products','logs','trash'])if(!Array.isArray(db[k])){db[k]=[];console.warn('Repaired data collection:',k)}
+  }catch(e){console.warn('Data health check',e)}}
+checkLocalDataHealth();
+applyAppTheme(getAppTheme(),getAppDarkMode());
+const favicon=document.createElement('link');
+favicon.rel='icon';
+favicon.type='image/png';
+favicon.href='./logo.png';
+document.head.append(favicon);
+if(S().pinHash){lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,400)}else render();
+if(!S().firstSeen&&!S().pinHash){
+  S().firstSeen=true;
+  save();
+  openSheet('حماية بياناتك',`<div class="center">${sym('cloud')}<p class="mut">يمكنك حفظ نسخة احتياطية من بياناتك واستعادتها عند الحاجة.</p></div>${btn('إدارة النسخ الاحتياطي','closeAll();backupSheet()','full')}<br><br><button class="mut full" onclick="closeAll()">لا، ربما لاحقاً</button>`,true)
+}
 
-(function(){let fix=()=>{if(document.getElementById('app')&&!document.querySelector('#app .credit[data-credit],.sheet .credit[data-credit]')&&!document.querySelector('.previewbg')){let d=document.createElement('div');d.className='fixedcredit';d.innerHTML=credit();document.getElementById('app').append(d)}};new MutationObserver(()=>{clearTimeout(window._cg);window._cg=setTimeout(fix,300)}).observe(document.body,{childList:true,subtree:true});})();
-setTimeout(()=>autoDailyBackup(false),1800); if(dbLoadFailed)setTimeout(()=>openSheet('تعذر قراءة البيانات',`<p>البيانات المحفوظة تالفة، لذلك أوقفنا الحفظ حتى لا تُمسح. لا تحذف التطبيق. استعد نسخة احتياطية.</p>${btn('فتح النسخ الاحتياطي والاستعادة','backupSheet()','full')}<br><br>${btn('البدء ببيانات فارغة','confirmBox(\'ستبدأ من الصفر. هل أنت متأكد؟\',\'dbLoadFailed=false;save();closeAll();render()\')','out full')}`),600);
-document.addEventListener('visibilitychange',()=>{handleLockVisibility();if(document.hidden){window.nagehFlushLocalMirror&&window.nagehFlushLocalMirror();autoDailyBackup(true,true)}});
-window.addEventListener('pagehide',()=>{if(S().pinHash&&S().lockOnBackground!==false)lockPendingOnResume=true;clearTimeout(lockIdleTimer);window.nagehFlushLocalMirror&&window.nagehFlushLocalMirror();autoDailyBackup(true,true)});
+(function(){
+  let fix=()=>{if(document.getElementById('app')&&!document.querySelector('#app .credit[data-credit],.sheet .credit[data-credit]')&&!document.querySelector('.previewbg')){
+      let d=document.createElement('div');
+      d.className='fixedcredit';
+      d.innerHTML=credit();
+      document.getElementById('app').append(d)
+    }};
+  new MutationObserver(()=>{clearTimeout(window._cg);window._cg=setTimeout(fix,300)}).observe(document.body,{childList:true,subtree:true});
+})();
+setTimeout(()=>autoDailyBackup(false),1800);
+if(dbLoadFailed)setTimeout(()=>openSheet('تعذر قراءة البيانات',`<p>البيانات المحفوظة تالفة، لذلك أوقفنا الحفظ حتى لا تُمسح. لا تحذف التطبيق. استعد نسخة احتياطية.</p>${btn('فتح النسخ الاحتياطي والاستعادة','backupSheet()','full')}<br><br>${btn('البدء ببيانات فارغة','confirmBox(\'ستبدأ من الصفر. هل أنت متأكد؟\',\'dbLoadFailed=false;save();closeAll();render()\')','out full')}`),600);
+document.addEventListener('visibilitychange',()=>{
+  handleLockVisibility();
+  if(document.hidden){window.nagehFlushLocalMirror&&window.nagehFlushLocalMirror();autoDailyBackup(true,true)}
+});
+window.addEventListener('pagehide',()=>{
+  if(S().pinHash&&S().lockOnBackground!==false)lockPendingOnResume=true;
+  clearTimeout(lockIdleTimer);
+  window.nagehFlushLocalMirror&&window.nagehFlushLocalMirror();
+  autoDailyBackup(true,true)
+});
 ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.addEventListener(ev,appActivity,{passive:true,capture:true}));
 window.addEventListener('pageshow',()=>{if(!document.hidden)handleLockVisibility()});
 scheduleAppAutoLock();
@@ -15,11 +49,20 @@ scheduleAppAutoLock();
   const numeric=el=>el.dataset&&el.dataset.num==='1';
   const clean=el=>{
     if(!['INPUT','TEXTAREA'].includes(el.tagName)||['file','checkbox','radio','password','date','color'].includes(el.type))return;
-    let v=el.value; if(numeric(el))v=latin(v).replace(/[^0-9.\-]/g,''); else v=toLatinDigits(v);
-    if(v!==el.value){const s=el.selectionStart;el.value=v;try{el.setSelectionRange(s,s)}catch(_){}}
+    let v=el.value;
+    if(numeric(el))v=latin(v).replace(/[^0-9.\-]/g,''); else v=toLatinDigits(v);
+    if(v!==el.value){
+      const s=el.selectionStart;
+      el.value=v;
+      try{el.setSelectionRange(s,s)}catch(_){/* selection unsupported for input type */}
+    }
   };
   const fix=el=>{
-    if(el.nodeType===3){const t=el.nodeValue;if(HAS.test(t)&&/[٠-٩۰-۹]/.test(t)&&!['SCRIPT','STYLE','TEXTAREA'].includes(el.parentNode?.tagName))el.nodeValue=toLatinDigits(t);return}
+    if(el.nodeType===3){
+      const t=el.nodeValue;
+      if(HAS.test(t)&&/[٠-٩۰-۹]/.test(t)&&!['SCRIPT','STYLE','TEXTAREA'].includes(el.parentNode?.tagName))el.nodeValue=toLatinDigits(t);
+      return
+    }
     if(el.nodeType!==1)return;
     if(el.tagName==='INPUT'){
       // خانة number تعرض أرقاماً هندية مع اللغة العربية وتحذف المكتوب بها، لذلك نحولها إلى خانة نصية بلوحة أرقام.
@@ -31,13 +74,21 @@ scheduleAppAutoLock();
     el.childNodes.forEach(fix);
   };
   document.addEventListener('input',e=>{if(e.target&&'value' in e.target)clean(e.target)},true);
-  if(document.body){fix(document.body);new MutationObserver(list=>{for(const x of list){if(x.type==='characterData')fix(x.target);else x.addedNodes.forEach(fix)}}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+  if(document.body){
+    fix(document.body);
+    new MutationObserver(list=>{for(const x of list){if(x.type==='characterData')fix(x.target);else x.addedNodes.forEach(fix)}}).observe(document.body,{childList:true,subtree:true,characterData:true})
+  }
 })();
 
 // حجم العرض: عادي / كبير / أكبر
 const FONT_SCALES=[['1','عادي'],['1.1','كبير'],['1.2','أكبر']];
 function getFontScale(){try{const v=localStorage.getItem('nageh_font_scale_v1');return FONT_SCALES.some(x=>x[0]===v)?v:'1'}catch(_){return '1'}}
-function setFontScale(v){try{localStorage.setItem('nageh_font_scale_v1',v)}catch(_){}document.documentElement.style.zoom=getFontScale();render();toast('تم تغيير حجم العرض')}
+function setFontScale(v){
+  try{localStorage.setItem('nageh_font_scale_v1',v)}catch(_){/* localStorage unavailable */}
+  document.documentElement.style.zoom=getFontScale();
+  render();
+  toast('تم تغيير حجم العرض')
+}
 function fontScalePicker(){return `<div class="card"><b>حجم الخط والعرض</b><div class="tabs">${FONT_SCALES.map(([v,n])=>`<button class="chip ${getFontScale()===v?'on':''}" onclick="setFontScale('${v}')">${n}</button>`).join('')}</div></div>`}
 
 /* =====================================================================
@@ -61,7 +112,7 @@ function storageUsageBreakdown() {
   try {
     const m = raw.match(/data:image\/[^"]+/g) || [];
     photoBytes = m.reduce((s, x) => s + x.length * 2, 0);
-  } catch (_) {}
+  } catch (e) { console.warn('Storage measurement skipped', e); }
   const dataBytes = Math.max(0, totalBytes - logsBytes - trashBytes - photoBytes);
   const limitBytes = 5 * 1024 * 1024;
   const pct = Math.min(100, Math.round((totalBytes / limitBytes) * 100));
@@ -96,7 +147,9 @@ function trimOldLogs() {
   const oldLogs = db.logs.slice();
   db.logs = db.logs.slice(0, 200);
   if (!save()) { db.logs = oldLogs; return toast('تعذر حفظ التنظيف', true); }
-  closeAll(); backupSheet(); toast(`تم حذف ${oldLogs.length - 200} سجلًا قديمًا وتوفير المساحة`);
+  closeAll();
+  backupSheet();
+  toast(`تم حذف ${oldLogs.length - 200} سجلًا قديمًا وتوفير المساحة`);
 }
 
 // ---------- 1) Multi-Wallet Treasury & Internal Transfers ----------
@@ -182,7 +235,9 @@ function saveWalletTransfer() {
   });
   if (!save()) { db.cashMoves = oldCash; return toast('تعذر حفظ التحويل', true); }
   log('تحويل بين الخزن', `${from} ← ${to}${note ? ' — ' + note : ''}`, amount, 'الخزينة');
-  closeAll(); render(); toast(`تم تحويل ${fmt(amount)} ${S().currency} من ${from} إلى ${to}`);
+  closeAll();
+  render();
+  toast(`تم تحويل ${fmt(amount)} ${S().currency} من ${from} إلى ${to}`);
 }
 function deleteWalletTransfer(transferId) {
   const matches = (db.cashMoves || []).filter(x => x.sourceType === 'walletTransfer' && String(x.sourceId || x.transferId || x.id) === String(transferId));
@@ -198,7 +253,9 @@ function confirmDeleteWalletTransfer(transferId) {
   db.cashMoves = (db.cashMoves || []).filter(x => !(x.sourceType === 'walletTransfer' && String(x.sourceId || x.transferId || x.id) === String(transferId)));
   if (!save()) { db.cashMoves = oldCash; db.trash = oldTrash; return toast('تعذر حذف التحويل', true); }
   log('حذف تحويل بين الخزن', matches[0].title || '', -N(matches[0].amount), 'الخزينة');
-  closeAll(); render(); toast('تم حذف طرفي التحويل الداخلي بنجاح');
+  closeAll();
+  render();
+  toast('تم حذف طرفي التحويل الداخلي بنجاح');
 }
 
 // ---------- 2) Code-39 Barcode SVG, Camera Scanner & Quick Stocktake ----------
@@ -254,7 +311,8 @@ function copySimpleText(t) {
   else toast('النسخ غير مدعوم على هذا الجهاز', true);
 }
 function printUnitBarcodeLabel(id) {
-  const u = unitById(id); if (!u) return;
+  const u = unitById(id);
+  if (!u) return;
   const code = normalizeBarcodeText(u.chassisNumber || u.motorNumber || u.id);
   const prodName = get('products', u.productId)?.name || u.productName || 'وحدة';
   const docHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصق ${esc(code)}</title><style>body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;margin:16px;display:flex;justify-content:center}.lbl{border:2px solid #065F46;border-radius:10px;padding:14px 18px;width:300px;text-align:center}.b{font-weight:800;font-size:17px;color:#065F46}.p{margin:4px 0 8px;font-size:13px;color:#334155}.m{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;margin-top:8px;text-align:right}</style></head><body><div class="lbl"><div class="b">معرض الناجح</div><div class="p">${esc(prodName)}${u.model ? ' — ' + esc(u.model) : ''}</div>${renderBarcodeSvg(code, 58)}<div class="m"><div>الشاسيه: <b>${esc(u.chassisNumber || '—')}</b></div><div>الموتور: <b>${esc(u.motorNumber || '—')}</b></div><div>اللون: <b>${esc(u.color || '—')}</b></div><div>الحالة: <b>${u.status === 'sold' ? 'مباعة' : 'متاحة'}</b></div></div></div></body></html>`;
@@ -266,7 +324,10 @@ let __nagehScanStream = null;
 let __nagehScanTimer = null;
 function stopActiveScanner() {
   if (__nagehScanTimer) { clearInterval(__nagehScanTimer); __nagehScanTimer = null; }
-  if (__nagehScanStream) { try { __nagehScanStream.getTracks().forEach(t => t.stop()); } catch (_) {} __nagehScanStream = null; }
+  if (__nagehScanStream) {
+    try { __nagehScanStream.getTracks().forEach(t => t.stop()); } catch (e) { console.warn('Scanner stop failed', e); }
+    __nagehScanStream = null;
+  }
 }
 function findUnitByCode(code) {
   const q = String(code || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -284,7 +345,8 @@ function openQuickChassisScan() {
   openChassisScanner(code => {
     const u = findUnitByCode(code);
     if (!u) return toast(`لم يتم العثور على وحدة مطابقة للرقم: ${code}`, true);
-    closeAll(); productUnitMenu(u.id);
+    closeAll();
+    productUnitMenu(u.id);
     toast(`تم العثور على الوحدة: ${u.chassisNumber || u.motorNumber}`);
   }, 'البحث السريع عن وحدة بالكاميرا أو الرقم');
 }
@@ -335,7 +397,7 @@ async function startCameraBarcodeLoop() {
           const cb = window.__nagehScanCallback;
           if (typeof cb === 'function') cb(val);
         }
-      } catch (_) {}
+      } catch (e) { console.debug('Barcode frame skipped', e); }
     }, 350);
   } catch (e) {
     if (status) status.textContent = 'تعذر فتح الكاميرا — استخدم الإدخال اليدوي بالأسفل.';
@@ -345,7 +407,7 @@ async function startCameraBarcodeLoop() {
 // Persistent Stocktake Session
 const STOCKTAKE_KEY = 'nageh_stocktake_v1';
 function loadStocktakeList() { try { const a = JSON.parse(localStorage.getItem(STOCKTAKE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
-function saveStocktakeList(list) { try { localStorage.setItem(STOCKTAKE_KEY, JSON.stringify(list)); } catch (_) {} }
+function saveStocktakeList(list) { try { localStorage.setItem(STOCKTAKE_KEY, JSON.stringify(list)); } catch (e) { console.warn('Stocktake save failed', e); } }
 function stocktakeClassify() {
   const scanned = loadStocktakeList();
   const inStockUnits = (db.productUnits || []).filter(isUnitInStock);
@@ -442,7 +504,8 @@ function isPaperOverdue(u, days = 14) {
   return diff >= days;
 }
 function setUnitPaperStage(id, stage) {
-  const u = unitById(id); if (!u) return;
+  const u = unitById(id);
+  if (!u) return;
   if (['processing', 'ready'].includes(stage) && !u.paperReceivedDate) return toast('سجّل استلام الورق من المورد أولاً', true);
   const old = structuredClone(u);
   u.paperStage = stage;
@@ -454,7 +517,8 @@ function setUnitPaperStage(id, stage) {
   if (modalStack.length) { closeSheet(); unitPaperMenu(id); } else render();
 }
 function notifyBuyerPaperReady(id) {
-  const u = unitById(id); if (!u) return;
+  const u = unitById(id);
+  if (!u) return;
   if (!u.soldPhone) return toast('لا يوجد رقم هاتف للمشتري', true);
   const text = `أهلاً ${u.soldTo || 'حضرتك'}،\nنود إبلاغكم بأن أوراق/جواب الوحدة (${unitIdentity(u)}) أصبحت جاهزة للاستلام في ${S().name || 'معرض الناجح'}.\nيرجى الحضور لاستلامها في أقرب وقت.\n${S().waFooter || ''}`;
   openWa(u.soldPhone, text);
@@ -654,7 +718,8 @@ function computeInstallmentQuote() {
   return { item: V('icItem').trim(), price, down, months, rate, financed, profit, remainingTotal, monthly, totalPayable };
 }
 function updateInstallmentCalc() {
-  const box = document.getElementById('icResult'); if (!box) return;
+  const box = document.getElementById('icResult');
+  if (!box) return;
   const q = computeInstallmentQuote();
   if (q.price <= 0) { box.innerHTML = '<div class="center mut small">أدخل سعر الكاش لحساب القسط فورًا</div>'; return; }
   box.innerHTML = `<div class="v212-calc-main"><span>القسط الشهري التقريبي</span><b>${fmt(q.monthly)} ${esc(S().currency)}</b><small>لمدة ${q.months} شهر</small></div>
@@ -697,7 +762,7 @@ function waSentTodayMap() {
 function markWaSentToday(key) {
   const map = waSentTodayMap();
   map[key] = new Date().toISOString();
-  try { localStorage.setItem(WA_SENT_KEY, JSON.stringify({ day: today(), map })); } catch (_) {}
+  try { localStorage.setItem(WA_SENT_KEY, JSON.stringify({ day: today(), map })); } catch (e) { console.warn('WA sent map save failed', e); }
 }
 const WA_TEMPLATES = [
   { key: 'friendly', label: 'تذكير ودي', build: (name, amt, date) => `السلام عليكم أ/ ${name}،\nتحية طيبة من ${S().name || 'معرض الناجح'}.\nنود تذكيركم بلطف بموعد سداد مبلغ ${fmt(amt)} ${S().currency}${date ? ' بتاريخ ' + dateStr(date) : ''}.\nنشكركم على حسن تعاونكم.` },
@@ -738,7 +803,8 @@ function sendQueueWa(key) {
   const tpl = WA_TEMPLATES.find(t => t.key === currentWaTemplate) || WA_TEMPLATES[0];
   markWaSentToday(key);
   openWa(item.phone, tpl.build(item.name, item.amount, item.date));
-  closeSheet(); waQueueSheet();
+  closeSheet();
+  waQueueSheet();
 }
 function waQueueSheet() {
   const queue = buildDailyCollectionQueue();
@@ -790,7 +856,7 @@ function waQueueSheet() {
             }
           }
         }).observe(document.documentElement,{childList:true,subtree:true});
-      }catch(_){}
+      }catch(e){console.warn('Date observer failed',e)}
     }
   }
 })();
