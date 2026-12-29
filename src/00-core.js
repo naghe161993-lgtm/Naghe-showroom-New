@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.0';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.1';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -31,6 +31,8 @@ function applyAppTheme(themeId,darkFlag){
   const meta=APP_THEMES.find(x=>x.id===id)||APP_THEMES[0];
   document.documentElement.setAttribute('data-theme',id);
   document.documentElement.classList.toggle('dark',dark);
+  // Keep Android WebView's native select/date/time pickers in sync with the active app mode.
+  if(document.documentElement.style)document.documentElement.style.colorScheme=dark?'dark':'light';
   if(document.body){document.body.setAttribute('data-theme',id);document.body.classList.toggle('dark',dark)}
   const tc=document.querySelector('meta[name="theme-color"]');
   if(tc)tc.setAttribute('content',dark?meta.darkBg:meta.lightHeader);
