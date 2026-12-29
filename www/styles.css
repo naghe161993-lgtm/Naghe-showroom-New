@@ -5191,3 +5191,14 @@ th.num-ltr{
   font-weight:800!important;
   font-size:13px!important;
 }
+
+/* === v2.27.0: توحيد التاريخ وتحسين القراءة === */
+input[type="date"]::-webkit-datetime-edit{opacity:0!important}
+html[data-theme] body #app .cash-hero-metrics>div,
+html[data-theme] body #app .report-hub-cash-metrics>div{padding:8px 10px!important;min-width:0}
+html[data-theme] body #app .report-hub-balance,
+html[data-theme] body #app .report-hub-period{padding:8px 14px!important}
+html[data-theme] body #app .cash-hero .cash-negative{color:#FFD0D0!important}
+html[data-theme] body #app .cash-hero .cash-positive{color:#B7F7D4!important}
+html[data-theme] body #app#app#app .pill-action-grid-3 .pill-action-btn{line-height:1.8!important;height:auto!important;min-height:44px!important;padding-top:4px!important;padding-bottom:4px!important;overflow:visible!important}
+html[data-theme] body #app#app#app .pill-action-grid-3 .pill-action-btn span{line-height:1.8!important;overflow:visible!important}

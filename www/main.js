@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.26.0';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.0';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -1033,7 +1033,7 @@ function addCustomerPhotos(){pickImage(async id=>{let u=get('customers',cpid);if
 function delCustomerPhoto(id){let u=get('customers',cpid);if(!u)return;u.photos=(u.photos||[]).filter(x=>x!==id);save();mediaDel(id);render()}
 
 const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-function dateAr(s){let d=new Date(String(s||'')+'T12:00:00');if(!Number.isFinite(d.getTime()))return '';return `${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`}
+function dateAr(s){let d=new Date(String(s||'')+'T12:00:00');if(!Number.isFinite(d.getTime()))return '';return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`}
 function setBuyDate(n){let v=n===0?today():addDate(today(),'daily',n),el=document.getElementById('cdate');if(el){el.value=v;dateLabel()}}
 function dateLabel(){let v=V('cdate'),el=document.getElementById('datelabel');if(!v){if(el)el.textContent='اختر تاريخ الشراء';return}draft.date=v;if(el)el.textContent=dateAr(v)+(draft.period?' — أول قسط: '+dateAr(addDate(v,draft.period,draft.repeat||1)):'')}
 function setDraftPriceMode(mode){if(!draft)return;capture();let prev=draft.priceMode||'fixed',cost=N(draft.cost),loading=N(draft.loading),prevTotal=N(draft.total);if(prev===mode)return;if(mode==='direct'){draft.total=r(prev==='percent'?cost+cost*loading/100:prev==='fixed'?cost+loading:prevTotal);draft.cost=r(cost);draft.loadingType='fixed';draft.loading=r(Math.max(0,draft.total-draft.cost))}else if(mode==='percent'){let loadAmt=prev==='direct'?Math.max(0,prevTotal-cost):prev==='fixed'?loading:r(cost*loading/100);draft.cost=r(cost);draft.loadingType='percent';draft.loading=cost>0?r(loadAmt*100/cost):0;draft.total=r(draft.cost+draft.cost*draft.loading/100)}else{let loadAmt=prev==='direct'?Math.max(0,prevTotal-cost):prev==='percent'?r(cost*loading/100):loading;draft.cost=r(cost);draft.loadingType='fixed';draft.loading=r(loadAmt);draft.total=r(draft.cost+draft.loading)}draft.priceMode=mode;render()}
@@ -2178,6 +2178,35 @@ function waQueueSheet() {
   }
 })();
 
+/* === v2.27.0: عرض كل حقول التاريخ بأرقام إنجليزية YYYY/MM/DD مهما كانت لغة الهاتف === */
+// منتقي التاريخ نفسه يظل منتقي النظام؛ نغيّر فقط النص الظاهر داخل الحقل.
+function paintDateInput(el) {
+  const text = el.value ? el.value.replace(/-/g, '/') : 'YYYY/MM/DD';
+  const color = getComputedStyle(el).color;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="24"><text x="70" y="17" text-anchor="middle" direction="ltr" font-family="Roboto,Arial,sans-serif" font-size="16" font-weight="700" fill="' + color + '" fill-opacity="' + (el.value ? 1 : 0.65) + '">' + text + '</text></svg>';
+  el.style.setProperty('background-image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")', 'important');
+  el.style.setProperty('background-repeat', 'no-repeat', 'important');
+  el.style.setProperty('background-position', 'center', 'important');
+  el.style.setProperty('background-size', '140px 24px', 'important');
+}
+
+function setupDateInput(el) {
+  if (el.dataset.enDate) return;
+  el.dataset.enDate = '1';
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  // الكود يغيّر القيمة أحياناً (اليوم / أمس) دون حدث، فنعيد الرسم عند الإسناد.
+  Object.defineProperty(el, 'value', { configurable: true, get() { return native.get.call(this); }, set(v) { native.set.call(this, v); paintDateInput(this); } });
+  el.addEventListener('input', () => paintDateInput(el));
+  el.addEventListener('change', () => paintDateInput(el));
+  paintDateInput(el);
+}
+
+if (typeof document !== 'undefined' && typeof MutationObserver === 'function' && document.documentElement) {
+  const scan = () => document.querySelectorAll('input[type="date"]').forEach(setupDateInput);
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  scan();
+}
+
 /* === v2.26.0: إشعارات الأقساط على الهاتف (@capacitor/local-notifications) === */
 const DUE_NOTIF_BASE = 742000, DUE_NOTIF_MAX = 60, DUE_NOTIF_DAYS = 30;
 
@@ -2244,7 +2273,7 @@ async function syncDueNotifications(askPermission) {
   const rows = db.contracts.flatMap(c => (c.installments || []).filter(i => irem(i) > 0 && i.date)
     .map(i => ({ date: i.date, name: customer(c).name || 'زبون', amount: fmt(irem(i)) + ' ' + S().currency })));
   const list = planDueNotifications(rows, S(), new Date());
-  if (list.length) await call('schedule', { notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at.toISOString(), allowWhileIdle: true } })) });
+  if (list.length) await call('schedule', { notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, smallIcon: 'ic_stat_nageh', largeIcon: 'nageh_large', schedule: { at: n.at.toISOString(), allowWhileIdle: true } })) });
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && window.Capacitor) {
