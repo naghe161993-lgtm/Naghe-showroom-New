@@ -31,6 +31,8 @@ grep -q 'function ledgerPaymentForm' www/main.js
 grep -q 'function ledgerDiscountForm' www/main.js
 echo 'Basic UI and source checks passed.'
 
+node tests/native-picker-theme.test.js
+
 grep -q 'function reportData' www/main.js
 grep -q "'treasury'" www/main.js
 grep -q "'cashDebt'" www/main.js
