@@ -1,0 +1,29 @@
+إضافات Android المطلوبة (Capacitor 6)
+
+لضمان عمل زر الرجوع وتصدير Excel ومشاركة النسخ الاحتياطية، تأكد أن خطوة تثبيت الإضافات في GitHub Actions تحتوي على الحزم التالية قبل بناء Android:
+
+npm install @capacitor/app@^6.0.0 @capacitor/filesystem@^6.0.0 @capacitor/share@^6.0.0 @capacitor/local-notifications@^6.0.0 --legacy-peer-deps
+npx cap sync android
+
+ثم تابع خطوة بناء APK الحالية دون تغيير appId أو إعدادات التوقيع.
+
+بعد البناء، يجب أن يحتوي assets/capacitor.plugins.json داخل APK على:
+- @capacitor/app
+- @capacitor/filesystem
+- @capacitor/share
+- @capacitor/local-notifications
+
+ملاحظات:
+- إذا كان Workflow يثبت هذه الإضافات بالفعل، فلا تكرر تثبيتها في خطوة ثانية؛ يكفي التأكد من وجودها قبل npx cap sync android.
+- تصدير Excel على Android يحفظ ملف XLSX مؤقتًا في Cache ثم يفتح نافذة المشاركة الأصلية، ومنها يمكن اختيار Excel أو Google Drive أو تطبيق الملفات حسب التطبيقات المثبتة.
+- ملف المصدر يحتوي مجلد www فقط، ولا يتضمن مجلد android أو ملف Workflow.
+
+
+إضافة التحقق الحيوي لقفل التطبيق (اختيارية)
+
+إذا أردت تشغيل البصمة/التحقق الحيوي الأصلي داخل APK، يجب أن تكون إضافة NativeBiometric مضمنة في بناء Android. إذا لم تكن موجودة بالفعل في Workflow، أضف قبل npx cap sync android:
+
+npm install @capgo/capacitor-native-biometric@^6.0.0 --legacy-peer-deps
+npx cap sync android
+
+إذا لم تكن الإضافة متاحة، يظل قفل PIN ولوحة الأرقام والقفل التلقائي يعملان، ولن يظهر زر الفتح الحيوي. لا تحذف أو تغيّر مفتاح توقيع APK أو appId.
