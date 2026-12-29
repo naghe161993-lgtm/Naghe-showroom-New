@@ -50,6 +50,8 @@ jobs:
 
           npm install @bcyesil/capacitor-plugin-printer@0.0.5 --legacy-peer-deps
 
+          npm install @capacitor/assets --save-dev --legacy-peer-deps
+
       # 5. التحقق من تثبيت الحزم
       - name: Verify NPM Dependencies
         run: |
@@ -60,9 +62,21 @@ jobs:
             @capacitor/share \
             @capacitor/filesystem \
             @capgo/capacitor-native-biometric \
-            @bcyesil/capacitor-plugin-printer
+            @bcyesil/capacitor-plugin-printer \
+            @capacitor/assets
 
-      # 6. ضبط HTTPS
+      # 6. التحقق من صورة الأيقونة
+      - name: Verify App Icon Source
+        run: |
+          if [ ! -s resources/icon.png ]; then
+            echo "ERROR: resources/icon.png not found or empty"
+            exit 1
+          fi
+
+          echo "App icon source found"
+          file resources/icon.png
+
+      # 7. ضبط HTTPS
       - name: Configure Capacitor HTTPS
         run: |
           node <<'NODE'
@@ -86,7 +100,7 @@ jobs:
           console.log('HTTPS configured');
           NODE
 
-      # 7. إنشاء Android ومزامنة الإضافات
+      # 8. إنشاء Android ومزامنة الإضافات
       - name: Add and Sync Android
         run: |
           if [ ! -d android ]; then
@@ -95,7 +109,14 @@ jobs:
 
           npx cap sync android
 
-      # 8. التحقق من تسجيل الإضافات الأصلية
+      # 9. توليد أيقونات التطبيق من صورة المعرض
+      - name: Generate Android App Icons
+        run: |
+          npx capacitor-assets generate --android
+
+          echo "Android app icons generated"
+
+      # 10. التحقق من تسجيل الإضافات الأصلية
       - name: Verify Native Plugins
         run: |
           node <<'NODE'
@@ -140,7 +161,7 @@ jobs:
           console.log('All required plugins registered.');
           NODE
 
-      # 9. إضافة صلاحيات Android
+      # 11. إضافة صلاحيات Android
       - name: Configure Android Permissions
         run: |
           node <<'NODE'
@@ -170,7 +191,7 @@ jobs:
           console.log('Android permissions configured');
           NODE
 
-      # 10. التأكد من أسرار التوقيع
+      # 12. التأكد من أسرار التوقيع
       - name: Verify Signing Secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -185,7 +206,7 @@ jobs:
 
           echo "Signing secrets verified"
 
-      # 11. تجهيز مفتاح التوقيع
+      # 13. تجهيز مفتاح التوقيع
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -195,7 +216,7 @@ jobs:
 
           test -s "$GITHUB_WORKSPACE/release-key.jks"
 
-      # 12. بناء APK الموقع
+      # 14. بناء APK الموقع
       - name: Build Signed Release APK
         working-directory: android
         env:
@@ -211,7 +232,7 @@ jobs:
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
-      # 13. التحقق من ملف APK
+      # 15. التحقق من ملف APK
       - name: Verify Release APK
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -221,7 +242,7 @@ jobs:
           echo "APK created successfully"
           ls -lh "$APK"
 
-      # 14. رفع APK
+      # 16. رفع APK
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
