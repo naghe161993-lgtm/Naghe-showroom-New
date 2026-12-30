@@ -5175,3 +5175,21 @@ html[data-theme] body #app select:disabled{
 .nageh-select-empty{padding:24px 12px;text-align:center;color:var(--mut);}
 @media(max-width:480px){.nageh-select-picker{padding:12px}.nageh-select-dialog{max-height:84vh;max-height:84dvh;border-radius:19px}.nageh-select-head{padding:14px 15px 10px}.nageh-select-option{min-height:52px}}
 @media(prefers-reduced-motion:no-preference){.nageh-select-dialog{animation:nagehSelectEnter .16s ease-out}@keyframes nagehSelectEnter{from{opacity:.75;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}}
+
+/* Fix SVG icon contrast inside light --soft icon boxes */
+html[data-theme] body #app .manage-action-icon svg,
+html[data-theme] body #app .manage-record-icon svg,
+html[data-theme] body #app .report-hub-card-icon svg,
+html[data-theme] body #app .settings-row .sym svg,
+html[data-theme] body #app .cash-breakdown-item .sym svg{
+  color:var(--p)!important;
+  stroke:var(--p)!important;
+}
+html[data-theme].dark body #app .manage-action-icon svg,
+html[data-theme].dark body #app .manage-record-icon svg,
+html[data-theme].dark body #app .report-hub-card-icon svg,
+html[data-theme].dark body #app .settings-row .sym svg,
+html[data-theme].dark body #app .cash-breakdown-item .sym svg{
+  color:var(--gold,var(--p))!important;
+  stroke:var(--gold,var(--p))!important;
+}
