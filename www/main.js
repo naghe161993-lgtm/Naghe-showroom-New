@@ -294,9 +294,33 @@ function returnFromCustomerPreview(){
   }
   return false
 }
+function returnFromSpecialPreview(){
+  if(view!=='preview'||!preview)return false;
+  if(preview.kind==='moneyAudit'){
+    preview=null;
+    view='moneyAudit';
+    sub='';
+    closeAll();
+    render();
+    window.scrollTo(0,0);
+    return true;
+  }
+  if(preview.kind==='employeeStatement'&&preview.entityId){
+    let eidBack=preview.entityId;
+    preview=null;
+    view='employeeDetail';
+    sub=eidBack;
+    closeAll();
+    render();
+    window.scrollTo(0,0);
+    return true;
+  }
+  return false;
+}
 function backPage(){
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
+  if(returnFromSpecialPreview()){return}
   if(returnFromWizardStep()){return}
   if(traderMemoryActive&&traderBackMemory.length){traderBackPage();return}
   if(view==='units')rememberProductUnitsView();
@@ -308,6 +332,7 @@ function backPage(){
 window.addEventListener('popstate',()=>{
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
+  if(returnFromSpecialPreview()){return}
   if(returnFromWizardStep()){return}
   if(traderMemoryActive&&traderBackMemory.length){restoreTraderMemory();return}
   if(view==='units')rememberProductUnitsView();
@@ -1518,7 +1543,7 @@ function renderPreviewPeriodDrawer(p){
   return `<details class="preview-period-drawer"${hasFilter?' open':''}><summary><span class="preview-drawer-title">${esc(label)}</span><span class="preview-drawer-hint">${hasFilter?'مُفعّل':'اضغط للفتح'}</span></summary><div class="preview-period-body"><div class="preview-period-presets"><button type="button" class="pill${!hasFilter?' active':''}" onclick="setPreviewPeriodPreset('all')">الكل</button><button type="button" class="pill" onclick="setPreviewPeriodPreset('month')">هذا الشهر</button><button type="button" class="pill" onclick="setPreviewPeriodPreset('30d')">آخر 30 يوم</button></div><div class="grid2" style="gap:8px;margin-top:8px"><div><label class="small mut" style="display:block;margin-bottom:4px">من تاريخ</label><input id="pvFrom" type="date" lang="en" dir="ltr" value="${esc(previewPeriodFrom)}" onchange="applyPreviewPeriod()"></div><div><label class="small mut" style="display:block;margin-bottom:4px">إلى تاريخ</label><input id="pvTo" type="date" lang="en" dir="ltr" value="${esc(previewPeriodTo)}" onchange="applyPreviewPeriod()"></div></div></div></details>`
 }
 function previewPage(){
-  let p=preview,isTrader=!!p&&['traderStatement','supplierPaymentReceipt','traderMovementReceipt'].includes(p.kind),isCustomerStmt=!!p&&['customerInstallmentsStatement','customerLedgerStatement'].includes(p.kind)&&!!p.entityId,backAction=isTrader?'traderBackPage()':isCustomerStmt?`openCustomer('${esc(p.entityId)}')`:`go('${p.returnView||'detail'}','${p.returnSub||''}')`;
+  let p=preview,isTrader=!!p&&['traderStatement','supplierPaymentReceipt','traderMovementReceipt'].includes(p.kind),isCustomerStmt=!!p&&['customerInstallmentsStatement','customerLedgerStatement'].includes(p.kind)&&!!p.entityId,isSpecialStmt=!!p&&(p.kind==='moneyAudit'||(p.kind==='employeeStatement'&&!!p.entityId)),backAction=isTrader?'traderBackPage()':isCustomerStmt?`openCustomer('${esc(p.entityId)}')`:isSpecialStmt?'returnFromSpecialPreview()':`go('${p.returnView||'detail'}','${p.returnSub||''}')`;
   app.innerHTML=header('معاينة التقرير','',backAction)+`<div class="previewbg">${renderPreviewPeriodDrawer(p)}<article id="paper" class="paper" style="--doc:${esc(S().docColor)};${p.landscape?'border:2px solid '+esc(S().docColor)+';border-radius:10px;'+(S().printType==='thermal'?'max-width:80mm;padding:10px':''):''}">${String(p.html||'').replace(/<table\b/g,'<div class="preview-table-scroll"><table').replace(/<\/table>/g,'</table></div>')}<div class="line"></div>${credit()}</article></div><div class="printtools preview-circle-bar"><button type="button" class="preview-bar-item" onclick="printPreviewNative()"><span class="merchant-circle-btn is-call is-preview-lg">${I('printer')}</span><small>طباعة</small></button><button type="button" class="preview-bar-item" onclick="waPdf()"><span class="merchant-circle-btn is-wa is-preview-lg">${I('wa')}</span><small>واتساب PDF</small></button><button type="button" class="preview-bar-item" onclick="imagePreview()"><span class="merchant-circle-btn is-wa is-preview-lg">${I('wa')}</span><small>واتساب صورة</small></button></div><div class="fixedcredit">${credit()}</div>`
 }
 function isShareCancelError(e){
