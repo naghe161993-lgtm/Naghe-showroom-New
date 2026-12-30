@@ -558,7 +558,7 @@ function listForView(){
   if(view==='logs')return logsHTML();
   return ''
 }
-function render(){switch(view){case'home':return home();case'archive':case'search':return page(header(view==='archive'?'أرشيف العقود':'البحث الشامل','',"go('home')"),searchbox('بحث شامل في الزبائن والكفلاء والتجار والعمال والمواد والوحدات والعقود والحركات...')+`<div class="small mut" style="margin:8px 2px">بحث شامل في جميع سجلات المعرض</div><div id="list">${listForView()}</div>`);case'manage':return manage();case'records':return records();case'trash':return trashPage();case'wizard':return wizard();case'detail':return detail();case'partnerDetail':return partnerDetail();case'reports':return reports();case'logs':return logsPage();case'report':return reportPage();case'settings':return settings();case'printSettings':return printSettings();case'shareSettings':return shareSettings();case'alerts':return alerts();case'preview':return previewPage();case'customer':return customerPage();case'cash':return cashPage();case'suppliers':return suppliersPage();case'employees':return employeesPage();case'employeeDetail':return employeeDetail(sub);case'cashDebts':return cashDebtsPage();case'units':return productUnitsPage();case'stockValuation':return stockValuationPage();case'stockHistory':return stockHistoryPage();case'stocktake':return stocktakePage();case'paperwork':return paperworkPage();case'trustReceipts':return trustReceiptsPage();case'tradeIns':return tradeInsPage();}}
+function render(){switch(view){case'home':return home();case'archive':case'search':return page(header(view==='archive'?'أرشيف العقود':'البحث الشامل','',"go('home')"),searchbox('بحث شامل في الزبائن والكفلاء والتجار والعمال والمواد والوحدات والعقود والحركات...')+`<div class="small mut" style="margin:8px 2px">بحث شامل في جميع سجلات المعرض</div><div id="list">${listForView()}</div>`);case'manage':return manage();case'records':return records();case'trash':return trashPage();case'wizard':return wizard();case'detail':return detail();case'partnerDetail':return partnerDetail();case'reports':return reports();case'moneyAudit':return moneyAuditPage();case'logs':return logsPage();case'report':return reportPage();case'settings':return settings();case'printSettings':return printSettings();case'shareSettings':return shareSettings();case'alerts':return alerts();case'preview':return previewPage();case'customer':return customerPage();case'cash':return cashPage();case'suppliers':return suppliersPage();case'employees':return employeesPage();case'employeeDetail':return employeeDetail(sub);case'cashDebts':return cashDebtsPage();case'units':return productUnitsPage();case'stockValuation':return stockValuationPage();case'stockHistory':return stockHistoryPage();case'stocktake':return stocktakePage();case'paperwork':return paperworkPage();case'trustReceipts':return trustReceiptsPage();case'tradeIns':return tradeInsPage();}}
 const types={products:{name:'المواد',single:'مادة',icon:'box',desc:'دليل المنتجات والأسعار',color:'#047857'},customers:{name:'الزبائن',single:'زبون',icon:'users',desc:'سجلات الزبائن والحسابات',color:'#065F46'},partners:{name:'المساهمون',single:'مساهم',icon:'money',desc:'رؤوس الأموال والمستثمرون',color:'#C59B27'},guarantors:{name:'الكفلاء',single:'كفيل',icon:'shield',desc:'الضامنون والكفالات',color:'#0D9488'},contracts:{name:'العقود',single:'عقد',icon:'file'}};
 function manage(){
   ensureUnitInventoryMigration();
@@ -1850,6 +1850,7 @@ function reports(){
     <div class="report-hub-period"><span>من ${dateStr(f)} إلى ${dateStr(t)}</span><span>${periodCash.length} حركة نقدية</span></div>
   </section>
   <section class="report-hub-period-picker period-strip-wrap"><label class="period-year-pill" aria-label="اختر السنة">${I('calendar')}<select onchange="reportYear=Number(this.value);render()">${Array.from({length:16},(_,i)=>new Date().getFullYear()+5-i).map(yy=>`<option value="${yy}" ${yy===y?'selected':''}>${yy}</option>`).join('')}</select></label><div class="period-scroll-strip" role="tablist" aria-label="اختر الشهر"><button type="button" class="chip ${all?'on':''}" onclick="reportScope='all';render()">الكل</button>${Array.from({length:12},(_,i)=>monthChip(i+1)).join('')}</div></section>
+  <div style="margin:10px 0 4px"><button type="button" class="btn full good" onclick="go('moneyAudit')">${I('wallet')} <span>جرد الأموال وصافي المركز المالي</span></button></div>
   <div class="report-hub-section-title"><b>مؤشرات المعرض</b><small>الأرصدة الحالية وليست حركة الفترة</small></div>
   <div class="report-hub-indicators">
     <button class="report-hub-indicator" onclick="reportFilter('cashDebt')"><small>مديونيات مبيعات الكاش</small><b class="red">${fmt(cashDebt)}</b><span>${cashDebtRows.length} عميل مدين</span></button>
@@ -2228,6 +2229,125 @@ function dataAudit(){
   openSheet('فحص سلامة بيانات المعرض',`<div class="backup-audit-result ${issues.length?'bad':'good'}"><b>${issues.length?'تم العثور على ملاحظات تحتاج مراجعة':'لم تظهر مشكلات بنيوية في الفحص الأولي'}</b><small>الفحص للقراءة فقط — لم يتم تعديل أي سجل أو رصيد.</small></div><div class="grid2">${stat('إجمالي السجلات المفحوصة',fmt(total),'blue')}${stat('الملاحظات',fmt(issues.length),issues.length?'orange':'green')}</div><div class="card"><b>نتائج المراجعة</b>${issues.length?issues.map(x=>`<div class="audit-issue">${I('info')}<span>${esc(x)}</span></div>`).join(''):'<p class="small green">المجموعات الأساسية وروابطها الأولية تبدو سليمة.</p>'}</div><div class="card"><b>عدد السجلات حسب القسم</b>${counts.filter(x=>x[1]>0).map(([k,n])=>`<div class="row between audit-count"><span>${esc(k)}</span><b>${fmt(n)}</b></div>`).join('')||'<p class="small mut">لا توجد سجلات.</p>'}</div><p class="small mut">هذا الفحص لا يُعد تدقيقًا محاسبيًا نهائيًا ولا يعيد احتساب الأرصدة؛ يعرض مؤشرات تركيبية وروابط مفقودة فقط. راجع كل ملاحظة قبل اتخاذ أي إجراء.</p>${btn('إعادة الفحص','dataAudit()','out full')}`)
 }
 
+
+
+const MONEY_AUDIT_KEY='nageh_money_audit_v1';
+function loadMoneyAuditHistory(){try{let x=JSON.parse(localStorage.getItem(MONEY_AUDIT_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return []}}
+function saveMoneyAuditHistory(arr){try{localStorage.setItem(MONEY_AUDIT_KEY,JSON.stringify(arr.slice(0,30)))}catch(_){}}
+let moneyAuditDraftActual={};
+function computeMoneyAudit(){
+  let wallets=(typeof walletSummaryRows==='function'?walletSummaryRows():[]).map(w=>({method:w.method,balance:r(N(w.balance))}));
+  let totalCash=r(sum(wallets.map(w=>w.balance)));
+  let invCost=r(sum((db.products||[]).flatMap(p=>(typeof unitsForMaterial==='function'?unitsForMaterial(p.id).filter(isUnitInStock):[])).map(u=>N(u.cost))));
+  let invCount=(db.products||[]).reduce((t,p)=>t+(typeof unitsForMaterial==='function'?unitsForMaterial(p.id).filter(isUnitInStock).length:0),0);
+  let contractDebt=r(sum((db.contracts||[]).map(c=>Math.max(0,N(remain(c))))));
+  let allLedgers=(db.customers||[]).map(u=>({u,d:ledgerData(u.id)})).filter(x=>x.d);
+  let cashDebt=r(sum(allLedgers.filter(x=>x.d.balance>0.001).map(x=>N(x.d.balance))));
+  let customerOverpay=r(sum(allLedgers.filter(x=>x.d.balance<-0.001).map(x=>Math.abs(N(x.d.balance)))));
+  let unitOverpay=r(sum((db.productUnits||[]).map(u=>typeof unitSaleOverpayment==='function'?N(unitSaleOverpayment(u)):N(u.saleOverpayment||0))));
+  let supplierBalances=(db.suppliers||[]).map(x=>supplierBalance(x.id));
+  let supplierReceivable=r(sum(supplierBalances.map(x=>Math.max(0,N(x)))));
+  let supplierPayable=r(sum(supplierBalances.map(x=>Math.max(0,-N(x)))));
+  let empSummaries=(db.employees||[]).map(x=>employeeSummary(x.id));
+  let empAdvances=r(sum(empSummaries.map(x=>Math.max(0,N(x.balance)))));
+  let empSalaryDue=r(sum(empSummaries.map(x=>Math.max(0,N(x.salaryBalance)))));
+  let totalAssets=r(totalCash+invCost+contractDebt+cashDebt+supplierReceivable+empAdvances);
+  let totalLiabilities=r(supplierPayable+empSalaryDue+customerOverpay+unitOverpay);
+  let netWorth=r(totalAssets-totalLiabilities);
+  let liquidNet=r(totalCash-totalLiabilities);
+  return {date:today(),wallets,totalCash,invCost,invCount,contractDebt,cashDebt,supplierReceivable,supplierPayable,empAdvances,empSalaryDue,customerOverpay,unitOverpay,totalAssets,totalLiabilities,netWorth,liquidNet};
+}
+function moneyAuditPage(){
+  let a=computeMoneyAudit(),cur=esc(S().currency),hist=loadMoneyAuditHistory(),last=hist[0]||null;
+  let totalActual=0,hasActualInput=false;
+  a.wallets.forEach(w=>{
+    if(Object.prototype.hasOwnProperty.call(moneyAuditDraftActual,w.method)&&moneyAuditDraftActual[w.method]!==''){
+      totalActual=r(totalActual+N(moneyAuditDraftActual[w.method]));
+      hasActualInput=true;
+    }else{
+      totalActual=r(totalActual+w.balance);
+    }
+  });
+  let cashDiff=hasActualInput?r(totalActual-a.totalCash):0;
+  let diffCls=Math.abs(cashDiff)<0.01?'green':cashDiff>0?'blue':'red';
+  let diffLbl=Math.abs(cashDiff)<0.01?'متطابق تمامًا مع الدفتر':cashDiff>0?'زيادة نقدية عن الدفتر':'عجز نقدي عن الدفتر';
+  let prevDelta=last?r(a.netWorth-N(last.netWorth)):null;
+  let walletRowsHtml=a.wallets.map((w,i)=>{
+    let val=Object.prototype.hasOwnProperty.call(moneyAuditDraftActual,w.method)?moneyAuditDraftActual[w.method]:'';
+    let wDiff=val!==''?r(N(val)-w.balance):null;
+    let dHtml=wDiff===null?'<small class="mut">—</small>':`<small class="${Math.abs(wDiff)<0.01?'green':wDiff>0?'blue':'red'} num-ltr">${wDiff>0?'+':wDiff<0?'−':''}${fmt(Math.abs(wDiff))}</small>`;
+    return `<div class="tile" style="margin-bottom:8px"><div class="row between"><b>${esc(w.method)}</b><span class="num-ltr">الرصيد الدفتري: <b>${fmt(w.balance)}</b> ${cur}</span></div><div class="row between" style="gap:8px;margin-top:6px"><input class="input" type="number" step="any" placeholder="الجرد الفعلي (${esc(w.method)})" value="${esc(val)}" oninput="moneyAuditDraftActual['${esc(w.method)}']=this.value" onchange="render()" style="flex:1"><div style="min-width:78px;text-align:center">${dHtml}</div></div></div>`;
+  }).join('');
+  let histHtml=hist.length?hist.slice(0,10).map(h=>`<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><div><b class="num-ltr">${dateStr(h.date)}</b><div class="small mut">أصول: ${fmt(h.totalAssets)} • التزامات: ${fmt(h.totalLiabilities)}</div></div><b class="num-ltr ${N(h.netWorth)>=0?'green':'red'}">${fmt(h.netWorth)} ${cur}</b></div>`).join(''):`<div class="small mut" style="text-align:center;padding:8px">لا توجد لقطات جرد محفوظة بعد.</div>`;
+  page(header('جرد الأموال وصافي المركز',ib('print','moneyAuditPreview()','معاينة وطباعة الجرد'),"go('reports')"),
+  `<section class="report-hub-hero">
+    <div class="report-hub-head"><div><small>صافي ما نملكه فعليًا اليوم</small><b>المركز المالي الكلي</b></div><span class="report-hub-icon">${I('wallet')}</span></div>
+    <div class="report-hub-balance"><strong class="num-ltr">${a.netWorth<0?'−':''}${fmt(Math.abs(a.netWorth))}</strong><small>${cur}</small></div>
+    <div class="report-hub-cash-metrics">
+      <div><small>إجمالي ما نملكه</small><b class="positive num-ltr">+${fmt(a.totalAssets)}</b></div>
+      <div><small>المستحق علينا</small><b class="negative num-ltr">−${fmt(a.totalLiabilities)}</b></div>
+      <div><small>الصافي السائل الفوري</small><b class="num-ltr">${a.liquidNet<0?'−':''}${fmt(Math.abs(a.liquidNet))}</b></div>
+    </div>
+    ${prevDelta!==null?`<div class="report-hub-period"><span>مقارنة بآخر جرد (${dateStr(last.date)})</span><b class="num-ltr">${prevDelta>0?'+':prevDelta<0?'−':''}${fmt(Math.abs(prevDelta))} ${cur}</b></div>`:`<div class="report-hub-period"><span>حساب لحظي مباشر</span><span>${dateStr(a.date)}</span></div>`}
+  </section>
+  <div class="section green">أولًا: ما نملكه — الأصول (${fmt(a.totalAssets)} ${cur})</div>
+  <div class="card">
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>النقد والمحافظ (${a.wallets.length})</span><b class="green num-ltr">${fmt(a.totalCash)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>المخزون المتاح بالتكلفة (${a.invCount} وحدة)</span><b class="num-ltr">${fmt(a.invCost)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>متبقي عقود الأقساط عند العملاء</span><b class="num-ltr">${fmt(a.contractDebt)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>متبقي مبيعات الكاش الآجل</span><b class="num-ltr">${fmt(a.cashDebt)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>مستحق لنا عند التجار والموردين</span><b class="num-ltr">${fmt(a.supplierReceivable)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0"><span>سُلف ومبالغ لدى الموظفين</span><b class="num-ltr">${fmt(a.empAdvances)} ${cur}</b></div>
+  </div>
+  <div class="section red">ثانيًا: المستحق علينا — الالتزامات (${fmt(a.totalLiabilities)} ${cur})</div>
+  <div class="card">
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>مستحق للتجار والموردين</span><b class="red num-ltr">${fmt(a.supplierPayable)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>رواتب مرتجعة مستحقة للموظفين</span><b class="orange num-ltr">${fmt(a.empSalaryDue)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>مبالغ زائدة محصلة من العملاء (آجل)</span><b class="num-ltr">${fmt(a.customerOverpay)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0"><span>مبالغ زائدة محصلة (بيع مباشر)</span><b class="num-ltr">${fmt(a.unitOverpay)} ${cur}</b></div>
+  </div>
+  <div class="section">الجرد الفعلي للنقد والمحافظ (مطابقة الدرج)</div>
+  <div class="card">
+    <div class="small mut" style="margin-bottom:8px">أدخل المبلغ الفعلي الموجود في كل محفظة الآن لمقارنته مع الرصيد الدفتري:</div>
+    ${walletRowsHtml}
+    ${hasActualInput?`<div class="tile" style="text-align:center;margin-top:8px"><div class="small mut">الفرق الإجمالي بين الفعلي والدفتري</div><b class="${diffCls} num-ltr" style="font-size:18px">${cashDiff>0?'+':cashDiff<0?'−':''}${fmt(Math.abs(cashDiff))} ${cur}</b><div class="small ${diffCls}">${diffLbl}</div></div>`:''}
+  </div>
+  <div class="grid2" style="margin:10px 0">
+    ${btn('حفظ جرد اليوم','saveMoneyAuditSnapshot()','good full')}
+    ${btn('معاينة وطباعة','moneyAuditPreview()','out full')}
+  </div>
+  <div class="section">سجل الجرود المحفوظة (${hist.length})</div>
+  <div class="card">${histHtml}</div>`,true)
+}
+function saveMoneyAuditSnapshot(){
+  let a=computeMoneyAudit(),hist=loadMoneyAuditHistory();
+  hist.unshift({date:a.date,savedAt:new Date().toISOString(),totalCash:a.totalCash,invCost:a.invCost,contractDebt:a.contractDebt,cashDebt:a.cashDebt,supplierReceivable:a.supplierReceivable,empAdvances:a.empAdvances,supplierPayable:a.supplierPayable,empSalaryDue:a.empSalaryDue,totalAssets:a.totalAssets,totalLiabilities:a.totalLiabilities,netWorth:a.netWorth,liquidNet:a.liquidNet});
+  saveMoneyAuditHistory(hist);
+  toast('تم حفظ لقطة جرد الأموال لليوم');
+  render();
+}
+function moneyAuditPreview(){
+  let a=computeMoneyAudit(),cur=esc(S().currency);
+  let row=(lbl,val,clr='')=>`<tr><td>${lbl}</td><td style="text-align:center"><b dir="ltr" style="color:${clr||'#1e293b'}">${fmt(val)} ${cur}</b></td></tr>`;
+  let html=docTop('تقرير جرد الأموال وصافي المركز المالي','—',a.date)+
+    `<h3>أولًا: ما نملكه (الأصول)</h3><table style="width:100%"><tbody>`+
+    row('النقد والمحافظ',a.totalCash,'#087f5b')+
+    row(`المخزون المتاح بالتكلفة (${a.invCount} وحدة)`,a.invCost)+
+    row('متبقي عقود الأقساط عند العملاء',a.contractDebt)+
+    row('متبقي مبيعات الكاش الآجل',a.cashDebt)+
+    row('مستحق لنا عند التجار والموردين',a.supplierReceivable)+
+    row('سُلف ومبالغ لدى الموظفين',a.empAdvances)+
+    row('<b>إجمالي الأصول</b>',a.totalAssets,'#087f5b')+
+    `</tbody></table><h3>ثانيًا: المستحق علينا (الالتزامات)</h3><table style="width:100%"><tbody>`+
+    row('مستحق للتجار والموردين',a.supplierPayable,'#b42318')+
+    row('رواتب مرتجعة مستحقة للموظفين',a.empSalaryDue,'#b45309')+
+    row('مبالغ زائدة محصلة من العملاء (آجل)',a.customerOverpay)+
+    row('مبالغ زائدة محصلة (بيع مباشر)',a.unitOverpay)+
+    row('<b>إجمالي الالتزامات</b>',a.totalLiabilities,'#b42318')+
+    `</tbody></table><div class="report-final-box" style="border-top:4px solid ${a.netWorth>=0?'#087f5b':'#b42318'}"><div>صافي المركز المالي الكلي</div><h2 style="color:${a.netWorth>=0?'#087f5b':'#b42318'};margin:4px 0"><span dir="ltr">${a.netWorth<0?'−':''}${fmt(Math.abs(a.netWorth))}</span> ${cur}</h2><div class="small mut">الصافي السائل الفوري (النقد − الالتزامات): <b dir="ltr">${a.liquidNet<0?'−':''}${fmt(Math.abs(a.liquidNet))} ${cur}</b></div></div>`;
+  preview={title:'جرد الأموال وصافي المركز المالي',returnView:'moneyAudit',returnSub:'',phone:'',html,landscape:false,kind:'moneyAudit',entityId:''};
+  view='preview';sub='';closeAll();render();window.scrollTo(0,0);
+}
 function normalizeSupplierId(v){
   if(v===undefined||v===null)return '';
   let s=String(v).trim();
@@ -3146,34 +3266,48 @@ function printSupplier(id){traderStatementPreview(id)}
 
 
 function employeeTransactionsFor(id){return (db.employeeTransactions||[]).filter(x=>String(x.employeeId)===String(id))}
+function employeeMoveLabel(type){
+  if(type==='paid')return 'مبلغ صُرف للموظف';
+  if(type==='returned')return 'مبلغ مرتجع للخزينة';
+  if(type==='salary_due')return 'راتب مرتجع (مستحق للموظف)';
+  if(type==='salary_paid')return 'صرف راتب';
+  return 'حركة مالية';
+}
 function employeeSummary(id){
-  let a=employeeTransactionsFor(id),paid=sum(a.filter(x=>x.type==='paid').map(x=>x.amount)),returned=sum(a.filter(x=>x.type==='returned').map(x=>x.amount));
-  return {moves:a,paid,returned,balance:r(paid-returned)}
+  let a=employeeTransactionsFor(id);
+  let paid=sum(a.filter(x=>x.type==='paid').map(x=>x.amount));
+  let returned=sum(a.filter(x=>x.type==='returned').map(x=>x.amount));
+  let salaryDue=sum(a.filter(x=>x.type==='salary_due').map(x=>x.amount));
+  let salaryPaid=sum(a.filter(x=>x.type==='salary_paid').map(x=>x.amount));
+  return {moves:a,paid,returned,balance:r(paid-returned),salaryDue,salaryPaid,salaryBalance:r(salaryDue-salaryPaid)}
 }
 function employeesPage(){
   employeeProfileMenuOpen=false;
   let a=(db.employees||[]).filter(x=>[x.name,x.phone,x.address,x.jobTasks].join(' ').toLowerCase().includes(String(query||'').toLowerCase()));
   let paid=sum(a.map(x=>employeeSummary(x.id).paid)),returned=sum(a.map(x=>employeeSummary(x.id).returned)),net=r(paid-returned);
-  let summary=`<section class="employee-list-summary"><div class="employee-list-summary-heading"><span>${I('users')}</span><div><b>ملخص حسابات الموظفين</b><small>متابعة المبالغ المصروفة والمرتجعة</small></div></div><div class="employee-list-summary-grid"><div><small>عدد الموظفين</small><b class="num-ltr">${fmt(a.length)}</b></div><div><small>إجمالي المصروف</small><b class="red num-ltr">${fmt(paid)} ${esc(S().currency)}</b></div><div><small>إجمالي المرتجع</small><b class="green num-ltr">${fmt(returned)} ${esc(S().currency)}</b></div></div><div class="employee-list-net ${net>0?'is-negative':net<0?'is-positive':'is-zero'}"><small>صافي المبالغ لدى الموظفين</small><strong class="num-ltr">${net<0?'−':''}${fmt(Math.abs(net))} ${esc(S().currency)}</strong><b>${net>0?'مبالغ ما زالت لدى الموظفين':net<0?'المبالغ المرتجعة أكبر من المصروف':'حسابات الموظفين متوازنة'}</b></div></section>`;
+  let salDueTotal=sum(a.map(x=>Math.max(0,employeeSummary(x.id).salaryBalance)));
+  let summary=`<section class="employee-list-summary"><div class="employee-list-summary-heading"><span>${I('users')}</span><div><b>ملخص حسابات الموظفين</b><small>متابعة المبالغ المصروفة والمرتجعة والرواتب المستحقة</small></div></div><div class="employee-list-summary-grid"><div><small>عدد الموظفين</small><b class="num-ltr">${fmt(a.length)}</b></div><div><small>إجمالي المصروف</small><b class="red num-ltr">${fmt(paid)} ${esc(S().currency)}</b></div><div><small>إجمالي المرتجع</small><b class="green num-ltr">${fmt(returned)} ${esc(S().currency)}</b></div></div><div class="employee-list-net ${net>0?'is-negative':net<0?'is-positive':'is-zero'}"><small>صافي المبالغ لدى الموظفين</small><strong class="num-ltr">${net<0?'−':''}${fmt(Math.abs(net))} ${esc(S().currency)}</strong><b>${net>0?'مبالغ ما زالت لدى الموظفين':net<0?'المبالغ المرتجعة أكبر من المصروف':'حسابات الموظفين متوازنة'}</b></div>${salDueTotal>0?`<div class="small" style="margin-top:8px;text-align:center">رواتب مرتجعة مستحقة للموظفين: <b class="orange num-ltr">${fmt(salDueTotal)} ${esc(S().currency)}</b></div>`:''}</section>`;
   let cards=a.map(x=>{
     let z=employeeSummary(x.id),b=z.balance,st=b>0?'is-negative':b<0?'is-positive':'is-zero',balCls=b>0?'red':b<0?'green':'',balLbl=b>0?'لدى الموظف':b<0?'رصيد مرتجع':'متوازن',hasPhone=String(x.phone||'').replace(/[^0-9٠-٩۰-۹+]/g,'').length>0,safePhone=String(x.phone||'').replace(/'/g,"\'");
-    return `<article class="employee-list-card card ${st}" onclick="go('employeeDetail','${esc(x.id)}')"><div class="employee-list-top"><div class="employee-list-person">${personAvatar(x,'employees',54)}<div class="employee-list-person-copy"><b>${esc(x.name||'موظف بدون اسم')}</b><small>${esc(x.jobTasks||'بدون مهام مسجلة')}</small><small class="ltr num-ltr">${esc(x.phone||'بدون هاتف')}</small></div></div>${hasPhone?`<div class="employee-card-contacts"><button type="button" class="merchant-circle-btn is-call is-card-lg" onclick="event.stopPropagation();dialNumber('${safePhone}')" aria-label="اتصال بالموظف" title="اتصال">${I('call')}</button><button type="button" class="merchant-circle-btn is-wa is-card-lg" onclick="event.stopPropagation();whatsappEmployee('${esc(x.id)}')" aria-label="واتساب الموظف" title="واتساب">${I('wa')}</button></div>`:''}</div><div class="employee-list-metrics is-4"><div><small>استلم</small><b class="red num-ltr">${fmt(z.paid)}</b></div><div><small>أعاد للخزينة</small><b class="green num-ltr">${fmt(z.returned)}</b></div><div><small>${balLbl}</small><b class="${balCls} num-ltr">${b<0?'−':''}${fmt(Math.abs(b))}</b></div><div><small>عدد الحركات</small><b class="num-ltr">${fmt(z.moves.length)}</b></div></div><div class="employee-list-actions pill-action-grid-2"><button class="pill-action-btn is-pay" onclick="event.stopPropagation();employeeMoveForm('${esc(x.id)}','paid')">${I('plus')}<span>صرف مبلغ</span></button><button class="pill-action-btn is-return" onclick="event.stopPropagation();employeeMoveForm('${esc(x.id)}','returned')">${I('returnArrow')}<span>تسجيل مرتجع</span></button></div></article>`
+    let salBadge=N(x.salary)>0?` • راتب: ${fmt(N(x.salary))}`:'';
+    let salDueLine=z.salaryBalance>0?`<div class="small" style="margin-top:6px;padding:4px 8px;border-radius:8px;background:var(--warn-bg,rgba(245,158,11,.12));color:var(--warn-ink,#b45309)">راتب مستحق (مرتجع): <b class="num-ltr">${fmt(z.salaryBalance)} ${esc(S().currency)}</b></div>`:'';
+    return `<article class="employee-list-card card ${st}" onclick="go('employeeDetail','${esc(x.id)}')"><div class="employee-list-top"><div class="employee-list-person">${personAvatar(x,'employees',54)}<div class="employee-list-person-copy"><b>${esc(x.name||'موظف بدون اسم')}</b><small>${esc(x.jobTasks||'بدون مهام مسجلة')}${salBadge}</small><small class="ltr num-ltr">${esc(x.phone||'بدون هاتف')}</small></div></div>${hasPhone?`<div class="employee-card-contacts"><button type="button" class="merchant-circle-btn is-call is-card-lg" onclick="event.stopPropagation();dialNumber('${safePhone}')" aria-label="اتصال بالموظف" title="اتصال">${I('call')}</button><button type="button" class="merchant-circle-btn is-wa is-card-lg" onclick="event.stopPropagation();whatsappEmployee('${esc(x.id)}')" aria-label="واتساب الموظف" title="واتساب">${I('wa')}</button></div>`:''}</div>${salDueLine}<div class="employee-list-metrics is-4"><div><small>استلم</small><b class="red num-ltr">${fmt(z.paid)}</b></div><div><small>أعاد للخزينة</small><b class="green num-ltr">${fmt(z.returned)}</b></div><div><small>${balLbl}</small><b class="${balCls} num-ltr">${b<0?'−':''}${fmt(Math.abs(b))}</b></div><div><small>عدد الحركات</small><b class="num-ltr">${fmt(z.moves.length)}</b></div></div><div class="employee-list-actions pill-action-grid-2"><button class="pill-action-btn is-pay" onclick="event.stopPropagation();employeeMoveForm('${esc(x.id)}','paid')">${I('plus')}<span>صرف مبلغ</span></button><button class="pill-action-btn is-return" onclick="event.stopPropagation();employeeMoveForm('${esc(x.id)}','returned')">${I('returnArrow')}<span>تسجيل مرتجع</span></button></div></article>`
   }).join('');
-  page(header('إدارة الموظفين',ib('plus','employeeForm()','إضافة موظف'),"go('manage')"),`${summary}<input class="search" value="${esc(query)}" placeholder="ابحث باسم الموظف أو الهاتف أو الوظيفة" oninput="query=this.value;render()"><div class="section employee-section-title">الموظفون (${fmt(a.length)})</div>${cards||empty('لا يوجد موظفون مطابقون للبحث','users','أضف موظفي المعرض لتسجيل المبالغ المصروفة والمرتجعة لكل موظف.')}`,true)
+  page(header('إدارة الموظفين',ib('plus','employeeForm()','إضافة موظف'),"go('manage')"),`${summary}<input class="search" value="${esc(query)}" placeholder="ابحث باسم الموظف أو الهاتف أو الوظيفة" oninput="query=this.value;render()"><div class="section employee-section-title">الموظفون (${fmt(a.length)})</div>${cards||empty('لا يوجد موظفون مطابقون للبحث','users','أضف موظفي المعرض لتسجيل المبالغ المصروفة والمرتجعة والرواتب لكل موظف.')}`,true)
 }
 function employeeForm(id){
   let x=id?get('employees',id):null;
   if(id&&!x)return toast('الموظف غير موجود',true);
   recEntityPhotoType='employees';
   recEntityPhotoData=x?.employeePhotoData||'';
-  openSheet(id?'تعديل بيانات الموظف':'إضافة موظف جديد',`${field('emName','اسم الموظف',x?.name||'','text','اسم الموظف')}${personPhotoEditor('employees')}${field('emPhone','رقم الهاتف',x?.phone||'','tel','رقم الهاتف')}${field('emNationalId','الرقم القومي (14 رقمًا)',x?.nationalId||x?.nationalID||x?.national_id||x?.identityNumber||x?.idNumber||x?.account||'','tel','الرقم القومي',false,'inputmode="numeric" oninput="digitsOnly(this)"')}${field('emAddress','عنوان الموظف',x?.address||'','text','العنوان')}${field('emTasks','مهام الوظيفة',x?.jobTasks||'','textarea','مهام ومسؤوليات الوظيفة')}${btn('حفظ بيانات الموظف',`saveEmployee('${id||''}')`,'full')}`)
+  openSheet(id?'تعديل بيانات الموظف':'إضافة موظف جديد',`${field('emName','اسم الموظف',x?.name||'','text','اسم الموظف')}${personPhotoEditor('employees')}${field('emPhone','رقم الهاتف',x?.phone||'','tel','رقم الهاتف')}${field('emSalary','الراتب الشهري',x?.salary??'','number','الراتب')}${field('emNationalId','الرقم القومي (14 رقمًا)',x?.nationalId||x?.nationalID||x?.national_id||x?.identityNumber||x?.idNumber||x?.account||'','tel','الرقم القومي',false,'inputmode="numeric" oninput="digitsOnly(this)"')}${field('emAddress','عنوان الموظف',x?.address||'','text','العنوان')}${field('emTasks','مهام الوظيفة',x?.jobTasks||'','textarea','مهام ومسؤوليات الوظيفة')}${btn('حفظ بيانات الموظف',`saveEmployee('${id||''}')`,'full')}`)
 }
 function saveEmployee(id){
-  let name=V('emName').trim(),nationalId=duplicateDigits(V('emNationalId'));
+  let name=V('emName').trim(),nationalId=duplicateDigits(V('emNationalId')),salary=r(Math.max(0,N(V('emSalary'))));
   if(!name)return toast('أدخل اسم الموظف',true);
   if(nationalId&&nationalId.length!==14)return toast('الرقم القومي يجب أن يكون 14 رقمًا بالضبط',true);
   db.employees=db.employees||[];
-  let i=db.employees.findIndex(x=>String(x.id)===String(id)),old=i>=0?structuredClone(db.employees[i]):null,x={...(old||{}),id:id||uid(),name,phone:V('emPhone').trim(),nationalId,address:V('emAddress').trim(),jobTasks:V('emTasks').trim(),employeePhotoData:recEntityPhotoData||'',updatedAt:new Date().toISOString()};
+  let i=db.employees.findIndex(x=>String(x.id)===String(id)),old=i>=0?structuredClone(db.employees[i]):null,x={...(old||{}),id:id||uid(),name,phone:V('emPhone').trim(),salary,nationalId,address:V('emAddress').trim(),jobTasks:V('emTasks').trim(),employeePhotoData:recEntityPhotoData||'',updatedAt:new Date().toISOString()};
   let duplicates=findPersonDuplicates('employees',x,id);
   if(duplicates.length)return showPersonDuplicateWarning('employees',duplicates);
   if(i>=0)db.employees[i]=x;else db.employees.unshift(x);
@@ -3189,43 +3323,69 @@ function employeeMoveForm(employeeId,type='paid',moveId=''){
   if(!e)return toast('الموظف غير موجود',true);
   if(moveId&&!x)return toast('الحركة غير موجودة',true);
   employeeMoveType=x?.type||type;
-  employeeMoveLockedType=moveId?null:(type==='returned'?'returned':'paid');
-  let z=employeeSummary(employeeId),typeSwitch=x?`<div class="chips"><button type="button" class="chip ${employeeMoveType==='paid'?'on':''}" id="emTypePaid" onclick="setEmployeeMoveType('paid')">مبلغ صُرف للموظف</button><button type="button" class="chip ${employeeMoveType==='returned'?'on':''}" id="emTypeReturned" onclick="setEmployeeMoveType('returned')">مبلغ مرتجع للخزينة</button></div>`:'';
-  openSheet(x?'تعديل حركة مالية للموظف':employeeMoveType==='paid'?'صرف مبلغ للموظف':'تسجيل مبلغ مرتجع من الموظف',`<input type="hidden" id="emMoveId" value="${esc(moveId)}"><div class="tile"><div class="row" style="gap:10px">${personAvatar(e,'employees',48)}<b>${esc(e.name)}</b></div><div class="small mut">صافي الحساب الحالي: <b class="${z.balance>0?'red':z.balance<0?'green':'blue'}">${m(z.balance)}</b></div><div class="small mut">الصرف يخفض الخزينة، والمرتجع يضيف المبلغ للخزينة.</div></div>${typeSwitch}${field('emMoveAmount','المبلغ',x?.amount??'','number','المبلغ')}${field('emMoveDate','',x?.date||today(),'date','التاريخ')}${paymentMethodField('emMoveMethod',x?.method||'نقدي')}${field('emMoveNotes','سبب الصرف أو المرتجع / ملاحظات',x?.notes||'','textarea','ملحوظة')}${btn(x?'حفظ التعديل':'حفظ الحركة',`saveEmployeeMove('${employeeId}')`,'full')}`)
+  employeeMoveLockedType=moveId?null:type;
+  let z=employeeSummary(employeeId);
+  let empSalaryNum=Number(e.salary||0); let defaultAmt=x?.amount??(employeeMoveType==='salary_due'?(empSalaryNum||''):employeeMoveType==='salary_paid'?(z.salaryBalance>0?z.salaryBalance:(empSalaryNum||'')):'');
+  let typeSwitch=x?`<div class="chips"><button type="button" class="chip ${employeeMoveType==='paid'?'on':''}" id="emTypePaid" onclick="setEmployeeMoveType('paid')">صرف مبلغ</button><button type="button" class="chip ${employeeMoveType==='returned'?'on':''}" id="emTypeReturned" onclick="setEmployeeMoveType('returned')">مرتجع للخزينة</button><button type="button" class="chip ${employeeMoveType==='salary_due'?'on':''}" id="emTypeSalaryDue" onclick="setEmployeeMoveType('salary_due')">راتب مرتجع</button><button type="button" class="chip ${employeeMoveType==='salary_paid'?'on':''}" id="emTypeSalaryPaid" onclick="setEmployeeMoveType('salary_paid')">صرف راتب</button></div>`:'';
+  let hint=employeeMoveType==='salary_due'
+    ?'يُسجل كراتب مستحق (مرتجع) للموظف ولا يُضاف للخزينة.'
+    :employeeMoveType==='salary_paid'
+      ?'يُخصم من الخزينة ويُسجل كصرف راتب في ملف الموظف دون أن يُسجل عليه صرف مبلغ أو مديونية.'
+      :'الصرف يخفض الخزينة، والمرتجع يضيف المبلغ للخزينة.';
+  let title=x?'تعديل حركة مالية للموظف':employeeMoveType==='paid'?'صرف مبلغ للموظف':employeeMoveType==='returned'?'تسجيل مبلغ مرتجع من الموظف':employeeMoveType==='salary_due'?'تسجيل راتب مرتجع للموظف':'صرف راتب للموظف';
+  let methodBlock=employeeMoveType==='salary_due'?'':paymentMethodField('emMoveMethod',x?.method||'نقدي');
+  let defaultNotes=x?.notes||(employeeMoveType==='salary_due'?'راتب لم يُستلم (مستحق للموظف)':employeeMoveType==='salary_paid'?'صرف راتب للموظف':'');
+  openSheet(title,`<input type="hidden" id="emMoveId" value="${esc(moveId)}"><div class="tile"><div class="row" style="gap:10px">${personAvatar(e,'employees',48)}<div><b>${esc(e.name)}</b>${empSalaryNum>0?`<div class="small mut">الراتب الشهري: <b class="num-ltr">${m(empSalaryNum)}</b></div>`:''}</div></div><div class="small mut" style="margin-top:6px">صافي المبالغ لدى الموظف: <b class="${z.balance>0?'red':z.balance<0?'green':'blue'}">${m(z.balance)}</b> • رواتب مستحقة: <b class="${z.salaryBalance>0?'orange':'blue'}">${m(z.salaryBalance)}</b></div><div class="small mut">${hint}</div></div>${typeSwitch}${field('emMoveAmount','المبلغ',defaultAmt,'number','المبلغ')}${field('emMoveDate','',x?.date||today(),'date','التاريخ')}<div id="emMethodWrap">${methodBlock}</div>${field('emMoveNotes','السبب / ملاحظات',defaultNotes,'textarea','ملحوظة')}${btn(x?'حفظ التعديل':'حفظ الحركة',`saveEmployeeMove('${employeeId}')`,'full')}`)
 }
 function setEmployeeMoveType(type){
   employeeMoveType=type;
   document.getElementById('emTypePaid')?.classList.toggle('on',type==='paid');
-  document.getElementById('emTypeReturned')?.classList.toggle('on',type==='returned')
+  document.getElementById('emTypeReturned')?.classList.toggle('on',type==='returned');
+  document.getElementById('emTypeSalaryDue')?.classList.toggle('on',type==='salary_due');
+  document.getElementById('emTypeSalaryPaid')?.classList.toggle('on',type==='salary_paid');
+  let mw=document.getElementById('emMethodWrap');
+  if(mw)mw.style.display=type==='salary_due'?'none':'';
 }
 function saveEmployeeMove(employeeId){
-  let e=get('employees',employeeId),id=V('emMoveId'),x=id?(db.employeeTransactions||[]).find(z=>String(z.id)===String(id)):null,amount=r(N(V('emMoveAmount'))),date=V('emMoveDate'),method=normalizePaymentMethod(V('emMoveMethod')),notes=V('emMoveNotes').trim(),movementType=employeeMoveLockedType||employeeMoveType;
+  let e=get('employees',employeeId),id=V('emMoveId'),x=id?(db.employeeTransactions||[]).find(z=>String(z.id)===String(id)):null,amount=r(N(V('emMoveAmount'))),date=V('emMoveDate'),method=normalizePaymentMethod(V('emMoveMethod')||'نقدي'),notes=V('emMoveNotes').trim(),movementType=employeeMoveLockedType||employeeMoveType;
   if(!e)return toast('الموظف غير موجود',true);
   if(id&&!x)return toast('الحركة غير موجودة',true);
   if(amount<=0||!date)return toast('أدخل مبلغاً وتاريخاً صحيحين',true);
   db.employeeTransactions=db.employeeTransactions||[];
   db.cashMoves=db.cashMoves||[];
   let old=x?structuredClone(x):null,oldMoves=db.cashMoves.filter(z=>z.sourceType==='employeeTransaction'&&String(z.sourceId)===String(id)).map(z=>structuredClone(z)),tx=x||{id:uid(),employeeId,created:new Date().toISOString()};
-  Object.assign(tx,{employeeId,type:movementType,amount,date,method,notes,updatedAt:new Date().toISOString()});
+  Object.assign(tx,{employeeId,type:movementType,amount,date,method:movementType==='salary_due'?'':method,notes,updatedAt:new Date().toISOString()});
   if(!x)db.employeeTransactions.unshift(tx);
-  let cashType=movementType==='paid'?'out':'in',cashTitle=(movementType==='paid'?'مبلغ مصروف للموظف — ':'مبلغ مرتجع من الموظف — ')+e.name;
   db.cashMoves=db.cashMoves.filter(z=>!(z.sourceType==='employeeTransaction'&&String(z.sourceId)===String(tx.id)));
-  db.cashMoves.unshift({id:oldMoves[0]?.id||uid(),type:cashType,title:cashTitle,amount,date,method,notes,sourceType:'employeeTransaction',sourceId:tx.id,created:oldMoves[0]?.created||tx.created});
+  if(movementType!=='salary_due'){
+    let cashType=(movementType==='paid'||movementType==='salary_paid')?'out':'in';
+    let cashTitle=movementType==='paid'
+      ?'مبلغ مصروف للموظف — '+e.name
+      :movementType==='salary_paid'
+        ?'صرف راتب للموظف — '+e.name
+        :'مبلغ مرتجع من الموظف — '+e.name;
+    let cashCat=movementType==='salary_paid'?'رواتب':'عام';
+    db.cashMoves.unshift({id:oldMoves[0]?.id||uid(),type:cashType,title:cashTitle,category:cashCat,amount,date,method,notes,sourceType:'employeeTransaction',sourceId:tx.id,created:oldMoves[0]?.created||tx.created});
+  }
   if(!save()){
     if(old)Object.assign(tx,old);else db.employeeTransactions=db.employeeTransactions.filter(z=>String(z.id)!==String(tx.id));
     db.cashMoves=db.cashMoves.filter(z=>!(z.sourceType==='employeeTransaction'&&String(z.sourceId)===String(tx.id)));
     db.cashMoves.push(...oldMoves);
     return
   }
-  log(old?'تعديل حركة مالية لموظف':movementType==='paid'?'صرف مبلغ لموظف':'استرجاع مبلغ من موظف',e.name,amount, 'الموظفون');
+  let logTitle=old?'تعديل حركة مالية لموظف':movementType==='paid'?'صرف مبلغ لموظف':movementType==='salary_due'?'تسجيل راتب مرتجع لموظف':movementType==='salary_paid'?'صرف راتب لموظف':'استرجاع مبلغ من موظف';
+  log(logTitle,e.name,amount,'الموظفون');
   closeAll();
   go('employeeDetail',employeeId);
-  toast(old?'تم تعديل الحركة وتحديث الخزينة':'تم تسجيل الحركة وتحديث الخزينة')
+  toast(movementType==='salary_due'?'تم تسجيل راتب مرتجع للموظف دون إضافة للخزينة':movementType==='salary_paid'?'تم صرف الراتب وخصمه من الخزينة دون تسجيل مديونية على الموظف':old?'تم تعديل الحركة وتحديث الخزينة':'تم تسجيل الحركة وتحديث الخزينة')
 }
 function deleteEmployeeMove(moveId){
   let x=(db.employeeTransactions||[]).find(z=>String(z.id)===String(moveId));
   if(!x)return toast('الحركة غير موجودة',true);
-  confirmBox('حذف هذه الحركة من حساب الموظف والخزينة؟ سيتم عكس أثرها على رصيد الخزينة.',`confirmDeleteEmployeeMove('${String(moveId).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`)
+  let msg=x.type==='salary_due'
+    ?'حذف حركة الراتب المرتجع من ملف الموظف؟ (لا يوجد لها أثر على الخزينة)'
+    :'حذف هذه الحركة من حساب الموظف والخزينة؟ سيتم عكس أثرها على رصيد الخزينة.';
+  confirmBox(msg,`confirmDeleteEmployeeMove('${String(moveId).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`)
 }
 function confirmDeleteEmployeeMove(moveId){
   let x=(db.employeeTransactions||[]).find(z=>String(z.id)===String(moveId));
@@ -3237,7 +3397,7 @@ function confirmDeleteEmployeeMove(moveId){
   log('حذف حركة مالية لموظف',get('employees',x.employeeId)?.name||'',x.amount,'الموظفون');
   closeAll();
   go('employeeDetail',x.employeeId);
-  toast('تم حذف الحركة وعكس أثرها على الخزينة')
+  toast(x.type==='salary_due'?'تم حذف حركة الراتب المرتجع':'تم حذف الحركة وعكس أثرها على الخزينة')
 }
 function whatsappEmployee(id){
   let e=get('employees',id);
@@ -3258,13 +3418,24 @@ function employeeDetail(id){
   let safePhone=String(e.phone||'').replace(/'/g,"\'");
   let contactStack=hasPhone?`<div class="employee-hero-contacts">${`<button type="button" class="merchant-circle-btn is-call is-hero-lg" onclick="dialNumber('${safePhone}')" aria-label="اتصال بالموظف" title="اتصال">${I('call')}</button><button type="button" class="merchant-circle-btn is-wa is-hero-lg" onclick="whatsappEmployee('${esc(id)}')" aria-label="واتساب الموظف" title="واتساب">${I('wa')}</button>`}</div>`:'';
   let empMenu=`<div class="supplier-profile-menu-wrap employee-profile-menu-wrap"><button class="ic" type="button" onclick="toggleEmployeeProfileMenu(event,'${esc(id)}')" title="خيارات الموظف" aria-label="خيارات الموظف">${I('more')}</button>${employeeProfileMenuOpen?`<div class="supplier-profile-dropdown" role="menu"><button type="button" role="menuitem" onclick="employeeProfileMenuAction('edit','${esc(id)}')">${I('edit')}<span>تعديل بيانات الموظف</span></button><button type="button" role="menuitem" class="is-danger" onclick="employeeProfileMenuAction('delete','${esc(id)}')">${I('trash')}<span>حذف الموظف</span></button></div>`:''}</div>`;
+  let salaryPanel=`<section class="employee-balance-panel ${z.salaryBalance>0?'is-negative':'is-zero'}" style="margin-top:10px"><small>الراتب الشهري: <b class="num-ltr">${N(e.salary)>0?m(N(e.salary)):'غير محدد'}</b></small><strong class="num-ltr">${fmt(Math.max(0,z.salaryBalance))} ${esc(S().currency)}</strong><b>${z.salaryBalance>0?'رواتب مرتجعة مستحقة للموظف':z.salaryBalance<0?'مدفوع رواتب مقدمًا: '+m(Math.abs(z.salaryBalance)):'لا توجد رواتب مرتجعة مستحقة'}</b></section>`;
   page(header('حساب الموظف',empMenu,"employeeProfileMenuOpen=false;go('employees')"),
-  `<section class="employee-profile-hero"><div class="employee-profile-top"><div class="employee-profile-person">${personAvatar(e,'employees',76)}<div class="employee-profile"><b>${esc(e.name)}</b><div class="merchant-phone-row"><span class="ltr num-ltr">${esc(e.phone||'بدون هاتف')}</span></div><span class="employee-status ${st}">${balanceLabel}</span></div></div>${contactStack}</div><div class="employee-profile-stats"><div><span>إجمالي ما صُرف له</span><b class="num-ltr">${fmt(z.paid)}</b></div><div><span>إجمالي ما أعاده</span><b class="num-ltr">${fmt(z.returned)}</b></div><div><span>عدد الحركات</span><b class="num-ltr">${fmt(rows.length)}</b></div></div></section>
-  <section class="employee-balance-panel ${st}"><small>صافي الحساب الحالي</small><strong class="num-ltr">${bal<0?'−':''}${fmt(Math.abs(bal))} ${esc(S().currency)}</strong><b>${balanceLabel}</b></section>
-  <section class="employee-info-grid is-single"><div><small>العنوان</small><b>${esc(e.address||'غير مسجل')}</b></div></section>
+  `<section class="employee-profile-hero"><div class="employee-profile-top"><div class="employee-profile-person">${personAvatar(e,'employees',76)}<div class="employee-profile"><b>${esc(e.name)}</b><div class="merchant-phone-row"><span class="ltr num-ltr">${esc(e.phone||'بدون هاتف')}</span></div><span class="employee-status ${st}">${balanceLabel}</span></div></div>${contactStack}</div><div class="employee-profile-stats"><div><span>إجمالي ما صُرف له</span><b class="num-ltr">${fmt(z.paid)}</b></div><div><span>إجمالي ما أعاده</span><b class="num-ltr">${fmt(z.returned)}</b></div><div><span>رواتب مصروفة</span><b class="num-ltr">${fmt(z.salaryPaid)}</b></div></div></section>
+  <section class="employee-balance-panel ${st}"><small>صافي الحساب الحالي (سُلف وعُهد)</small><strong class="num-ltr">${bal<0?'−':''}${fmt(Math.abs(bal))} ${esc(S().currency)}</strong><b>${balanceLabel}</b></section>
+  ${salaryPanel}
+  <section class="employee-info-grid"><div><small>الراتب الشهري</small><b class="num-ltr">${N(e.salary)>0?m(N(e.salary)):'غير مسجل'}</b></div><div><small>العنوان</small><b>${esc(e.address||'غير مسجل')}</b></div></section>
   <section class="employee-task-card"><div class="employee-task-heading">${I('file')}<b>مهام الوظيفة ومسؤولياتها</b></div><div>${esc(e.jobTasks||'لم تُسجل مهام للموظف بعد.')}</div></section>
   <div class="pill-action-grid-3 employee-detail-pills"><button type="button" class="pill-action-btn is-pay" onclick="employeeMoveForm('${id}','paid')">${I('plus')}<span>صرف مبلغ</span></button><button type="button" class="pill-action-btn is-return" onclick="employeeMoveForm('${id}','returned')">${I('returnArrow')}<span>تسجيل مرتجع</span></button><button type="button" class="pill-action-btn" onclick="employeeStatementPreview('${id}')">${I('file')}<span>كشف الحساب</span></button></div>
-  <div class="section">كشف الحركات المالية (${fmt(rows.length)})</div>${rows.map(x=>`<div class="employee-movement-card ${x.type==='paid'?'is-paid':'is-returned'}"><div class="move-card-row-top"><b>${x.type==='paid'?'مبلغ صُرف للموظف':'مبلغ مرتجع للخزينة'}</b><b class="${x.type==='paid'?'red':'green'} num-ltr">${x.type==='paid'?'−':'+'}${fmt(x.amount)} ${esc(S().currency)}</b></div><div class="move-card-row-meta"><div class="small mut move-meta-text">${dateStr(x.date)}${x.method?' • طريقة الدفع: '+esc(x.method):''}${x.notes?' • '+esc(x.notes):''}</div><div class="move-icon-actions"><button type="button" class="move-icon-btn" onclick="employeeMoveForm('${id}','${x.type}','${x.id}')" aria-label="تعديل الحركة" title="تعديل">${I('edit')}</button><button type="button" class="move-icon-btn is-danger" onclick="deleteEmployeeMove('${x.id}')" aria-label="حذف الحركة" title="حذف">${I('trash')}</button></div></div></div>`).join('')||empty('لا توجد حركات مالية لهذا الموظف','money','استخدم زر صرف مبلغ لتسجيل ما يستلمه الموظف من الخزينة.')}`,true)
+  <div class="pill-action-grid-2" style="margin-top:8px"><button type="button" class="pill-action-btn is-pay" onclick="employeeMoveForm('${id}','salary_paid')">${I('wallet')}<span>صرف راتب</span></button><button type="button" class="pill-action-btn is-return" onclick="employeeMoveForm('${id}','salary_due')">${I('history')}<span>راتب مرتجع للموظف</span></button></div>
+  <div class="section">كشف الحركات المالية (${fmt(rows.length)})</div>${rows.map(x=>{
+    let lbl=employeeMoveLabel(x.type);
+    let isCashOut=x.type==='paid'||x.type==='salary_paid';
+    let clr=x.type==='salary_due'?'orange':isCashOut?'red':'green';
+    let sign=x.type==='salary_due'?'● ':isCashOut?'−':'+';
+    let cardCls=isCashOut?'is-paid':'is-returned';
+    let metaExtra=x.type==='salary_due'?' • بدون إضافة للخزينة':x.type==='salary_paid'?' • خُصم من الخزينة (بدون مديونية)':'';
+    return `<div class="employee-movement-card ${cardCls}"><div class="move-card-row-top"><b>${lbl}</b><b class="${clr} num-ltr">${sign}${fmt(x.amount)} ${esc(S().currency)}</b></div><div class="move-card-row-meta"><div class="small mut move-meta-text">${dateStr(x.date)}${x.method?' • طريقة الدفع: '+esc(x.method):''}${metaExtra}${x.notes?' • '+esc(x.notes):''}</div><div class="move-icon-actions"><button type="button" class="move-icon-btn" onclick="employeeMoveForm('${id}','${x.type}','${x.id}')" aria-label="تعديل الحركة" title="تعديل">${I('edit')}</button><button type="button" class="move-icon-btn is-danger" onclick="deleteEmployeeMove('${x.id}')" aria-label="حذف الحركة" title="حذف">${I('trash')}</button></div></div></div>`
+  }).join('')||empty('لا توجد حركات مالية لهذا الموظف','money','استخدم زر صرف مبلغ أو صرف راتب لتسجيل الحركات.')}`,true)
 }
 function employeeDelete(id){
   let e=get('employees',id);
@@ -3288,17 +3459,20 @@ function employeeStatementPreview(id,fromDate='',toDate='',keepFilter=false){
   if(!keepFilter){previewPeriodFrom=fromDate||'';previewPeriodTo=toDate||''}
   let f=keepFilter?previewPeriodFrom:(fromDate||''),t=keepFilter?previewPeriodTo:(toDate||''),hasRange=!!(f||t);
   let z=employeeSummary(id),allRows=[...z.moves].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  let opening=f?r(sum(allRows.filter(x=>String(x.date)<f).map(x=>x.type==='paid'?N(x.amount):-N(x.amount)))):0;
+  let balDelta=x=>x.type==='paid'?N(x.amount):x.type==='returned'?-N(x.amount):0;
+  let opening=f?r(sum(allRows.filter(x=>String(x.date)<f).map(balDelta))):0;
   let rows=allRows.filter(x=>(!f||String(x.date)>=f)&&(!t||String(x.date)<=t)),runBal=opening;
   let body=rows.map((x,i)=>{
-    runBal=r(runBal+(x.type==='paid'?N(x.amount):-N(x.amount)));
-    let clr=x.type==='paid'?'#b42318':'#087f5b',sign=x.type==='paid'?'−':'+',rClr=runBal>0?'#b42318':runBal<0?'#087f5b':'#333';
-    return `<tr><td class="num-ltr" style="text-align:center">${i+1}</td><td class="num-ltr" style="white-space:nowrap;text-align:center">${dateStr(x.date)}</td><td style="white-space:normal;text-align:right">${x.type==='paid'?'مبلغ صُرف للموظف':'مبلغ مرتجع للخزينة'}</td><td style="min-width:145px;white-space:normal">${esc((x.method?'طريقة الدفع: '+x.method+' — ':'')+(x.notes||'—'))}</td><td style="text-align:center"><b dir="ltr" style="display:inline-block;white-space:nowrap;color:${clr}">${sign}${fmt(x.amount)}</b></td><td style="text-align:center"><b dir="ltr" style="display:inline-block;white-space:nowrap;color:${rClr}">${runBal<0?'−':runBal>0?'+':''}${fmt(Math.abs(runBal))}</b></td></tr>`
+    runBal=r(runBal+balDelta(x));
+    let clr=x.type==='salary_due'?'#b45309':(x.type==='paid'||x.type==='salary_paid')?'#b42318':'#087f5b';
+    let sign=x.type==='salary_due'?'':(x.type==='paid'||x.type==='salary_paid')?'−':'+';
+    let rClr=runBal>0?'#b42318':runBal<0?'#087f5b':'#333';
+    return `<tr><td class="num-ltr" style="text-align:center">${i+1}</td><td class="num-ltr" style="white-space:nowrap;text-align:center">${dateStr(x.date)}</td><td style="white-space:normal;text-align:right">${employeeMoveLabel(x.type)}</td><td style="min-width:145px;white-space:normal">${esc((x.method?'طريقة الدفع: '+x.method+' — ':'')+(x.notes||'—'))}</td><td style="text-align:center"><b dir="ltr" style="display:inline-block;white-space:nowrap;color:${clr}">${sign}${fmt(x.amount)}</b></td><td style="text-align:center"><b dir="ltr" style="display:inline-block;white-space:nowrap;color:${rClr}">${runBal<0?'−':runBal>0?'+':''}${fmt(Math.abs(runBal))}</b></td></tr>`
   }).join('');
-  let paidSum=sum(rows.filter(x=>x.type==='paid').map(x=>N(x.amount))),retSum=sum(rows.filter(x=>x.type!=='paid').map(x=>N(x.amount)));
+  let paidSum=sum(rows.filter(x=>x.type==='paid').map(x=>N(x.amount))),retSum=sum(rows.filter(x=>x.type==='returned').map(x=>N(x.amount)));
   let bal=hasRange?runBal:z.balance,balClr=bal>0?'#b42318':bal<0?'#087f5b':'#475569',balLbl=bal>0?'مبالغ ما زالت لدى الموظف':bal<0?'المبالغ المرتجعة أكبر من المصروف':'الحساب متوازن';
   let rangeNote=hasRange?`<div class="small mut" style="text-align:center;margin:-6px 0 8px">الفترة: <span class="num-ltr">${f?dateStr(f):'البداية'}</span> إلى <span class="num-ltr">${t?dateStr(t):'الآن'}</span> • رصيد افتتاحي: <b dir="ltr">${opening<0?'−':opening>0?'+':''}${fmt(Math.abs(opening))} ${esc(S().currency)}</b></div>`:'';
-  let html=docTop('كشف حساب الموظف','—',today())+rangeNote+`<div class="tile trader-report-grid2"><div><b>الموظف:</b> ${esc(e.name)}</div><div><b>الهاتف:</b> <span dir="ltr" style="display:inline-block">${esc(e.phone||'—')}</span></div><div><b>العنوان:</b> ${esc(e.address||'—')}</div><div><b>المهام:</b> ${esc(e.jobTasks||'—')}</div><div><b>المصروف له:</b> <b style="color:#b42318;unicode-bidi:isolate">${m(paidSum)}</b></div><div><b>المرتجع للخزينة:</b> <b style="color:#087f5b;unicode-bidi:isolate">${m(retSum)}</b></div></div><div class="small mut" style="margin:6px 0 4px">جميع الأرقام داخل الجدول بعملة (${esc(S().currency)}).</div><table style="table-layout:fixed;width:100%"><colgroup><col style="width:5%"><col style="width:13%"><col style="width:22%"><col style="width:32%"><col style="width:14%"><col style="width:14%"></colgroup><thead><tr><th style="text-align:center">م</th><th style="text-align:center">التاريخ</th><th style="text-align:right">البيان</th><th style="text-align:right">ملحوظة</th><th style="text-align:center">المبلغ</th><th style="text-align:center">الرصيد</th></tr></thead><tbody>${body||'<tr><td colspan="6">لا توجد حركات مالية في هذه الفترة</td></tr>'}</tbody></table><div class="report-final-box" style="border-top:4px solid ${balClr}"><div>صافي الحساب الحالي</div><h2 style="color:${balClr};margin:4px 0"><span dir="ltr" style="display:inline-block">${bal<0?'−':bal>0?'+':''}${fmt(Math.abs(bal))}</span> ${esc(S().currency)}</h2><b>${balLbl}</b><div class="small mut" style="margin-top:4px">عدد الحركات: <b class="num-ltr">${rows.length}</b></div></div>`;
+  let html=docTop('كشف حساب الموظف','—',today())+rangeNote+`<div class="tile trader-report-grid2"><div><b>الموظف:</b> ${esc(e.name)}</div><div><b>الهاتف:</b> <span dir="ltr" style="display:inline-block">${esc(e.phone||'—')}</span></div><div><b>الراتب الشهري:</b> <b style="unicode-bidi:isolate">${N(e.salary)>0?m(N(e.salary)):'—'}</b></div><div><b>رواتب مستحقة (مرتجعة):</b> <b style="color:#b45309;unicode-bidi:isolate">${m(Math.max(0,z.salaryBalance))}</b></div><div><b>المصروف له:</b> <b style="color:#b42318;unicode-bidi:isolate">${m(paidSum)}</b></div><div><b>المرتجع للخزينة:</b> <b style="color:#087f5b;unicode-bidi:isolate">${m(retSum)}</b></div></div><div class="small mut" style="margin:6px 0 4px">جميع الأرقام داخل الجدول بعملة (${esc(S().currency)}). حركات الرواتب لا تدخل ضمن مديونية الموظف.</div><table style="table-layout:fixed;width:100%"><colgroup><col style="width:5%"><col style="width:13%"><col style="width:24%"><col style="width:30%"><col style="width:14%"><col style="width:14%"></colgroup><thead><tr><th style="text-align:center">م</th><th style="text-align:center">التاريخ</th><th style="text-align:right">البيان</th><th style="text-align:right">ملحوظة</th><th style="text-align:center">المبلغ</th><th style="text-align:center">الرصيد</th></tr></thead><tbody>${body||'<tr><td colspan="6">لا توجد حركات مالية في هذه الفترة</td></tr>'}</tbody></table><div class="report-final-box" style="border-top:4px solid ${balClr}"><div>صافي الحساب الحالي</div><h2 style="color:${balClr};margin:4px 0"><span dir="ltr" style="display:inline-block">${bal<0?'−':bal>0?'+':''}${fmt(Math.abs(bal))}</span> ${esc(S().currency)}</h2><b>${balLbl}</b><div class="small mut" style="margin-top:4px">عدد الحركات: <b class="num-ltr">${rows.length}</b></div></div>`;
   preview={title:'كشف حساب الموظف — '+e.name,returnView:'employeeDetail',returnSub:id,phone:e.phone||'',html,landscape:false,kind:'employeeStatement',entityId:id};
   view='preview';
   sub='';
@@ -3309,17 +3483,21 @@ function employeeStatementPreview(id,fromDate='',toDate='',keepFilter=false){
 function printEmployeeStatement(id){
   let e=get('employees',id);
   if(!e)return;
-  let z=employeeSummary(id),bal=z.balance,balClr=bal>0?'#b42318':bal<0?'#087f5b':'#475569',run=0,rows=[...z.moves].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((x,i)=>{
-    run=r(run+(x.type==='paid'?N(x.amount):-N(x.amount)));
-    return `<tr><td>${i+1}</td><td dir="ltr" style="white-space:nowrap;text-align:center">${dateStr(x.date)}</td><td>${x.type==='paid'?'مبلغ صُرف للموظف':'مبلغ مرتجع للخزينة'}</td><td>${esc((x.method?'طريقة الدفع: '+x.method+' — ':'')+(x.notes||'—'))}</td><td style="text-align:center"><b dir="ltr" style="display:inline-block;color:${x.type==='paid'?'#b42318':'#087f5b'}">${x.type==='paid'?'−':'+'}${fmt(x.amount)}</b></td><td style="text-align:center"><b dir="ltr" style="display:inline-block">${run<0?'−':run>0?'+':''}${fmt(Math.abs(run))}</b></td></tr>`
+  let z=employeeSummary(id),bal=z.balance,balClr=bal>0?'#b42318':bal<0?'#087f5b':'#475569',run=0;
+  let balDelta=x=>x.type==='paid'?N(x.amount):x.type==='returned'?-N(x.amount):0;
+  let rows=[...z.moves].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((x,i)=>{
+    run=r(run+balDelta(x));
+    let clr=x.type==='salary_due'?'#b45309':(x.type==='paid'||x.type==='salary_paid')?'#b42318':'#087f5b';
+    let sign=x.type==='salary_due'?'':(x.type==='paid'||x.type==='salary_paid')?'−':'+';
+    return `<tr><td>${i+1}</td><td dir="ltr" style="white-space:nowrap;text-align:center">${dateStr(x.date)}</td><td>${employeeMoveLabel(x.type)}</td><td>${esc((x.method?'طريقة الدفع: '+x.method+' — ':'')+(x.notes||'—'))}</td><td style="text-align:center"><b dir="ltr" style="display:inline-block;color:${clr}">${sign}${fmt(x.amount)}</b></td><td style="text-align:center"><b dir="ltr" style="display:inline-block">${run<0?'−':run>0?'+':''}${fmt(Math.abs(run))}</b></td></tr>`
   }).join('');
   let w=createPrintPopup();
   if(!w)return toast('اسمح بفتح نافذة الطباعة',true);
-  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>كشف حساب الموظف ${esc(e.name)}</title><style>body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;padding:20px;color:#172033}h2,h3{text-align:center;margin:4px 0}.sub{text-align:center;font-size:12px;color:#475569;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;background:#f1f3f5;padding:12px;border-radius:8px;margin:12px 0;font-size:13px}.note{font-size:12px;color:#64748b;margin:6px 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:7px;text-align:right;font-size:12.5px}th{background:#f1f5f9}.fin{margin-top:14px;padding:12px;border-radius:8px;background:#f8fafc;border-top:4px solid ${balClr};text-align:center;break-inside:avoid}@media print{@page{size:A4 portrait;margin:10mm}body{padding:0}}</style><h2>${esc(BRAND)}</h2><div class="sub">${esc(S().address||'قرية الشعراوي - حوش عيسى - البحيرة')} | <span dir="ltr">${esc(S().phone||'01141720035')}</span></div><h3>كشف حساب الموظف</h3><div class="grid"><div><b>الموظف:</b> ${esc(e.name)}</div><div><b>الهاتف:</b> <span dir="ltr">${esc(e.phone||'—')}</span></div><div><b>العنوان:</b> ${esc(e.address||'—')}</div><div><b>المهام:</b> ${esc(e.jobTasks||'—')}</div><div><b>إجمالي المصروف:</b> <b dir="ltr" style="color:#b42318">${m(z.paid)}</b></div><div><b>إجمالي المرتجع:</b> <b dir="ltr" style="color:#087f5b">${m(z.returned)}</b></div></div><div class="note">جميع الأرقام داخل الجدول بعملة (${esc(S().currency)}).</div><table><thead><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>ملحوظة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center">لا توجد حركات مالية</td></tr>'}</tbody></table><div class="fin"><div>صافي الحساب الحالي</div><h2 dir="ltr" style="color:${balClr}">${bal<0?'−':bal>0?'+':''}${fmt(Math.abs(bal))} ${esc(S().currency)}</h2><div class="note">عدد الحركات: <b>${z.moves.length}</b></div></div><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>`);
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>كشف حساب الموظف ${esc(e.name)}</title><style>body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;padding:20px;color:#172033}h2,h3{text-align:center;margin:4px 0}.sub{text-align:center;font-size:12px;color:#475569;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;background:#f1f3f5;padding:12px;border-radius:8px;margin:12px 0;font-size:13px}.note{font-size:12px;color:#64748b;margin:6px 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:7px;text-align:right;font-size:12.5px}th{background:#f1f5f9}.fin{margin-top:14px;padding:12px;border-radius:8px;background:#f8fafc;border-top:4px solid ${balClr};text-align:center;break-inside:avoid}@media print{@page{size:A4 portrait;margin:10mm}body{padding:0}}</style><h2>${esc(BRAND)}</h2><div class="sub">${esc(S().address||'قرية الشعراوي - حوش عيسى - البحيرة')} | <span dir="ltr">${esc(S().phone||'01141720035')}</span></div><h3>كشف حساب الموظف</h3><div class="grid"><div><b>الموظف:</b> ${esc(e.name)}</div><div><b>الهاتف:</b> <span dir="ltr">${esc(e.phone||'—')}</span></div><div><b>الراتب الشهري:</b> ${N(e.salary)>0?m(N(e.salary)):'—'}</div><div><b>رواتب مستحقة (مرتجعة):</b> <b style="color:#b45309">${m(Math.max(0,z.salaryBalance))}</b></div><div><b>إجمالي المصروف:</b> <b dir="ltr" style="color:#b42318">${m(z.paid)}</b></div><div><b>إجمالي المرتجع:</b> <b dir="ltr" style="color:#087f5b">${m(z.returned)}</b></div></div><div class="note">جميع الأرقام داخل الجدول بعملة (${esc(S().currency)}). حركات الرواتب لا تدخل ضمن مديونية الموظف.</div><table><thead><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>ملحوظة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center">لا توجد حركات مالية</td></tr>'}</tbody></table><div class="fin"><div>صافي الحساب الحالي</div><h2 dir="ltr" style="color:${balClr}">${bal<0?'−':bal>0?'+':''}${fmt(Math.abs(bal))} ${esc(S().currency)}</h2><div class="note">عدد الحركات: <b>${z.moves.length}</b></div></div><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>`);
   w.document.close()
 }
 let cashFilter='الكل',cashFrom='',cashTo='',cashMethodFilter='الكل',cashSourceFilter='الكل';
-const CASH_CATEGORIES=['عام','تشغيل المعرض','نقل وشحن','صيانة','مشتريات','مصاريف إدارية','إيرادات أخرى','مصروفات أخرى'];
+const CASH_CATEGORIES=['عام','تشغيل المعرض','رواتب','نقل وشحن','صيانة','مشتريات','مصاريف إدارية','إيرادات أخرى','مصروفات أخرى'];
 function cashCategoryField(value='عام'){return `<label class="field"><span>تصنيف الحركة</span><select id="ccategory">${CASH_CATEGORIES.map(v=>`<option value="${v}" ${v===(value||'عام')?'selected':''}>${v}</option>`).join('')}</select></label>`}
 function cashSourceLabel(x){
   if(!x?.sourceType)return 'حركة يدوية';
