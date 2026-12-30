@@ -43,7 +43,7 @@ function saveCurrency(ok){
 }
 function alertSettings(){
   let s=S();
-  openSheet('إعدادات التنبيهات',toggle('alertOn','تفعيل التنبيهات',s.alerts)+`<div class="line"></div><b>أنواع التذكيرات المستهدفة</b>`+toggle('abefore','تذكير قبل الموعد',s.before,'إشعار مسبق قبل استحقاق القسط بيوم أو أكثر')+field('abdays','عدد أيام التذكير',s.beforeDays,'number')+toggle('adue','تذكير يوم الاستحقاق',s.due)+toggle('alate','تذكير عند التأخر',s.late)+field('atime','وقت التنبيه اليومي',s.time,'time','وقت التنبيه اليومي')+toggle('agroup','دمج وتجميع الإشعارات',s.group)+btn('حفظ إعدادات التنبيهات','saveAlerts()','full')+`<p class="small mut">في نسخة أندرويد تُجدول الإشعارات لثلاثين يوماً قادمة وتتجدد كلما فتحت التطبيق. قد يؤخرها الهاتف قليلاً لتوفير البطارية.</p>`)
+  openSheet('إعدادات التنبيهات',toggle('alertOn','تفعيل التنبيهات',s.alerts)+`<div class="line"></div><b>أنواع التذكيرات المستهدفة</b>`+toggle('abefore','تذكير قبل الموعد',s.before,'إشعار مسبق قبل استحقاق القسط بيوم أو أكثر')+field('abdays','عدد أيام التذكير',s.beforeDays,'number')+toggle('adue','تذكير يوم الاستحقاق',s.due)+toggle('alate','تذكير عند التأخر',s.late)+field('atime','وقت التنبيه اليومي',s.time,'time','وقت التنبيه اليومي')+toggle('agroup','دمج وتجميع الإشعارات',s.group)+btn('حفظ إعدادات التنبيهات','saveAlerts()','full')+`<div style="height:8px"></div>`+btn('إرسال إشعار تجريبي الآن','testDueNotification()','out full')+`<p class="small mut">في نسخة أندرويد تُجدول الإشعارات لثلاثين يوماً قادمة وتتجدد كلما فتحت التطبيق. قد يؤخرها الهاتف قليلاً لتوفير البطارية.</p>`)
 }
 function saveAlerts(){
   Object.assign(S(),{alerts:C('alertOn'),before:C('abefore'),beforeDays:Math.max(1,N(V('abdays'))),due:C('adue'),late:C('alate'),group:C('agroup'),time:V('atime')});
