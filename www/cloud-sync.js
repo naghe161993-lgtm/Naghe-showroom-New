@@ -554,7 +554,25 @@ function subscribeCloudUpdates() {
       showCloudNotice('وصل تحديث جديد من هاتف آخر وتم تطبيقه.');
     } catch(e) { showCloudNotice('تعذر تطبيق التحديث السحابي: '+e.message,true); }
     firstSnapshot=false;
-  }, err=>{setServerConnection(navigator.onLine?'error':'offline',err?.message||'');showCloudNotice('انقطع الاتصال بالمزامنة: '+err.message,true);});
+  }, err=>{
+    const offline = isOfflineError(err);
+    if (offline) {
+      syncPhase='offline';
+      syncDetail='لا يوجد اتصال بالإنترنت — بياناتك محفوظة محليًا وستتم المزامنة تلقائيًا عند عودة الشبكة.';
+      setServerConnection('offline', '');
+      emitCloudStatus();
+      showCloudNotice('لا يوجد اتصال بالإنترنت — بياناتك محفوظة محليًا وستتم المزامنة تلقائيًا عند عودة الشبكة.', false);
+    } else {
+      setServerConnection('error', err?.message||'');
+      showCloudNotice('انقطع الاتصال بالمزامنة: '+(err?.message||'خطأ غير معروف'), true);
+    }
+  });
+}
+
+function isOfflineError(e) {
+  const code = String(e?.code || '').toLowerCase();
+  const msg = String(e?.message || '').toLowerCase();
+  return !navigator.onLine || code === 'unavailable' || msg.includes('offline') || msg.includes('network');
 }
 
 async function startCloud(user) {
@@ -639,10 +657,21 @@ async function startCloud(user) {
     if (dirty) { clearTimeout(timer); timer=setTimeout(()=>uploadLocal(false),500); }
   } catch(e) {
     cloudReady=false;
-    syncPhase=navigator.onLine?'error':'offline'; protectionPaused=false; syncDetail=navigator.onLine?'تعذر التحقق من النسخة السحابية؛ لم نعلن الاتصال ناجحًا.':'لا يوجد إنترنت؛ البيانات المحلية محفوظة.';
-    setServerConnection(navigator.onLine?'error':'offline',e?.message||e?.code||''); emitCloudStatus();
-    const msg = e.code==='permission-denied' ? 'رفضت قواعد Firestore الوصول. يجب ضبط قواعد الأمان لحساب المعرض.' : (e.message||e.code||'خطأ غير معروف');
-    showCloudNotice('تعذر بدء المزامنة: '+msg,true);
+    protectionPaused=false;
+    if (isOfflineError(e)) {
+      syncPhase='offline';
+      syncDetail='لا يوجد اتصال بالإنترنت — بياناتك محفوظة محليًا وستتم المزامنة تلقائيًا عند عودة الشبكة.';
+      setServerConnection('offline', '');
+      emitCloudStatus();
+      showCloudNotice('لا يوجد اتصال بالإنترنت — بياناتك محفوظة محليًا وستتم المزامنة تلقائيًا عند عودة الشبكة.', false);
+    } else {
+      syncPhase='error';
+      syncDetail='تعذر التحقق من النسخة السحابية؛ لم نعلن الاتصال ناجحًا.';
+      setServerConnection('error', e?.message||e?.code||'');
+      emitCloudStatus();
+      const msg = e?.code==='permission-denied' ? 'رفضت قواعد Firestore الوصول. يجب ضبط قواعد الأمان لحساب المعرض.' : (e?.message||e?.code||'خطأ غير معروف');
+      showCloudNotice('تعذر بدء المزامنة: '+msg, true);
+    }
   } finally { cloudStarting=false; emitCloudStatus(); }
 }
 
