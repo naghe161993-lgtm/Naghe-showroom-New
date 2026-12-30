@@ -563,23 +563,23 @@ function saveMoneyAuditSnapshot(){
 }
 function moneyAuditPreview(){
   let a=computeMoneyAudit(),cur=esc(S().currency);
-  let row=(lbl,val,clr='')=>`<tr><td>${lbl}</td><td style="text-align:center"><b dir="ltr" style="color:${clr||'#1e293b'}">${fmt(val)} ${cur}</b></td></tr>`;
+  let row=(lbl,val,clr='',bold=false)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13.5px"><span style="${bold?'font-weight:700;':''}color:#334155">${lbl}</span><b dir="ltr" style="white-space:nowrap;color:${clr||'#1e293b'}">${fmt(val)} ${cur}</b></div>`;
   let html=docTop('تقرير جرد الأموال وصافي المركز المالي','—',a.date)+
-    `<h3>أولًا: ما نملكه (الأصول)</h3><table style="width:100%"><tbody>`+
+    `<h3 style="text-align:right;margin:10px 0 6px;color:#087f5b">أولًا: ما نملكه (الأصول)</h3><div style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff">`+
     row('النقد والمحافظ',a.totalCash,'#087f5b')+
     row(`المخزون المتاح بالتكلفة (${a.invCount} وحدة)`,a.invCost)+
     row('متبقي عقود الأقساط عند العملاء',a.contractDebt)+
     row('متبقي مبيعات الكاش الآجل',a.cashDebt)+
     row('مستحق لنا عند التجار والموردين',a.supplierReceivable)+
     row('سُلف ومبالغ لدى الموظفين',a.empAdvances)+
-    row('<b>إجمالي الأصول</b>',a.totalAssets,'#087f5b')+
-    `</tbody></table><h3>ثانيًا: المستحق علينا (الالتزامات)</h3><table style="width:100%"><tbody>`+
+    row('إجمالي الأصول',a.totalAssets,'#087f5b',true)+
+    `</div><h3 style="text-align:right;margin:12px 0 6px;color:#b42318">ثانيًا: المستحق علينا (الالتزامات)</h3><div style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff">`+
     row('مستحق للتجار والموردين',a.supplierPayable,'#b42318')+
-    row('رواتب مرتجعة مستحقة للموظفين',a.empSalaryDue,'#b45309')+
+    row('رواتب مستحقة للموظفين',a.empSalaryDue,'#b45309')+
     row('مبالغ زائدة محصلة من العملاء (آجل)',a.customerOverpay)+
     row('مبالغ زائدة محصلة (بيع مباشر)',a.unitOverpay)+
-    row('<b>إجمالي الالتزامات</b>',a.totalLiabilities,'#b42318')+
-    `</tbody></table><div class="report-final-box" style="border-top:4px solid ${a.netWorth>=0?'#087f5b':'#b42318'}"><div>صافي المركز المالي الكلي</div><h2 style="color:${a.netWorth>=0?'#087f5b':'#b42318'};margin:4px 0"><span dir="ltr">${a.netWorth<0?'−':''}${fmt(Math.abs(a.netWorth))}</span> ${cur}</h2><div class="small mut">الصافي السائل الفوري (النقد − الالتزامات): <b dir="ltr">${a.liquidNet<0?'−':''}${fmt(Math.abs(a.liquidNet))} ${cur}</b></div></div>`;
+    row('إجمالي الالتزامات',a.totalLiabilities,'#b42318',true)+
+    `</div><div class="report-final-box" style="border-top:4px solid ${a.netWorth>=0?'#087f5b':'#b42318'}"><div>صافي المركز المالي الكلي</div><h2 style="color:${a.netWorth>=0?'#087f5b':'#b42318'};margin:4px 0"><span dir="ltr">${a.netWorth<0?'−':''}${fmt(Math.abs(a.netWorth))}</span> ${cur}</h2><div class="small mut">الصافي السائل الفوري (النقد − الالتزامات): <b dir="ltr">${a.liquidNet<0?'−':''}${fmt(Math.abs(a.liquidNet))} ${cur}</b></div></div>`;
   preview={title:'جرد الأموال وصافي المركز المالي',returnView:'moneyAudit',returnSub:'',phone:'',html,landscape:false,kind:'moneyAudit',entityId:''};
   view='preview';sub='';closeAll();render();window.scrollTo(0,0);
 }

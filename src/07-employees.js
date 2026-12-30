@@ -345,8 +345,16 @@ function payrollPage(){
   let totalPaidMonth=r(sum(rows.filter(x=>x.mst.status==='paid').map(x=>x.mst.paidAmt)));
   let totalUnpaidMonth=r(sum(rows.filter(x=>x.mst.status==='due'||x.mst.status==='unrecorded').map(x=>Number(x.e.salary||0))));
   let cards=rows.map(({e,z,mst})=>{
-    let net=z.actualNet,payBtn=mst.status!=='paid'?`<button type="button" class="pill-action-btn is-pay" onclick="employeeSalaryPayForm('${esc(e.id)}','${mk}','',true)">${I('wallet')}<span>صرف الراتب</span></button>`:`<button type="button" class="pill-action-btn" onclick="employeeSalaryReceipt('${esc(mst.paidRows[0].id)}')">${I('print')}<span>إيصال الراتب</span></button>`;
-    return `<article class="card"><div class="row between" onclick="go('employeeDetail','${esc(e.id)}')" style="cursor:pointer"><div><b>${esc(e.name)}</b><div class="small mut">راتب: <b class="num-ltr">${fmt(e.salary)}</b> • موعد الصرف: يوم ${Number(e.salaryDay)||1}</div></div><span class="badge ${mst.cls}">${mst.label}</span></div><div class="employee-list-metrics is-3" style="margin-top:8px"><div><small>سُلف عليه</small><b class="red num-ltr">${fmt(Math.max(0,z.balance))}</b></div><div><small>رواتب مستحقة</small><b class="orange num-ltr">${fmt(Math.max(0,z.salaryBalance))}</b></div><div><small>الرصيد الفعلي</small><b class="${net<0?'red':net>0?'green':''} num-ltr">${net<0?'−':''}${fmt(Math.abs(net))}</b></div></div><div style="margin-top:8px">${payBtn}</div></article>`;
+    let net=z.actualNet;
+    let badgeStyle=mst.status==='paid'
+      ?'background:#DCFCE7;color:#166534;border:1px solid #86EFAC'
+      :(mst.status==='due'||mst.status==='unrecorded')
+        ?'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D'
+        :'background:#E2E8F0;color:#334155;border:1px solid #CBD5E1';
+    let payBtn=mst.status!=='paid'
+      ?`<button type="button" class="btn full good" onclick="employeeSalaryPayForm('${esc(e.id)}','${mk}','',true)">${I('wallet')} <span>صرف الراتب</span></button>`
+      :`<button type="button" class="btn full out" onclick="employeeSalaryReceipt('${esc(mst.paidRows[0].id)}')">${I('print')} <span>إيصال الراتب</span></button>`;
+    return `<article class="card"><div class="row between" onclick="go('employeeDetail','${esc(e.id)}')" style="cursor:pointer;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(e.name)}</b><div class="small mut" style="margin-top:2px">راتب: <b class="num-ltr">${fmt(e.salary)}</b> • موعد الصرف: يوم ${Number(e.salaryDay)||1}</div></div><span style="display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;${badgeStyle}">${mst.label}</span></div><div class="employee-list-metrics is-3" style="margin-top:10px"><div><small>سُلف عليه</small><b class="red num-ltr">${fmt(Math.max(0,z.balance))}</b></div><div><small>رواتب مستحقة</small><b class="orange num-ltr">${fmt(Math.max(0,z.salaryBalance))}</b></div><div><small>الرصيد الفعلي</small><b class="${net<0?'red':net>0?'green':''} num-ltr">${net<0?'−':''}${fmt(Math.abs(net))}</b></div></div><div style="margin-top:10px">${payBtn}</div></article>`;
   }).join('');
   page(header('رواتب الشهر','',`go('employees')`),`
     <section class="report-hub-hero">
@@ -357,7 +365,7 @@ function payrollPage(){
         <div><small>لم يُصرف بعد</small><b class="negative num-ltr">${fmt(totalUnpaidMonth)} ${cur}</b></div>
       </div>
     </section>
-    <div class="card"><label class="field"><span>اختر الشهر</span><input class="input" type="month" value="${esc(mk)}" onchange="payrollMonth=this.value||today().slice(0,7);render()"></label></div>
+    <div class="card"><label class="field" style="margin:0"><span style="display:block;text-align:right;margin-bottom:6px;font-weight:700">اختر الشهر</span><input class="input" type="month" value="${esc(mk)}" onchange="payrollMonth=this.value||today().slice(0,7);render()"></label></div>
     ${cards||empty('لا يوجد موظفون برواتب محددة','users','افتح ملف أي موظف وحدد له الراتب الشهري وموعد الصرف ليظهر هنا تلقائيًا.')}
   `,true);
 }
@@ -367,15 +375,16 @@ function employeeSalaryReceipt(moveId){
   let e=get('employees',x.employeeId);
   if(!e)return toast('الموظف غير موجود',true);
   let cur=esc(S().currency),base=Number(x.baseSalary??x.amount??0),bonus=Number(x.bonus||0),ded=Number(x.deduction||0),adv=Number(x.advanceDeducted||0),cashOut=Number(x.cashOut??Math.max(0,Number(x.amount||0)-adv));
+  let rRow=(lbl,val,clr='#0f172a',bold=false)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #e2e8f0;font-size:14px"><span style="${bold?'font-weight:700;':''}color:#334155">${lbl}</span><b dir="ltr" style="white-space:nowrap;color:${clr};font-size:14.5px">${val}</b></div>`;
   let html=docTop('إيصال استلام راتب','—',x.date||today())+
     `<div class="tile trader-report-grid2"><div><b>الموظف:</b> ${esc(e.name)}</div><div><b>عن شهر:</b> ${salaryMonthLabel(x.monthKey||salaryMonthKey(x.date))}</div><div><b>تاريخ الصرف:</b> ${dateStr(x.date)}</div><div><b>طريقة الدفع:</b> ${esc(x.method||'نقدي')}</div></div>`+
-    `<table style="width:100%"><tbody>`+
-    `<tr><td>الراتب الأساسي</td><td style="text-align:center"><b dir="ltr">${fmt(base)} ${cur}</b></td></tr>`+
-    (bonus>0?`<tr><td>مكافأة / عمولة (+)</td><td style="text-align:center"><b dir="ltr" style="color:#087f5b">+${fmt(bonus)} ${cur}</b></td></tr>`:'')+
-    (ded>0?`<tr><td>خصم / غياب (−)</td><td style="text-align:center"><b dir="ltr" style="color:#b42318">−${fmt(ded)} ${cur}</b></td></tr>`:'')+
-    `<tr><td><b>صافي الراتب المستحق</b></td><td style="text-align:center"><b dir="ltr">${fmt(x.amount)} ${cur}</b></td></tr>`+
-    (adv>0?`<tr><td>سلفة مخصومة تلقائيًا (−)</td><td style="text-align:center"><b dir="ltr" style="color:#b42318">−${fmt(adv)} ${cur}</b></td></tr>`:'')+
-    `</tbody></table>`+
+    `<div style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;margin:12px 0">`+
+    rRow('الراتب الأساسي',`${fmt(base)} ${cur}`,'#0f172a',false)+
+    (bonus>0?rRow('مكافأة / عمولة (+)',`+${fmt(bonus)} ${cur}`,'#087f5b',false):'')+
+    (ded>0?rRow('خصم / غياب (−)',`−${fmt(ded)} ${cur}`,'#b42318',false):'')+
+    rRow('صافي الراتب المستحق',`${fmt(x.amount)} ${cur}`,'#0f172a',true)+
+    (adv>0?rRow('سلفة مخصومة تلقائيًا (−)',`−${fmt(adv)} ${cur}`,'#b42318',true):'')+
+    `</div>`+
     `<div class="report-final-box" style="border-top:4px solid #087f5b"><div>الصافي المدفوع فعليًا من الخزينة</div><h2 style="color:#087f5b;margin:4px 0"><span dir="ltr">${fmt(cashOut)}</span> ${cur}</h2>${x.notes?`<div class="small mut">${esc(x.notes)}</div>`:''}</div>`;
   preview={title:'إيصال راتب — '+e.name,returnView:'employeeDetail',returnSub:e.id,phone:e.phone||'',html,landscape:false,kind:'employeeStatement',entityId:e.id};
   view='preview';sub='';closeAll();render();window.scrollTo(0,0);
