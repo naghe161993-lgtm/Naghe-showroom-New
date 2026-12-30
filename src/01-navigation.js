@@ -61,9 +61,33 @@ function returnFromCustomerPreview(){
   }
   return false
 }
+function returnFromSpecialPreview(){
+  if(view!=='preview'||!preview)return false;
+  if(preview.kind==='moneyAudit'){
+    preview=null;
+    view='moneyAudit';
+    sub='';
+    closeAll();
+    render();
+    window.scrollTo(0,0);
+    return true;
+  }
+  if(preview.kind==='employeeStatement'&&preview.entityId){
+    let eidBack=preview.entityId;
+    preview=null;
+    view='employeeDetail';
+    sub=eidBack;
+    closeAll();
+    render();
+    window.scrollTo(0,0);
+    return true;
+  }
+  return false;
+}
 function backPage(){
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
+  if(returnFromSpecialPreview()){return}
   if(returnFromWizardStep()){return}
   if(traderMemoryActive&&traderBackMemory.length){traderBackPage();return}
   if(view==='units')rememberProductUnitsView();
@@ -75,6 +99,7 @@ function backPage(){
 window.addEventListener('popstate',()=>{
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
+  if(returnFromSpecialPreview()){return}
   if(returnFromWizardStep()){return}
   if(traderMemoryActive&&traderBackMemory.length){restoreTraderMemory();return}
   if(view==='units')rememberProductUnitsView();
