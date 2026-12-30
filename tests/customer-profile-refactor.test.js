@@ -11,7 +11,7 @@ function bodyOf(name, nextName) {
   return source.slice(start, end);
 }
 
-assert(source.includes("APP_VERSION='2.27.2'"), 'app version must be 2.27.2');
+assert(source.includes("APP_VERSION='2.27.3'"), 'app version must be 2.27.3');
 assert(source.includes("KEY='nageh_installments_v1'"), 'existing database key must remain unchanged');
 
 // Summary calculation preserves two independent ledgers and never folds their details together.
