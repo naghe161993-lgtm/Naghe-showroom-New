@@ -4,7 +4,8 @@ function header(t,actions='',back='',brand=false){
 }
 function nav(){return `<div class="bottom"><div class="nav">${[['home','home','الرئيسية'],['reports','chart','التقارير'],['manage','grid','الإدارة'],['settings','gear','الضبط']].map(([k,i,t])=>`<button class="${view===k?'on':''}" onclick="go('${k}')" title="${t}" aria-label="${t}"><span class="ic">${I(i)}</span><span class="nav-lbl">${t}</span></button>`).join('')}</div></div>`}
 function page(head,body,root=false,fab=''){
-  app.innerHTML=head+`<main class="wrap ${root?'home-wrap':''}">${body}</main>`+(fab?`<button class="fab" style="--fab:${root?'72px':'36px'}" onclick="${fab[1]}">${fab[0]}</button>`:'')+(root?nav():'');
+  const showNav=root&&['home','reports','manage','settings'].includes(view);
+  app.innerHTML=head+`<main class="wrap ${showNav?'home-wrap':''}">${body}</main>`+(fab?`<button class="fab" style="--fab:${showNav?'72px':'24px'}" onclick="${fab[1]}">${fab[0]}</button>`:'')+(showNav?nav():'');
   applyAppTheme(getAppTheme(),getAppDarkMode());
   hydrateMedia()
 }
@@ -220,11 +221,11 @@ function homeDueStatus(inst,lateCount){
 }
 function contractCard(c){
   let u=customer(c),li=lateInfo(c),nx=next(c),st=homeDueStatus(nx,li.n);
-  return `<article class="card home-ccard ${st}" onclick="showContract('${c.id}')"><div class="home-ccard-top">${customerAvatar(u,44)}<div class="home-ccard-id"><b class="home-ccard-name">${esc(u.name)}</b><span class="home-ccard-item">${esc(c.item||'')}</span></div>${li.n?`<span class="badge home-late-badge">متأخر ${fmt(li.n)}</span>`:''}</div><div class="home-ccard-rem"><span class="mut small">المتبقي</span><b class="home-ccard-amount">${m(remain(c))}</b></div>${S().compact?'':`<div class="home-ccard-prog">${progress(paid(c)+disc(c),c.total)}<b class="home-ccard-pct">${pct(paid(c)+disc(c),c.total)}%</b></div><div class="home-ccard-next ${st}"><span class="home-ccard-next-lbl">${I('calendar')}<span>القسط القادم</span></span><b class="home-ccard-next-date">${nx?dateStr(nx.date):'مكتمل'}</b>${li.n?`<button class="btn bad home-ccard-remind" onclick="event.stopPropagation();remindSheet('${c.id}')">تذكير</button>`:''}</div>`}</article>`
+  return `<article class="card home-ccard ${st}" onclick="showContract('${c.id}')"><div class="home-ccard-top">${customerAvatar(u,44)}<div class="home-ccard-id"><b class="home-ccard-name">${esc(u.name)}</b><span class="home-ccard-item">${esc(c.item||'')}</span></div>${li.n?`<span class="badge home-late-badge">متأخر ${fmt(li.n)}</span>`:''}</div><div class="home-ccard-rem"><span class="mut small">المتبقي</span><b class="home-ccard-amount">${m(remain(c))}</b></div>${S().compact?'':`<div class="home-ccard-prog">${progress(paid(c)+disc(c),c.total)}<b class="home-ccard-pct">${pct(paid(c)+disc(c),c.total)}%</b></div><div class="home-ccard-next ${st}"><span class="home-ccard-next-lbl">${I('calendar')}<span class="home-ccard-next-stack"><span>القسط القادم</span><b class="home-ccard-next-date">${nx?dateStr(nx.date):'مكتمل'}</b></span></span><span class="home-ccard-next-side">${nx?`<b class="home-ccard-next-amt">${m(irem(nx))}</b>`:''}${li.n?`<button class="btn bad home-ccard-remind" onclick="event.stopPropagation();remindSheet('${c.id}')">تذكير</button>`:''}</span></div>`}</article>`
 }
 function customerCard(cs){
   let u=customer(cs[0]),rem=sum(cs.map(remain)),li=sum(cs.map(c=>lateInfo(c).n)),lt=sum(cs.map(c=>lateInfo(c).amount)),nx=cs.map(next).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date))[0],st=homeDueStatus(nx,li);
-  return `<article class="card home-ccard ${st}"><div class="home-ccard-top" onclick="${u.id?`openCustomer('${u.id}')`:`showContract('${cs[0].id}')`}"><div class="home-ccard-av">${customerAvatar(u,44)}</div><div class="home-ccard-id"><b class="home-ccard-name">${esc(u.name)}</b><span class="home-ccard-item">${fmt(cs.length)} عقد${lt?` • متأخر: ${m(lt)}`:''}</span></div>${li?`<span class="badge home-late-badge">متأخر ${fmt(li)}</span>`:''}</div><div class="home-ccard-rem"><span class="mut small">إجمالي المتبقي</span><b class="home-ccard-amount">${m(rem)}</b></div>${S().compact?'':`<div class="home-ccard-next ${st}"><span class="home-ccard-next-lbl">${I('calendar')}<span>أقرب قسط</span></span><b class="home-ccard-next-date">${nx?dateStr(nx.date):'—'}</b></div><div class="home-ccard-sublist">${cs.map(c=>`<div class="row between" onclick="event.stopPropagation();showContract('${c.id}')"><span class="small">${esc(c.item||'')}</span><b class="small home-num">${m(remain(c))}</b></div>`).join('')}</div>`}</article>`
+  return `<article class="card home-ccard ${st}"><div class="home-ccard-top" onclick="${u.id?`openCustomer('${u.id}')`:`showContract('${cs[0].id}')`}"><div class="home-ccard-av">${customerAvatar(u,44)}</div><div class="home-ccard-id"><b class="home-ccard-name">${esc(u.name)}</b><span class="home-ccard-item">${fmt(cs.length)} عقد${lt?` • متأخر: ${m(lt)}`:''}</span></div>${li?`<span class="badge home-late-badge">متأخر ${fmt(li)}</span>`:''}</div><div class="home-ccard-rem"><span class="mut small">إجمالي المتبقي</span><b class="home-ccard-amount">${m(rem)}</b></div>${S().compact?'':`<div class="home-ccard-next ${st}"><span class="home-ccard-next-lbl">${I('calendar')}<span class="home-ccard-next-stack"><span>أقرب قسط</span><b class="home-ccard-next-date">${nx?dateStr(nx.date):'—'}</b></span></span>${nx?`<b class="home-ccard-next-amt">${m(irem(nx))}</b>`:''}</div><div class="home-ccard-sublist">${cs.map(c=>`<div class="row between" onclick="event.stopPropagation();showContract('${c.id}')"><span class="small">${esc(c.item||'')}</span><b class="small home-num">${m(remain(c))}</b></div>`).join('')}</div>`}</article>`
 }
 
 const CASH_METHOD_ROWS=[['نقدي','نقدية بالصندوق','المبالغ المسجلة نقدًا'],['تحويل كاش','محفظة كاش','التحويلات عبر كاش'],['تحويل انستا','إنستا باي','التحويلات عبر إنستا باي'],['تحويل بنكي','أموال بنكية','التحويلات البنكية']];
@@ -428,3 +429,47 @@ function manage(){
   `;
   page(`<header class="manage-centered-header"><h1>لوحة الإدارة</h1></header>`,`<div class="manage-dashboard">${body}</div>`,true);
 }
+
+/* === Swipe Navigation between 4 main tabs === */
+(function(){
+  const MAIN_TABS=['home','reports','manage','settings'];
+  let sx=0,sy=0,st=0,tracking=false;
+  const isScrollableX=el=>{
+    while(el&&el!==document.body){
+      if(el.matches&&el.matches('input,textarea,select,[data-no-swipe]'))return true;
+      const cs=typeof getComputedStyle==='function'?getComputedStyle(el):null;
+      if(cs&&(cs.overflowX==='auto'||cs.overflowX==='scroll')&&el.scrollWidth>el.clientWidth+4)return true;
+      el=el.parentElement;
+    }
+    return false;
+  };
+  if(typeof document==='undefined')return;
+  document.addEventListener('touchstart',e=>{
+    tracking=false;
+    if(!MAIN_TABS.includes(view))return;
+    if(typeof modalStack!=='undefined'&&modalStack.length)return;
+    if(!e.touches||e.touches.length!==1)return;
+    if(isScrollableX(e.target))return;
+    sx=e.touches[0].clientX;
+    sy=e.touches[0].clientY;
+    st=Date.now();
+    tracking=true;
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!tracking)return;
+    tracking=false;
+    if(!MAIN_TABS.includes(view))return;
+    if(typeof modalStack!=='undefined'&&modalStack.length)return;
+    if(!e.changedTouches||!e.changedTouches.length)return;
+    const dx=e.changedTouches[0].clientX-sx;
+    const dy=e.changedTouches[0].clientY-sy;
+    const dt=Date.now()-st;
+    if(dt>700||Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.6)return;
+    const idx=MAIN_TABS.indexOf(view);
+    // RTL: swipe right (dx > 0) -> next tab on the left; swipe left (dx < 0) -> previous tab on the right
+    const nextIdx=dx>0?idx+1:idx-1;
+    if(nextIdx>=0&&nextIdx<MAIN_TABS.length){
+      go(MAIN_TABS[nextIdx]);
+    }
+  },{passive:true});
+})();
