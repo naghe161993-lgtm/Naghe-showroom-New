@@ -5193,3 +5193,29 @@ html[data-theme].dark body #app .cash-breakdown-item .sym svg{
   color:var(--gold,var(--p))!important;
   stroke:var(--gold,var(--p))!important;
 }
+/* Next installment amount layout (stacked date + bold amount) */
+.home-ccard-next-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  line-height:1.2;
+}
+.home-ccard-next-side{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+}
+.home-ccard-next-amt{
+  font-size:15px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.home-ccard-next.is-ok .home-ccard-next-amt{color:#15803D!important;}
+html[data-theme].dark .home-ccard-next.is-ok .home-ccard-next-amt{color:#86EFAC!important;}
+.home-ccard-next.is-soon .home-ccard-next-amt{color:#B45309!important;}
+html[data-theme].dark .home-ccard-next.is-soon .home-ccard-next-amt{color:#FCD34D!important;}
+.home-ccard-next.is-late .home-ccard-next-amt{color:#B91C1C!important;}
+html[data-theme].dark .home-ccard-next.is-late .home-ccard-next-amt{color:#FCA5A5!important;}
