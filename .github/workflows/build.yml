@@ -26,7 +26,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: package.json
 
-      # 3. إعداد Java (الإصدار v5 بدون gradle cache لأن مجلد android يُنشأ لاحقًا)
+      # 3. إعداد Java
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
@@ -53,7 +53,53 @@ jobs:
 
           npm install --save-dev --legacy-peer-deps @capacitor/assets
 
-      # 6. التحقق من تثبيت الحزم
+      # 6. تجميع Firebase وإضافة الطباعة محليًا للعمل بدون CDN
+      - name: Bundle Offline Vendor Dependencies
+        run: |
+          npm install --no-save --legacy-peer-deps firebase@11.1.0 esbuild
+          mkdir -p www/vendor
+
+          cat > .printer-entry.js <<'JS'
+          import { Printer } from '@bcyesil/capacitor-plugin-printer';
+          window.NagehPrinter = Printer;
+          JS
+          npx esbuild .printer-entry.js --bundle --format=esm --minify --outfile=www/vendor/printer.bundle.js
+          rm -f .printer-entry.js
+
+          cat > .firebase-entry.js <<'JS'
+          export { initializeApp } from 'firebase/app';
+          export {
+            getAuth,
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            signOut,
+            setPersistence,
+            browserLocalPersistence
+          } from 'firebase/auth';
+          export {
+            getFirestore,
+            doc,
+            collection,
+            getDoc,
+            getDocFromServer,
+            getDocs,
+            deleteDoc,
+            setDoc,
+            onSnapshot,
+            runTransaction,
+            serverTimestamp,
+            query,
+            where
+          } from 'firebase/firestore';
+          JS
+          npx esbuild .firebase-entry.js --bundle --format=esm --minify --outfile=www/vendor/firebase-sdk.js
+          rm -f .firebase-entry.js
+
+          test -s www/vendor/printer.bundle.js
+          test -s www/vendor/firebase-sdk.js
+          ls -lh www/vendor/
+
+      # 7. التحقق من تثبيت الحزم
       - name: Verify NPM Dependencies
         run: |
           npm ls @capacitor/core \
@@ -67,7 +113,7 @@ jobs:
             @bcyesil/capacitor-plugin-printer \
             @capacitor/assets
 
-      # 7. التحقق من صورة الأيقونة
+      # 8. التحقق من صورة الأيقونة
       - name: Verify App Icon Source
         run: |
           if [ ! -s resources/icon.png ]; then
@@ -77,7 +123,7 @@ jobs:
           echo "App icon source found"
           file resources/icon.png
 
-      # 8. ضبط HTTPS وإعدادات الإشعارات
+      # 9. ضبط HTTPS وإعدادات الإشعارات
       - name: Configure Capacitor HTTPS
         run: |
           node <<'NODE'
@@ -94,7 +140,7 @@ jobs:
           console.log('HTTPS configured');
           NODE
 
-      # 9. إنشاء Android ومزامنة الإضافات
+      # 10. إنشاء Android ومزامنة الإضافات
       - name: Add and Sync Android
         run: |
           if [ ! -d android ]; then
@@ -102,7 +148,7 @@ jobs:
           fi
           npx cap sync android
 
-      # 10. مزامنة versionName و versionCode تلقائيًا من www/main.js ورقم البناء
+      # 11. مزامنة versionName و versionCode تلقائيًا من www/main.js ورقم البناء
       - name: Sync Android Version
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -124,7 +170,7 @@ jobs:
           console.log(`Synced Android version: ${verName} (${verCode})`);
           NODE
 
-      # 11. توليد أيقونات التطبيق وأيقونة الإشعارات
+      # 12. توليد أيقونات التطبيق وأيقونة الإشعارات
       - name: Generate Android App Icons
         run: npx capacitor-assets generate --android
 
@@ -145,7 +191,7 @@ jobs:
           </vector>
           XML
 
-      # 12. التحقق من تسجيل الإضافات الأصلية
+      # 13. التحقق من تسجيل الإضافات الأصلية
       - name: Verify Native Plugins
         run: |
           node <<'NODE'
@@ -170,7 +216,7 @@ jobs:
           console.log('All required plugins registered:', names);
           NODE
 
-      # 13. إضافة صلاحيات Android وتعطيل allowBackup لحماية البيانات المحلية
+      # 14. إضافة صلاحيات Android وتعطيل allowBackup لحماية البيانات المحلية
       - name: Configure Android Permissions and Security
         run: |
           node <<'NODE'
@@ -199,7 +245,7 @@ jobs:
           console.log('Android permissions and allowBackup=false configured');
           NODE
 
-      # 14. التأكد من أسرار التوقيع وتجهيز المفتاح
+      # 15. التأكد من أسرار التوقيع وتجهيز المفتاح
       - name: Verify Signing Secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -220,7 +266,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/release-key.jks"
           test -s "$GITHUB_WORKSPACE/release-key.jks"
 
-      # 15. بناء APK الموقع
+      # 16. بناء APK الموقع
       - name: Build Signed Release APK
         working-directory: android
         env:
@@ -235,12 +281,12 @@ jobs:
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
-      # 16. تنظيف مفتاح التوقيع دائمًا
+      # 17. تنظيف مفتاح التوقيع دائمًا
       - name: Cleanup Keystore
         if: always()
         run: rm -f "$GITHUB_WORKSPACE/release-key.jks"
 
-      # 17. التحقق من ملف APK ورفعه
+      # 18. التحقق من ملف APK ورفعه
       - name: Verify Release APK
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
