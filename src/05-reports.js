@@ -84,6 +84,7 @@ function reports(){
     <div class="report-hub-period"><span>من ${dateStr(f)} إلى ${dateStr(t)}</span><span>${periodCash.length} حركة نقدية</span></div>
   </section>
   <section class="report-hub-period-picker period-strip-wrap"><label class="period-year-pill" aria-label="اختر السنة">${I('calendar')}<select onchange="reportYear=Number(this.value);render()">${Array.from({length:16},(_,i)=>new Date().getFullYear()+5-i).map(yy=>`<option value="${yy}" ${yy===y?'selected':''}>${yy}</option>`).join('')}</select></label><div class="period-scroll-strip" role="tablist" aria-label="اختر الشهر"><button type="button" class="chip ${all?'on':''}" onclick="reportScope='all';render()">الكل</button>${Array.from({length:12},(_,i)=>monthChip(i+1)).join('')}</div></section>
+  <div style="margin:10px 0 4px"><button type="button" class="btn full good" onclick="go('moneyAudit')">${I('wallet')} <span>جرد الأموال وصافي المركز المالي</span></button></div>
   <div class="report-hub-section-title"><b>مؤشرات المعرض</b><small>الأرصدة الحالية وليست حركة الفترة</small></div>
   <div class="report-hub-indicators">
     <button class="report-hub-indicator" onclick="reportFilter('cashDebt')"><small>مديونيات مبيعات الكاش</small><b class="red">${fmt(cashDebt)}</b><span>${cashDebtRows.length} عميل مدين</span></button>
@@ -462,3 +463,122 @@ function dataAudit(){
   openSheet('فحص سلامة بيانات المعرض',`<div class="backup-audit-result ${issues.length?'bad':'good'}"><b>${issues.length?'تم العثور على ملاحظات تحتاج مراجعة':'لم تظهر مشكلات بنيوية في الفحص الأولي'}</b><small>الفحص للقراءة فقط — لم يتم تعديل أي سجل أو رصيد.</small></div><div class="grid2">${stat('إجمالي السجلات المفحوصة',fmt(total),'blue')}${stat('الملاحظات',fmt(issues.length),issues.length?'orange':'green')}</div><div class="card"><b>نتائج المراجعة</b>${issues.length?issues.map(x=>`<div class="audit-issue">${I('info')}<span>${esc(x)}</span></div>`).join(''):'<p class="small green">المجموعات الأساسية وروابطها الأولية تبدو سليمة.</p>'}</div><div class="card"><b>عدد السجلات حسب القسم</b>${counts.filter(x=>x[1]>0).map(([k,n])=>`<div class="row between audit-count"><span>${esc(k)}</span><b>${fmt(n)}</b></div>`).join('')||'<p class="small mut">لا توجد سجلات.</p>'}</div><p class="small mut">هذا الفحص لا يُعد تدقيقًا محاسبيًا نهائيًا ولا يعيد احتساب الأرصدة؛ يعرض مؤشرات تركيبية وروابط مفقودة فقط. راجع كل ملاحظة قبل اتخاذ أي إجراء.</p>${btn('إعادة الفحص','dataAudit()','out full')}`)
 }
 
+
+
+const MONEY_AUDIT_KEY='nageh_money_audit_v1';
+function loadMoneyAuditHistory(){try{let x=JSON.parse(localStorage.getItem(MONEY_AUDIT_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return []}}
+function saveMoneyAuditHistory(arr){try{localStorage.setItem(MONEY_AUDIT_KEY,JSON.stringify(arr.slice(0,30)))}catch(_){}}
+let moneyAuditDraftActual={};
+function computeMoneyAudit(){
+  let wallets=(typeof walletSummaryRows==='function'?walletSummaryRows():[]).map(w=>({method:w.method,balance:r(N(w.balance))}));
+  let totalCash=r(sum(wallets.map(w=>w.balance)));
+  let invCost=r(sum((db.products||[]).flatMap(p=>(typeof unitsForMaterial==='function'?unitsForMaterial(p.id).filter(isUnitInStock):[])).map(u=>N(u.cost))));
+  let invCount=(db.products||[]).reduce((t,p)=>t+(typeof unitsForMaterial==='function'?unitsForMaterial(p.id).filter(isUnitInStock).length:0),0);
+  let contractDebt=r(sum((db.contracts||[]).map(c=>Math.max(0,N(remain(c))))));
+  let allLedgers=(db.customers||[]).map(u=>({u,d:ledgerData(u.id)})).filter(x=>x.d);
+  let cashDebt=r(sum(allLedgers.filter(x=>x.d.balance>0.001).map(x=>N(x.d.balance))));
+  let customerOverpay=r(sum(allLedgers.filter(x=>x.d.balance<-0.001).map(x=>Math.abs(N(x.d.balance)))));
+  let unitOverpay=r(sum((db.productUnits||[]).map(u=>typeof unitSaleOverpayment==='function'?N(unitSaleOverpayment(u)):N(u.saleOverpayment||0))));
+  let supplierBalances=(db.suppliers||[]).map(x=>supplierBalance(x.id));
+  let supplierReceivable=r(sum(supplierBalances.map(x=>Math.max(0,N(x)))));
+  let supplierPayable=r(sum(supplierBalances.map(x=>Math.max(0,-N(x)))));
+  let empSummaries=(db.employees||[]).map(x=>employeeSummary(x.id));
+  let empAdvances=r(sum(empSummaries.map(x=>Math.max(0,N(x.balance)))));
+  let empSalaryDue=r(sum(empSummaries.map(x=>Math.max(0,N(x.salaryBalance)))));
+  let totalAssets=r(totalCash+invCost+contractDebt+cashDebt+supplierReceivable+empAdvances);
+  let totalLiabilities=r(supplierPayable+empSalaryDue+customerOverpay+unitOverpay);
+  let netWorth=r(totalAssets-totalLiabilities);
+  let liquidNet=r(totalCash-totalLiabilities);
+  return {date:today(),wallets,totalCash,invCost,invCount,contractDebt,cashDebt,supplierReceivable,supplierPayable,empAdvances,empSalaryDue,customerOverpay,unitOverpay,totalAssets,totalLiabilities,netWorth,liquidNet};
+}
+function moneyAuditPage(){
+  let a=computeMoneyAudit(),cur=esc(S().currency),hist=loadMoneyAuditHistory(),last=hist[0]||null;
+  let totalActual=0,hasActualInput=false;
+  a.wallets.forEach(w=>{
+    if(Object.prototype.hasOwnProperty.call(moneyAuditDraftActual,w.method)&&moneyAuditDraftActual[w.method]!==''){
+      totalActual=r(totalActual+N(moneyAuditDraftActual[w.method]));
+      hasActualInput=true;
+    }else{
+      totalActual=r(totalActual+w.balance);
+    }
+  });
+  let cashDiff=hasActualInput?r(totalActual-a.totalCash):0;
+  let diffCls=Math.abs(cashDiff)<0.01?'green':cashDiff>0?'blue':'red';
+  let diffLbl=Math.abs(cashDiff)<0.01?'متطابق تمامًا مع الدفتر':cashDiff>0?'زيادة نقدية عن الدفتر':'عجز نقدي عن الدفتر';
+  let prevDelta=last?r(a.netWorth-N(last.netWorth)):null;
+  let walletRowsHtml=a.wallets.map((w,i)=>{
+    let val=Object.prototype.hasOwnProperty.call(moneyAuditDraftActual,w.method)?moneyAuditDraftActual[w.method]:'';
+    let wDiff=val!==''?r(N(val)-w.balance):null;
+    let dHtml=wDiff===null?'<small class="mut">—</small>':`<small class="${Math.abs(wDiff)<0.01?'green':wDiff>0?'blue':'red'} num-ltr">${wDiff>0?'+':wDiff<0?'−':''}${fmt(Math.abs(wDiff))}</small>`;
+    return `<div class="tile" style="margin-bottom:8px"><div class="row between"><b>${esc(w.method)}</b><span class="num-ltr">الرصيد الدفتري: <b>${fmt(w.balance)}</b> ${cur}</span></div><div class="row between" style="gap:8px;margin-top:6px"><input class="input" type="number" step="any" placeholder="الجرد الفعلي (${esc(w.method)})" value="${esc(val)}" oninput="moneyAuditDraftActual['${esc(w.method)}']=this.value" onchange="render()" style="flex:1"><div style="min-width:78px;text-align:center">${dHtml}</div></div></div>`;
+  }).join('');
+  let histHtml=hist.length?hist.slice(0,10).map(h=>`<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><div><b class="num-ltr">${dateStr(h.date)}</b><div class="small mut">أصول: ${fmt(h.totalAssets)} • التزامات: ${fmt(h.totalLiabilities)}</div></div><b class="num-ltr ${N(h.netWorth)>=0?'green':'red'}">${fmt(h.netWorth)} ${cur}</b></div>`).join(''):`<div class="small mut" style="text-align:center;padding:8px">لا توجد لقطات جرد محفوظة بعد.</div>`;
+  page(header('جرد الأموال وصافي المركز',ib('print','moneyAuditPreview()','معاينة وطباعة الجرد'),"go('reports')"),
+  `<section class="report-hub-hero">
+    <div class="report-hub-head"><div><small>صافي ما نملكه فعليًا اليوم</small><b>المركز المالي الكلي</b></div><span class="report-hub-icon">${I('wallet')}</span></div>
+    <div class="report-hub-balance"><strong class="num-ltr">${a.netWorth<0?'−':''}${fmt(Math.abs(a.netWorth))}</strong><small>${cur}</small></div>
+    <div class="report-hub-cash-metrics">
+      <div><small>إجمالي ما نملكه</small><b class="positive num-ltr">+${fmt(a.totalAssets)}</b></div>
+      <div><small>المستحق علينا</small><b class="negative num-ltr">−${fmt(a.totalLiabilities)}</b></div>
+      <div><small>الصافي السائل الفوري</small><b class="num-ltr">${a.liquidNet<0?'−':''}${fmt(Math.abs(a.liquidNet))}</b></div>
+    </div>
+    ${prevDelta!==null?`<div class="report-hub-period"><span>مقارنة بآخر جرد (${dateStr(last.date)})</span><b class="num-ltr">${prevDelta>0?'+':prevDelta<0?'−':''}${fmt(Math.abs(prevDelta))} ${cur}</b></div>`:`<div class="report-hub-period"><span>حساب لحظي مباشر</span><span>${dateStr(a.date)}</span></div>`}
+  </section>
+  <div class="section green">أولًا: ما نملكه — الأصول (${fmt(a.totalAssets)} ${cur})</div>
+  <div class="card">
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>النقد والمحافظ (${a.wallets.length})</span><b class="green num-ltr">${fmt(a.totalCash)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>المخزون المتاح بالتكلفة (${a.invCount} وحدة)</span><b class="num-ltr">${fmt(a.invCost)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>متبقي عقود الأقساط عند العملاء</span><b class="num-ltr">${fmt(a.contractDebt)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>متبقي مبيعات الكاش الآجل</span><b class="num-ltr">${fmt(a.cashDebt)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>مستحق لنا عند التجار والموردين</span><b class="num-ltr">${fmt(a.supplierReceivable)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0"><span>سُلف ومبالغ لدى الموظفين</span><b class="num-ltr">${fmt(a.empAdvances)} ${cur}</b></div>
+  </div>
+  <div class="section red">ثانيًا: المستحق علينا — الالتزامات (${fmt(a.totalLiabilities)} ${cur})</div>
+  <div class="card">
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>مستحق للتجار والموردين</span><b class="red num-ltr">${fmt(a.supplierPayable)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>رواتب مرتجعة مستحقة للموظفين</span><b class="orange num-ltr">${fmt(a.empSalaryDue)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>مبالغ زائدة محصلة من العملاء (آجل)</span><b class="num-ltr">${fmt(a.customerOverpay)} ${cur}</b></div>
+    <div class="row between" style="padding:6px 0"><span>مبالغ زائدة محصلة (بيع مباشر)</span><b class="num-ltr">${fmt(a.unitOverpay)} ${cur}</b></div>
+  </div>
+  <div class="section">الجرد الفعلي للنقد والمحافظ (مطابقة الدرج)</div>
+  <div class="card">
+    <div class="small mut" style="margin-bottom:8px">أدخل المبلغ الفعلي الموجود في كل محفظة الآن لمقارنته مع الرصيد الدفتري:</div>
+    ${walletRowsHtml}
+    ${hasActualInput?`<div class="tile" style="text-align:center;margin-top:8px"><div class="small mut">الفرق الإجمالي بين الفعلي والدفتري</div><b class="${diffCls} num-ltr" style="font-size:18px">${cashDiff>0?'+':cashDiff<0?'−':''}${fmt(Math.abs(cashDiff))} ${cur}</b><div class="small ${diffCls}">${diffLbl}</div></div>`:''}
+  </div>
+  <div class="grid2" style="margin:10px 0">
+    ${btn('حفظ جرد اليوم','saveMoneyAuditSnapshot()','good full')}
+    ${btn('معاينة وطباعة','moneyAuditPreview()','out full')}
+  </div>
+  <div class="section">سجل الجرود المحفوظة (${hist.length})</div>
+  <div class="card">${histHtml}</div>`,true)
+}
+function saveMoneyAuditSnapshot(){
+  let a=computeMoneyAudit(),hist=loadMoneyAuditHistory();
+  hist.unshift({date:a.date,savedAt:new Date().toISOString(),totalCash:a.totalCash,invCost:a.invCost,contractDebt:a.contractDebt,cashDebt:a.cashDebt,supplierReceivable:a.supplierReceivable,empAdvances:a.empAdvances,supplierPayable:a.supplierPayable,empSalaryDue:a.empSalaryDue,totalAssets:a.totalAssets,totalLiabilities:a.totalLiabilities,netWorth:a.netWorth,liquidNet:a.liquidNet});
+  saveMoneyAuditHistory(hist);
+  toast('تم حفظ لقطة جرد الأموال لليوم');
+  render();
+}
+function moneyAuditPreview(){
+  let a=computeMoneyAudit(),cur=esc(S().currency);
+  let row=(lbl,val,clr='')=>`<tr><td>${lbl}</td><td style="text-align:center"><b dir="ltr" style="color:${clr||'#1e293b'}">${fmt(val)} ${cur}</b></td></tr>`;
+  let html=docTop('تقرير جرد الأموال وصافي المركز المالي','—',a.date)+
+    `<h3>أولًا: ما نملكه (الأصول)</h3><table style="width:100%"><tbody>`+
+    row('النقد والمحافظ',a.totalCash,'#087f5b')+
+    row(`المخزون المتاح بالتكلفة (${a.invCount} وحدة)`,a.invCost)+
+    row('متبقي عقود الأقساط عند العملاء',a.contractDebt)+
+    row('متبقي مبيعات الكاش الآجل',a.cashDebt)+
+    row('مستحق لنا عند التجار والموردين',a.supplierReceivable)+
+    row('سُلف ومبالغ لدى الموظفين',a.empAdvances)+
+    row('<b>إجمالي الأصول</b>',a.totalAssets,'#087f5b')+
+    `</tbody></table><h3>ثانيًا: المستحق علينا (الالتزامات)</h3><table style="width:100%"><tbody>`+
+    row('مستحق للتجار والموردين',a.supplierPayable,'#b42318')+
+    row('رواتب مرتجعة مستحقة للموظفين',a.empSalaryDue,'#b45309')+
+    row('مبالغ زائدة محصلة من العملاء (آجل)',a.customerOverpay)+
+    row('مبالغ زائدة محصلة (بيع مباشر)',a.unitOverpay)+
+    row('<b>إجمالي الالتزامات</b>',a.totalLiabilities,'#b42318')+
+    `</tbody></table><div class="report-final-box" style="border-top:4px solid ${a.netWorth>=0?'#087f5b':'#b42318'}"><div>صافي المركز المالي الكلي</div><h2 style="color:${a.netWorth>=0?'#087f5b':'#b42318'};margin:4px 0"><span dir="ltr">${a.netWorth<0?'−':''}${fmt(Math.abs(a.netWorth))}</span> ${cur}</h2><div class="small mut">الصافي السائل الفوري (النقد − الالتزامات): <b dir="ltr">${a.liquidNet<0?'−':''}${fmt(Math.abs(a.liquidNet))} ${cur}</b></div></div>`;
+  preview={title:'جرد الأموال وصافي المركز المالي',returnView:'moneyAudit',returnSub:'',phone:'',html,landscape:false,kind:'moneyAudit',entityId:''};
+  view='preview';sub='';closeAll();render();window.scrollTo(0,0);
+}
