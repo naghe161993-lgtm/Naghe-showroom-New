@@ -1,6 +1,4 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, getDocFromServer, getDocs, deleteDoc, setDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+import { initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, getFirestore, doc, collection, getDoc, getDocFromServer, getDocs, deleteDoc, setDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from './vendor/firebase-sdk.js';
 
 // إعداد Firebase الخاص بتطبيق معرض الناجح
 const firebaseConfig = {
