@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.2';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.3';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -7141,17 +7141,18 @@ function printTradeInReport(id) {
   </div>`;
   openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
 }
-/* v2.27.2 — Theme-aware in-app picker for every HTML select.
-   Android WebView draws native <select> popups outside the WebView page layer,
-   so CSS/color-scheme alone cannot reliably theme those option windows.
-   This delegated picker keeps the real select in the DOM and only replaces
-   its opening UI; value, selectedIndex and normal input/change events remain. */
+/* v2.27.3 — Theme-aware in-app picker for every HTML select.
+   The Android WebView's native popup is suppressed on pointer-down, but the
+   custom dialog is opened only after pointer-up/click dispatch has completed.
+   This avoids the opening tap landing on the newly-created backdrop and
+   immediately closing the dialog. The original select remains the data source. */
 (function installNagehThemeSelectPicker(){
   'use strict';
   if(typeof document==='undefined'||!document.body||document.__nagehSelectPickerInstalled)return;
   document.__nagehSelectPickerInstalled=true;
 
   let root=null,activeSelect=null,optionButtons=[];
+  let pendingPointer=null,openingBackdropGuard=null,pointerSequence=0,lastPointerSelect=null,lastPointerSelectUntil=0;
 
   function findSelect(target){
     let node=target;
@@ -7185,6 +7186,13 @@ function printTradeInReport(id) {
     root.innerHTML='<div class="nageh-select-backdrop" data-picker-close="1"></div><section class="nageh-select-dialog" role="dialog" aria-modal="true" aria-labelledby="nageh-select-title"><header class="nageh-select-head"><h2 id="nageh-select-title"></h2><button type="button" class="nageh-select-close" aria-label="إغلاق" data-picker-close="1">×</button></header><div class="nageh-select-search-wrap"><input class="nageh-select-search" type="search" autocomplete="off" placeholder="ابحث في الخيارات..." aria-label="ابحث في الخيارات"></div><div class="nageh-select-options" role="listbox"></div></section>';
     document.body.appendChild(root);
     root.addEventListener('click',function(event){
+      // Ignore the original tap if a WebView retargets it to any part of the
+      // newly inserted dialog (backdrop or option), not just the backdrop.
+      if(isOpeningGestureClick(event)){
+        event.preventDefault();
+        if(event.stopPropagation)event.stopPropagation();
+        return;
+      }
       const close=event.target&&event.target.closest?event.target.closest('[data-picker-close]'):null;
       if(close){event.preventDefault();closePicker(true);return;}
       const button=event.target&&event.target.closest?event.target.closest('.nageh-select-option'):null;
@@ -7196,6 +7204,17 @@ function printTradeInReport(id) {
     const search=root.querySelector('.nageh-select-search');
     search.addEventListener('input',filterOptions);
     return root;
+  }
+
+  function isOpeningGestureClick(event){
+    const guard=openingBackdropGuard;
+    if(!guard)return false;
+    const now=Date.now();
+    if(now>guard.until){openingBackdropGuard=null;return false;}
+    const x=Number(event.clientX||0),y=Number(event.clientY||0);
+    const samePoint=Math.abs(x-guard.x)<=6&&Math.abs(y-guard.y)<=6;
+    if(samePoint){openingBackdropGuard=null;return true;}
+    return false;
   }
 
   function filterOptions(){
@@ -7211,7 +7230,7 @@ function printTradeInReport(id) {
   }
 
   function openPicker(select){
-    if(!select||select.disabled||select.multiple||!select.options||!select.options.length)return false;
+    if(!select||!select.isConnected||select.disabled||select.multiple||!select.options||!select.options.length)return false;
     const ui=ensureRoot();
     activeSelect=select;
     const title=ui.querySelector('#nageh-select-title');
@@ -7264,7 +7283,10 @@ function printTradeInReport(id) {
     ui.setAttribute('data-theme',document.documentElement.getAttribute('data-theme')||'emerald');
     ui.classList.toggle('dark',document.documentElement.classList.contains('dark'));
     const selected=optionButtons.find(button=>Number(button.dataset.optionIndex)===select.selectedIndex);
-    if(selected)requestAnimationFrame(()=>{try{selected.scrollIntoView({block:'nearest'});}catch(_){}});
+    if(selected&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{
+      if(!root||root.hidden||!selected.isConnected)return;
+      try{selected.scrollIntoView({block:'nearest'});}catch(_){}
+    });
     return true;
   }
 
@@ -7289,36 +7311,87 @@ function printTradeInReport(id) {
     select.selectedIndex=index;
     closePicker(false);
     if(changed){
-      try{select.dispatchEvent(new Event('input',{bubbles:true}));}catch(_){/* older WebView */}
-      try{select.dispatchEvent(new Event('change',{bubbles:true}));}catch(_){/* older WebView */}
+      try{select.dispatchEvent(new Event('input',{bubbles:true}));}catch(_){}
+      try{select.dispatchEvent(new Event('change',{bubbles:true}));}catch(_){}
     }
-    try{select.focus({preventScroll:true});}catch(_){try{select.focus();}catch(__){}}
+    if(select.isConnected){
+      try{select.focus({preventScroll:true});}catch(_){try{select.focus();}catch(__){}}
+    }
   }
 
-  function intercept(event){
+  function validSelect(select){return !!(select&&!select.disabled&&!select.multiple&&select.options&&select.options.length);}
+
+  function onPointerDown(event){
     const select=findSelect(event.target);
-    if(!select||select.disabled||select.multiple)return;
+    if(!validSelect(select))return;
+    if(event.button!==undefined&&event.button!==0)return;
+    // Cancel Android's native popup, but don't insert an overlay while this
+    // pointer sequence is still in progress.
     if(event.cancelable)event.preventDefault();
     if(event.stopPropagation)event.stopPropagation();
-    if(root&&!root.hidden&&activeSelect===select)return;
-    openPicker(select);
+    pendingPointer={select,pointerId:event.pointerId,sequence:++pointerSequence,x:Number(event.clientX||0),y:Number(event.clientY||0)};
   }
 
-  // Pointer-down interception is early enough to prevent Android WebView from
-  // launching its native white popup. Click is a fallback for older WebViews.
-  document.addEventListener('pointerdown',intercept,true);
-  document.addEventListener('click',intercept,true);
+  function onPointerUp(event){
+    const pending=pendingPointer;
+    if(!pending)return;
+    if(pending.pointerId!==undefined&&event.pointerId!==undefined&&pending.pointerId!==event.pointerId)return;
+    pendingPointer=null;
+    lastPointerSelect=pending.select;
+    lastPointerSelectUntil=Date.now()+1000;
+    openingBackdropGuard={x:Number(event.clientX||pending.x),y:Number(event.clientY||pending.y),until:Date.now()+400,sequence:pending.sequence};
+    // A task boundary lets the original pointerup/click finish before the
+    // full-screen backdrop is placed above the page.
+    setTimeout(()=>{
+      if(pending.sequence!==pointerSequence||!pending.select.isConnected)return;
+      openPicker(pending.select);
+    },0);
+  }
+
+  function onPointerCancel(event){
+    if(!pendingPointer)return;
+    if(pendingPointer.pointerId!==undefined&&event.pointerId!==undefined&&pendingPointer.pointerId!==event.pointerId)return;
+    pendingPointer=null;
+    lastPointerSelect=null;
+    lastPointerSelectUntil=0;
+    pointerSequence++;
+  }
+
+  function onClick(event){
+    const select=findSelect(event.target);
+    if(!validSelect(select))return;
+    // Pointer-based activation is handled after pointerup. A detail=0 click is
+    // an accessibility/legacy keyboard activation and needs its own fallback.
+    if(event.cancelable)event.preventDefault();
+    if(event.stopPropagation)event.stopPropagation();
+    if(event.detail===0&&!pendingPointer){
+      if(root&&!root.hidden)return;
+      setTimeout(()=>openPicker(select),0);
+      return;
+    }
+    // Fallback for older browsers without Pointer Events. Do not open twice
+    // when this click belongs to the pointer sequence already handled above.
+    if(event.detail>0&&!pendingPointer){
+      if(lastPointerSelect===select&&Date.now()<=lastPointerSelectUntil)return;
+      setTimeout(()=>openPicker(select),0);
+    }
+  }
+
+  document.addEventListener('pointerdown',onPointerDown,true);
+  document.addEventListener('pointerup',onPointerUp,true);
+  document.addEventListener('pointercancel',onPointerCancel,true);
+  document.addEventListener('click',onClick,true);
   document.addEventListener('keydown',function(event){
     if(root&&!root.hidden&&event.key==='Escape'){event.preventDefault();closePicker(true);return;}
     const select=findSelect(event.target);
-    if(!select||select.disabled||select.multiple)return;
+    if(!validSelect(select))return;
     if(['Enter',' ','ArrowDown'].includes(event.key)){
       event.preventDefault();
+      event.stopPropagation();
       openPicker(select);
     }
   },true);
 
-  // A physical Android Back press must close the picker, not navigate away.
   if(typeof window!=='undefined'&&typeof window.nagehHandleHardwareBack==='function'){
     const previousBack=window.nagehHandleHardwareBack;
     window.nagehHandleHardwareBack=function(){if(closePicker(true))return;return previousBack.apply(this,arguments);};
