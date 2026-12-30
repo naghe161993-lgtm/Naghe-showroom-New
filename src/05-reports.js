@@ -482,9 +482,10 @@ function computeMoneyAudit(){
   let supplierBalances=(db.suppliers||[]).map(x=>supplierBalance(x.id));
   let supplierReceivable=r(sum(supplierBalances.map(x=>Math.max(0,N(x)))));
   let supplierPayable=r(sum(supplierBalances.map(x=>Math.max(0,-N(x)))));
+  if(typeof autoAccrueSalaries==='function')autoAccrueSalaries(true);
   let empSummaries=(db.employees||[]).map(x=>employeeSummary(x.id));
-  let empAdvances=r(sum(empSummaries.map(x=>Math.max(0,N(x.balance)))));
-  let empSalaryDue=r(sum(empSummaries.map(x=>Math.max(0,N(x.salaryBalance)))));
+  let empAdvances=r(sum(empSummaries.map(x=>Math.max(0,-N(x.actualNet??-x.balance)))));
+  let empSalaryDue=r(sum(empSummaries.map(x=>Math.max(0,N(x.actualNet??x.salaryBalance)))));
   let totalAssets=r(totalCash+invCost+contractDebt+cashDebt+supplierReceivable+empAdvances);
   let totalLiabilities=r(supplierPayable+empSalaryDue+customerOverpay+unitOverpay);
   let netWorth=r(totalAssets-totalLiabilities);
