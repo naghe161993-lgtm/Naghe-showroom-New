@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.9';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.11';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -354,7 +354,9 @@ function returnFromSpecialPreview(){
   }
   return false;
 }
+function isAppLocked(){return typeof appIsLocked!=='undefined'&&!!appIsLocked}
 function backPage(){
+  if(isAppLocked())return;
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
   if(returnFromSpecialPreview()){return}
@@ -367,6 +369,7 @@ function backPage(){
   restoreNavigationView(previous)
 }
 window.addEventListener('popstate',()=>{
+  if(isAppLocked()){try{history.pushState({nagehLocked:true},'')}catch(_){/* history API may be restricted */}return}
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
   if(returnFromSpecialPreview()){return}
@@ -376,7 +379,7 @@ window.addEventListener('popstate',()=>{
   let previous=navigationStack.pop();
   if(previous){restoreNavigationView(previous)}else if(view!=='home'){view='home';sub='';query='';render();window.scrollTo(0,0)}
 });
-window.nagehHandleHardwareBack=()=>{try{backPage()}catch(e){console.warn('Internal back navigation failed',e)}};
+window.nagehHandleHardwareBack=()=>{if(isAppLocked())return;try{backPage()}catch(e){console.warn('Internal back navigation failed',e)}};
 function customerAvatar(u,size=46){
   const n=Number(size)||46,style=`width:${n}px;height:${n}px;`;
   return u&&u.profilePhotoData
@@ -629,7 +632,7 @@ function listForView(){
   if(view==='logs')return logsHTML();
   return ''
 }
-function render(){switch(view){case'home':return home();case'archive':case'search':return page(header(view==='archive'?'أرشيف العقود':'البحث الشامل','',"go('home')"),searchbox('بحث شامل في الزبائن والكفلاء والتجار والعمال والمواد والوحدات والعقود والحركات...')+`<div class="small mut" style="margin:8px 2px">بحث شامل في جميع سجلات المعرض</div><div id="list">${listForView()}</div>`);case'manage':return manage();case'records':return records();case'trash':return trashPage();case'wizard':return wizard();case'detail':return detail();case'partnerDetail':return partnerDetail();case'reports':return reports();case'moneyAudit':return moneyAuditPage();case'logs':return logsPage();case'report':return reportPage();case'settings':return settings();case'printSettings':return printSettings();case'shareSettings':return shareSettings();case'alerts':return alerts();case'preview':return previewPage();case'customer':return customerPage();case'cash':return cashPage();case'suppliers':return suppliersPage();case'employees':return employeesPage();case'payroll':return payrollPage();case'employeeDetail':return employeeDetail(sub);case'cashDebts':return cashDebtsPage();case'units':return productUnitsPage();case'stockValuation':return stockValuationPage();case'stockHistory':return stockHistoryPage();case'stocktake':return stocktakePage();case'paperwork':return paperworkPage();case'trustReceipts':return trustReceiptsPage();case'tradeIns':return tradeInsPage();}}
+function render(){if(isAppLocked())return;switch(view){case'home':return home();case'archive':case'search':return page(header(view==='archive'?'أرشيف العقود':'البحث الشامل','',"go('home')"),searchbox('بحث شامل في الزبائن والكفلاء والتجار والعمال والمواد والوحدات والعقود والحركات...')+`<div class="small mut" style="margin:8px 2px">بحث شامل في جميع سجلات المعرض</div><div id="list">${listForView()}</div>`);case'manage':return manage();case'records':return records();case'trash':return trashPage();case'wizard':return wizard();case'detail':return detail();case'partnerDetail':return partnerDetail();case'reports':return reports();case'moneyAudit':return moneyAuditPage();case'logs':return logsPage();case'report':return reportPage();case'settings':return settings();case'printSettings':return printSettings();case'shareSettings':return shareSettings();case'alerts':return alerts();case'preview':return previewPage();case'customer':return customerPage();case'cash':return cashPage();case'suppliers':return suppliersPage();case'employees':return employeesPage();case'payroll':return payrollPage();case'employeeDetail':return employeeDetail(sub);case'cashDebts':return cashDebtsPage();case'units':return productUnitsPage();case'stockValuation':return stockValuationPage();case'stockHistory':return stockHistoryPage();case'stocktake':return stocktakePage();case'paperwork':return paperworkPage();case'trustReceipts':return trustReceiptsPage();case'tradeIns':return tradeInsPage();}}
 const types={products:{name:'المواد',single:'مادة',icon:'box',desc:'دليل المنتجات والأسعار',color:'#047857'},customers:{name:'الزبائن',single:'زبون',icon:'users',desc:'سجلات الزبائن والحسابات',color:'#065F46'},partners:{name:'المساهمون',single:'مساهم',icon:'money',desc:'رؤوس الأموال والمستثمرون',color:'#C59B27'},guarantors:{name:'الكفلاء',single:'كفيل',icon:'shield',desc:'الضامنون والكفالات',color:'#0D9488'},contracts:{name:'العقود',single:'عقد',icon:'file'}};
 function manage(){
   ensureUnitInventoryMigration();
@@ -4438,7 +4441,7 @@ function clearPinFailures(){
   try{localStorage.removeItem('nageh_pin_fail_count_v1');localStorage.removeItem('nageh_pin_lock_until_v1');localStorage.removeItem('nageh_pin_lock_level_v1')}catch(_){/* in-memory counters are also cleared */}
 }
 function lockPage(){
-  if(!appIsLocked){lockSnapshot={view,sub,query,scrollY:window.scrollY||0,modalStack:structuredClone(modalStack)};}
+  if(!appIsLocked){lockSnapshot={view,sub,query,scrollY:window.scrollY||0,modalStack:structuredClone(modalStack)};try{if(!history.state||!history.state.nagehLocked)history.pushState({nagehLocked:true},'')}catch(_){/* history API may be restricted */}}
   appIsLocked=true;
   clearTimeout(lockIdleTimer);
   applyAppTheme(getAppTheme(),getAppDarkMode());
@@ -4501,6 +4504,7 @@ function handleLockVisibility(){
     return
   }
   let elapsed=lockLastBackgroundAt?Date.now()-lockLastBackgroundAt:0,mins=Math.max(0,Number(S().autoLockMinutes??5));
+  if(S().pinHash&&appIsLocked){lockPendingOnResume=false;if(typeof document!=='undefined'&&!document.querySelector('.nageh-lock-screen'))lockPage();return}
   if(S().pinHash&&!appIsLocked&&(lockPendingOnResume||(mins>0&&elapsed>=mins*60000))){lockPendingOnResume=false;lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,350);return}
   lockPendingOnResume=false;
   scheduleAppAutoLock()
@@ -5336,6 +5340,7 @@ function restoreNavigationView(previous){
   requestAnimationFrame(()=>window.scrollTo(0,state?.scrollY||0))
 }
 function go(v,s=''){
+  if(typeof appIsLocked!=='undefined'&&appIsLocked)return;
   rememberInventoryScreens();
   if(view==='units'&&v!=='units')rememberProductUnitsView();
   if(view==='suppliers'&&v!=='suppliers'){traderBackMemory=[];traderMemoryActive=false;traderScreen='list';currentTraderId=null}
@@ -6065,7 +6070,7 @@ function saveContract(){
   let u=unitById(d.unitId),p=u&&get('products',u.productId);
   if(!u||!p||String(d.productId||u.productId)!==String(u.productId))return toast('الوحدة أو المادة المحددة غير متطابقة',true);
   let oldContract=d.edit?structuredClone(con(d.id)):null,was=!!d.edit,oldUnitId=oldContract?.unitId,previous=oldUnitId&&String(oldUnitId)!==String(u.id)?unitById(oldUnitId):null;
-  let unitSnapshots=[u,previous].filter(Boolean).map(x=>[x.id,structuredClone(x)]),oldContracts=(db.contracts||[]).slice(),oldMoves=(db.stockMoves||[]).slice(),oldCash=(db.cashMoves||[]).slice(),oldProducts=(db.products||[]).map(x=>[x.id,x.qty]);
+  let unitSnapshots=[u,previous].filter(Boolean).map(x=>[x.id,structuredClone(x)]),oldContracts=(db.contracts||[]).slice(),oldMoves=(db.stockMoves||[]).slice(),oldCash=(db.cashMoves||[]).slice(),oldProducts=(db.products||[]).map(x=>[x.id,x.qty]),oldTradeIns=Array.isArray(db.tradeIns)?structuredClone(db.tradeIns):null;
   d.productId=p.id;
   d.unitName=unitIdentity(u);
   d.item=p.name+' — '+unitIdentity(u);
@@ -6090,7 +6095,10 @@ function saveContract(){
   Object.assign(u,{status:'sold',stockCounted:true,soldTo:customer(d).name||'',soldPhone:customer(d).phone||'',soldDate:d.date,salePrice:d.total,salePaid:d.advance||0,saleRemaining:r(d.total-(d.advance||0)),unitCostAtSale:contractUnitCost,salePayments:[],saleDiscounts:[],saleSourceType:'contract',saleSourceId:d.id,linkedContractId:d.id});
   syncMaterialUnitCount(p.id);
   if(isNewUnit)recordUnitStockMove(u,'out',d.date,'بيع وحدة بعقد تقسيط '+(d.no||''),{previousAvailableCount:beforeNew,contractId:d.id});
-  if(d.advance>0)syncIncomeMove('contractAdvance',d.id,{title:'مقدمة عقد — '+customer(d).name+' — '+d.item,amount:d.advance,date:d.date,notes:'مقدمة عقد تقسيط'});else removeIncomeMove('contractAdvance',d.id);
+  const tradeInAdvanceVal=d.tradeInId?r(Math.max(0,N(d.tradeInValue||0))):0;
+  const advanceCashAmount=d.tradeInId?r(Math.max(0,N(d.advance)-tradeInAdvanceVal)):N(d.advance);
+  if(advanceCashAmount>0)syncIncomeMove('contractAdvance',d.id,{title:'مقدمة عقد — '+customer(d).name+' — '+d.item,amount:advanceCashAmount,date:d.date,method:d.advanceMethod||'نقدي',notes:d.tradeInId?`مقدم نقدي مع استبدال (قيمة المستعمل المحتسبة ${fmt(tradeInAdvanceVal)} ${S().currency})`:'مقدمة عقد تقسيط'});else removeIncomeMove('contractAdvance',d.id);
+  if(d.tradeInId&&Array.isArray(db.tradeIns)){const linkedTi=db.tradeIns.find(t=>String(t.id)===String(d.tradeInId));if(linkedTi){linkedTi.contractId=d.id;linkedTi.contractNo=d.no||''}}
   delete d.edit;
   if(!save()){
     db.contracts=oldContracts;
@@ -6098,6 +6106,7 @@ function saveContract(){
     db.stockMoves=oldMoves;
     db.cashMoves=oldCash;
     for(let [id,q] of oldProducts){let x=get('products',id);if(x)x.qty=q}
+    if(oldTradeIns!==null)db.tradeIns=oldTradeIns;
     return toast('تعذر حفظ العقد؛ لم يتم اعتماد حركة الوحدة',true);
   }
   log(was?'تعديل عقد':'إنشاء عقد تقسيط جديد',`${d.item} — ${customer(d).name}`,d.total,was?'التعديلات':'الكل');
@@ -7095,6 +7104,8 @@ const TRUST_RECEIPT_STATUSES = [
   { id: 'cancelled', label: 'لاغي / مرتد', cls: 'mut' }
 ];
 let trustReceiptFilter = 'all';
+let activeTrustReceiptDocs = [];
+let activeTrustReceiptPhotoId = '';
 
 function ensureTrustReceipts() {
   if (!Array.isArray(db.trustReceipts)) db.trustReceipts = [];
@@ -7178,7 +7189,7 @@ function trustReceiptContractInline(c) {
       return `<div class="row between" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:12.5px">
         <div class="grow">
           <b>${esc(x.type || 'إيصال أمانة')}${x.serial ? ' #' + esc(x.serial) : ''}</b>
-          <div class="small mut"><span class="num-ltr">${fmt(x.amount)} ${esc(S().currency)}</span> • ${dateStr(x.date || '')}</div>
+          <div class="small mut"><span class="num-ltr">${fmt(x.amount)} ${esc(S().currency)}</span> • ${dateStr(x.date || '')}${Array.isArray(x.docs) && x.docs.length ? ` • ${fmt(x.docs.length)} صورة` : ''}</div>
         </div>
         <div class="row" style="gap:6px">
           <span class="chip ${st.id === 'delivered' ? 'on' : ''}" style="padding:3px 8px;font-size:11px;cursor:default">${st.label}</span>
@@ -7239,6 +7250,7 @@ function trustReceiptsPage() {
           ${(x.status || 'kept') === 'kept' ? btn('تسليم للعميل', `setTrustReceiptStatus('${esc(x.id)}','delivered')`, 'soft small') : ''}
           ${(x.status || 'kept') === 'delivered' ? btn('إرجاع لمحفوظ', `setTrustReceiptStatus('${esc(x.id)}','kept')`, 'out small') : ''}
           ${(x.status || 'kept') === 'kept' ? btn('تحت الإجراء', `setTrustReceiptStatus('${esc(x.id)}','legal')`, 'out small') : ''}
+          ${btn(Array.isArray(x.docs) && x.docs.length ? `الصور (${fmt(x.docs.length)})` : 'إرفاق صورة', `openTrustReceiptPhotos('${esc(x.id)}')`, 'soft small')}
           ${btn('طباعة / مخالصة', `printTrustReceiptHandover('${esc(x.id)}')`, 'out small')}
           ${ib('edit', `trustReceiptForm('${esc(x.id)}')`, 'تعديل')}
           ${ib('trash', `confirmDeleteTrustReceipt('${esc(x.id)}')`, 'حذف')}
@@ -7251,6 +7263,8 @@ function trustReceiptsPage() {
 
 function trustReceiptForm(id = '', presetContractId = '') {
   const existing = id ? ensureTrustReceipts().find(x => String(x.id) === String(id)) : null;
+  activeTrustReceiptPhotoId = existing?.id || '';
+  activeTrustReceiptDocs = Array.isArray(existing?.docs) ? [...existing.docs] : [];
   const contractId = existing?.contractId || presetContractId || '';
   const linkedCon = contractId ? con(contractId) : null;
   const customerName = existing?.customerName || (linkedCon ? customer(linkedCon).name : '') || '';
@@ -7275,8 +7289,50 @@ function trustReceiptForm(id = '', presetContractId = '') {
      </div>
      <label class="field"><span>الحالة</span><select id="trStatus">${TRUST_RECEIPT_STATUSES.map(s => `<option value="${s.id}" ${(existing?.status || 'kept') === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
      ${field('trNotes', 'ملاحظات إضافية', existing?.notes || '', 'textarea', 'ملاحظات')}
+     ${typeof photoSection === 'function' ? photoSection('صور الإيصال / الكمبيالة / الشيك', activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto') : ''}
      ${btn(existing ? 'حفظ التعديلات' : 'حفظ المستند', `saveTrustReceipt('${esc(existing?.id || '')}')`, 'full')}`
   );
+  if (typeof hydrateMedia === 'function') hydrateMedia(document.getElementById('modal'));
+}
+
+function addTrustReceiptPhoto() {
+  if (typeof pickImage !== 'function') return toast('إرفاق الصور غير متاح حالياً', true);
+  pickImage(mediaId => {
+    activeTrustReceiptDocs.push(mediaId);
+    if (activeTrustReceiptPhotoId) {
+      const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
+      if (target) {
+        target.docs = activeTrustReceiptDocs.slice();
+        save();
+      }
+    }
+    if (typeof refreshPhotoGrid === 'function') refreshPhotoGrid(activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto');
+  });
+}
+
+function delTrustReceiptPhoto(mediaId) {
+  const next = activeTrustReceiptDocs.filter(x => String(x) !== String(mediaId));
+  activeTrustReceiptDocs = next;
+  if (activeTrustReceiptPhotoId) {
+    const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
+    if (target) {
+      target.docs = activeTrustReceiptDocs.slice();
+      save();
+    }
+  }
+  if (typeof mediaDel === 'function') { try { mediaDel(mediaId); } catch (_) {} }
+  if (typeof refreshPhotoGrid === 'function') refreshPhotoGrid(activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto');
+  toast('تم حذف الصورة');
+}
+
+function openTrustReceiptPhotos(id) {
+  const x = ensureTrustReceipts().find(item => String(item.id) === String(id));
+  if (!x) return;
+  activeTrustReceiptPhotoId = x.id;
+  activeTrustReceiptDocs = Array.isArray(x.docs) ? [...x.docs] : [];
+  const title = `صور ${x.type || 'مستند أمانة'}${x.serial ? ' #' + x.serial : ''}`;
+  openSheet(title, `<div class="small mut" style="margin-bottom:8px">${esc(x.customerName || '')} — <span class="num-ltr">${fmt(x.amount)} ${esc(S().currency)}</span></div>${typeof photoSection === 'function' ? photoSection('المرفقات المصوّرة', activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto') : ''}<div style="margin-top:10px">${btn('إغلاق', 'closeSheet();render()', 'out full')}</div>`);
+  if (typeof hydrateMedia === 'function') hydrateMedia(document.getElementById('modal'));
 }
 
 function trustReceiptContractChanged() {
@@ -7315,11 +7371,14 @@ function saveTrustReceipt(id = '') {
     status,
     deliveredAt: status === 'delivered' ? old?.deliveredAt || today() : '',
     notes: V('trNotes').trim(),
+    docs: Array.isArray(activeTrustReceiptDocs) ? activeTrustReceiptDocs.slice() : (Array.isArray(old?.docs) ? old.docs.slice() : []),
     createdAt: old?.createdAt || new Date().toISOString()
   };
   if (old) Object.assign(old, entry);
   else list.unshift(entry);
   if (!logSavedTrustReceipt(old ? 'تعديل إيصال أمانة' : 'إضافة إيصال أمانة', `${entry.type} — ${entry.customerName}`, entry.amount, rollback)) return;
+  activeTrustReceiptDocs = [];
+  activeTrustReceiptPhotoId = '';
   closeSheet();
   render();
   toast(old ? 'تم تحديث المستند' : 'تم حفظ المستند');
@@ -7357,6 +7416,9 @@ function deleteTrustReceipt(id) {
   const rollback = snapshotTrustReceiptState();
   const [removed] = list.splice(idx, 1);
   if (!logSavedTrustReceipt('حذف إيصال أمانة', `${removed.type} — ${removed.customerName}`, removed.amount, rollback)) return;
+  if (typeof mediaDel === 'function' && Array.isArray(removed.docs)) {
+    removed.docs.forEach(mid => { try { mediaDel(mid); } catch (_) {} });
+  }
   closeSheet();
   render();
   toast('تم حذف المستند');
@@ -7388,6 +7450,7 @@ function printTrustReceiptHandover(id) {
       <tr><th>المبلغ</th><td><b>${fmt(x.amount)} ${esc(S().currency)}</b></td><th>الحالة</th><td>${sm.label}</td></tr>
       <tr><th>تاريخ التحرير</th><td>${dateStr(x.date || '—')}</td><th>تاريخ الاستحقاق</th><td>${dateStr(x.dueDate || '—')}</td></tr>
       ${x.deliveredAt ? `<tr><th>تاريخ التسليم</th><td colspan="3">${dateStr(x.deliveredAt)}</td></tr>` : ''}
+      ${Array.isArray(x.docs) && x.docs.length ? `<tr><th>المرفقات المصوّرة</th><td colspan="3">${fmt(x.docs.length)} صورة محفوظة في التطبيق</td></tr>` : ''}
       ${x.notes ? `<tr><th>ملاحظات</th><td colspan="3">${esc(x.notes)}</td></tr>` : ''}
     </table>
     <p style="margin-top:14px;font-size:13px">${x.status === 'delivered' ? 'يقر الطرف المستلم بأنه استلم أصل المستند الموضح أعلاه بحالة سليمة ولا توجد عليه مطالبات تخص هذا المستند.' : 'يُحفظ أصل المستند الموضح أعلاه طرف المعرض كضمان وفق الاتفاق المبرم بين الطرفين.'}</p>
@@ -7486,9 +7549,11 @@ function tradeInsPage() {
         <div class="tile" style="margin-top:8px;font-size:12.5px">
           <div><b>الجديدة (مباعة):</b> ${esc(x.newUnitLabel || '—')} — <span class="num-ltr">${fmt(x.newPrice)}</span></div>
           <div style="margin-top:4px"><b>المستعملة (للمخزون):</b> ${esc(x.oldModel || '—')}${x.oldChassis ? ' • شاسيه ' + esc(x.oldChassis) : ''} — <span class="num-ltr">${fmt(x.tradeInValue)}</span> (${esc(x.oldCondition || 'جيد')})</div>
-          ${N(x.remaining) > 0 ? `<div class="red" style="margin-top:4px">متبقي آجل على العميل: <span class="num-ltr">${fmt(x.remaining)} ${esc(S().currency)}</span></div>` : ''}
+          ${x.settlementMode === 'installment' ? `<div class="${x.contractId ? 'green' : 'gold'}" style="margin-top:4px"><b>${x.contractId ? `مرتبط بعقد تقسيط ${x.contractNo ? '#' + esc(x.contractNo) : ''}` : 'بانتظار إكمال عقد التقسيط'}</b> — المقدم المحتسب: <span class="num-ltr">${fmt(x.totalAdvance ?? x.tradeInValue)} ${esc(S().currency)}</span></div>` : (N(x.remaining) > 0 ? `<div class="red" style="margin-top:4px">متبقي آجل على العميل: <span class="num-ltr">${fmt(x.remaining)} ${esc(S().currency)}</span></div>` : '')}
         </div>
         <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+          ${x.settlementMode === 'installment' && x.contractId ? btn('فتح العقد', `cid='${esc(x.contractId)}';go('detail')`, 'soft small') : ''}
+          ${x.settlementMode === 'installment' && !x.contractId ? btn('إكمال عقد التقسيط', `startWizardFromTradeIn('${esc(x.id)}')`, 'full small') : ''}
           ${btn('طباعة محضر الاستبدال', `printTradeInReport('${esc(x.id)}')`, 'out small')}
           ${ib('trash', `confirmDeleteTradeIn('${esc(x.id)}')`, 'إلغاء وحذف الاستبدال')}
         </div>
@@ -7537,12 +7602,16 @@ function tradeInForm() {
        <label class="field"><span>الحالة</span><select id="tiOldCond">${TRADE_IN_CONDITIONS.map(c => `<option value="${c}">${c}</option>`).join('')}</select></label>
        ${field('tiOldValue', 'تقييم المستعمل', '', 'number', 'قيمة الاستبدال', false, 'oninput="updateTradeInCalc()"')}
      </div>
+     <label class="field"><span>طريقة تسوية الفرق</span><select id="tiSettlementMode" onchange="updateTradeInCalc()">
+       <option value="cash">نقدي / بيع آجل مباشر</option>
+       <option value="installment">ربط بعقد تقسيط جديد (تقييم المستعمل كمقدم)</option>
+     </select></label>
      <div id="tiSummaryBox" class="tile" style="margin:8px 0"></div>
      <div class="grid2">
        ${paymentMethodField('tiMethod', 'نقدي')}
-       ${field('tiPaidNow', 'المدفوع الآن من الفرق', '', 'number', 'المدفوع الآن', false, 'oninput="updateTradeInCalc()"')}
+       ${field('tiPaidNow', 'مدفوع نقدي إضافي الآن (اختياري)', '', 'number', 'مدفوع نقدي إضافي', false, 'oninput="updateTradeInCalc()"')}
      </div>
-     <p class="small mut">ملاحظة: إذا بقي فرق آجل وتم اختيار عميل مسجل، يُسجل الفرق تلقائياً كبيع آجل في حسابه.</p>
+     <p class="small mut" id="tiModeHint">ملاحظة: إذا بقي فرق آجل وتم اختيار عميل مسجل، يُسجل الفرق تلقائياً كبيع آجل في حسابه.</p>
      ${field('tiNotes', 'ملاحظات إضافية', '', 'textarea', 'ملاحظات')}
      ${btn('تنفيذ عملية الاستبدال', 'saveTradeIn()', 'full')}`
   );
@@ -7572,7 +7641,20 @@ function updateTradeInCalc() {
   const box = document.getElementById('tiSummaryBox');
   if (!box) return;
   const t = computeTradeInTotals(V('tiNewPrice'), V('tiOldValue'), V('tiPaidNow'));
+  const mode = (typeof document !== 'undefined' && document.getElementById('tiSettlementMode')?.value) || 'cash';
+  const hint = document.getElementById('tiModeHint');
   const cur = esc(S().currency);
+  if (mode === 'installment') {
+    const totalAdvance = r(t.tradeInValue + Math.max(0, t.rawPaid));
+    const financed = Math.max(0, r(t.newPrice - totalAdvance));
+    box.innerHTML = `<div class="row between"><span>إجمالي المقدم (مستعمل + نقدي إضافي)</span><b class="green num-ltr">${fmt(totalAdvance)} ${cur}</b></div>
+      <div class="row between small" style="margin-top:4px"><span>المبلغ المطلوب تقسيطه</span><b class="blue num-ltr">${fmt(financed)} ${cur}</b></div>
+      <div class="small mut" style="margin-top:4px">تُحسب قيمة المستعمل (${fmt(t.tradeInValue)} ${cur}) كمقدم غير نقدي فلا تدخل الخزينة، ويدخل فقط المدفوع النقدي الإضافي.</div>
+      ${t.diff <= 0 ? '<div class="small red" style="margin-top:5px">قيمة المستعمل تغطي أو تتجاوز سعر الجديدة؛ لا حاجة لعقد تقسيط.</div>' : (t.overpayment > 0 ? '<div class="small red" style="margin-top:5px">تنبيه: المدفوع النقدي الإضافي يتجاوز الفرق المتبقي.</div>' : '')}`;
+    if (hint) hint.textContent = 'عند الحفظ ستُضاف الوحدة المستعملة للمخزون ويُفتح معالج عقد التقسيط الجديد مباشرةً مع ربط الوحدة الجديدة والمقدم.';
+    return;
+  }
+  if (hint) hint.textContent = 'ملاحظة: إذا بقي فرق آجل وتم اختيار عميل مسجل، يُسجل الفرق تلقائياً كبيع آجل في حسابه.';
   if (t.diff > 0) {
     box.innerHTML = `<div class="row between"><span>الفرق المطلوب من العميل</span><b class="blue num-ltr">${fmt(t.diff)} ${cur}</b></div>
       <div class="row between small" style="margin-top:4px"><span>المتبقي بعد المدفوع الآن</span><b class="${t.remaining > 0 ? 'red' : 'green'} num-ltr">${fmt(t.remaining)} ${cur}</b></div>
@@ -7605,10 +7687,14 @@ function saveTradeIn() {
   ) {
     return toast('رقم الشاسيه أو الموتور للوحدة المستعملة مسجل مسبقاً في المخزون', true);
   }
+  const settlementMode = (typeof document !== 'undefined' && document.getElementById('tiSettlementMode')?.value) || 'cash';
   const calc = computeTradeInTotals(V('tiNewPrice'), V('tiOldValue'), V('tiPaidNow'));
   if (calc.newPrice <= 0 || calc.tradeInValue <= 0) return toast('أدخل سعر الجديدة وتقييم المستعملة بشكل صحيح', true);
   if (calc.invalidPayment || calc.overpayment > 0) return toast('المبلغ المدفوع الآن لا يجوز أن يكون سالباً أو أكبر من فرق الاستبدال المطلوب', true);
-  if (calc.remaining > 0 && !customerId) {
+  if (settlementMode === 'installment') {
+    if (!customerId) return toast('لربط الاستبدال بعقد تقسيط، اختر عميلاً مسجلاً أولاً', true);
+    if (calc.diff <= 0) return toast('قيمة المستعمل تغطي سعر الجديدة؛ اختر تسوية نقدية بدل التقسيط', true);
+  } else if (calc.remaining > 0 && !customerId) {
     return toast('لوجود فرق آجل متبقٍ، اختر عميلاً مسجلاً أو أدخل كامل الفرق', true);
   }
 
@@ -7660,9 +7746,55 @@ function saveTradeIn() {
     created: new Date().toISOString()
   });
 
+  const newUnitLabel = unitIdentity(newUnit);
+  if (settlementMode === 'installment') {
+    const totalAdvance = r(calc.tradeInValue + calc.paid);
+    const financed = r(Math.max(0, calc.newPrice - totalAdvance));
+    const record = {
+      id,
+      date,
+      settlementMode: 'installment',
+      contractId: '',
+      contractNo: '',
+      customerId,
+      customerName,
+      customerPhone,
+      newUnitId: newUnit.id,
+      newUnitLabel,
+      newPrice: calc.newPrice,
+      newUnitCost: r(Math.max(0, N(newUnit.cost ?? newUnit.purchasePrice ?? 0))),
+      oldUnitId,
+      oldModel,
+      oldColor,
+      oldChassis,
+      oldEngine,
+      oldCondition,
+      tradeInValue: calc.tradeInValue,
+      cashAdvance: calc.paid,
+      totalAdvance,
+      diff: calc.diff,
+      paid: calc.paid,
+      remaining: financed,
+      payout: 0,
+      method,
+      cashMoveId: '',
+      creditSaleId: '',
+      notes,
+      createdAt: new Date().toISOString()
+    };
+    ensureTradeIns().unshift(record);
+    if (!log('استبدال مرتبط بتقسيط', `${customerName}: ${newUnitLabel} ← ${oldModel}`, calc.tradeInValue, 'الاستبدال')) {
+      restoreTradeInState(rollback);
+      return toast('تعذر حفظ عملية الاستبدال؛ أُعيدت البيانات إلى حالتها السابقة.', true);
+    }
+    closeSheet();
+    toast('تم تسجيل الاستبدال؛ أكمل بيانات عقد التقسيط الآن');
+    startWizardFromTradeIn(id);
+    return;
+  }
+
   // 2) بيع الوحدة الجديدة وإخراجها من المخزون
   const beforeNew = availableUnitCount(newUnit.productId);
-  const newUnitLabel = unitIdentity(newUnit);
   Object.assign(newUnit, {
     status: 'sold',
     stockCounted: true,
@@ -7796,6 +7928,9 @@ function deleteTradeIn(id) {
   const idx = list.findIndex(item => String(item.id) === String(id));
   if (idx < 0) return;
   const x = list[idx];
+  if (x.contractId && typeof con === 'function' && con(x.contractId)) {
+    return toast('لا يمكن إلغاء الاستبدال لأنه مرتبط بعقد تقسيط قائم. احذف العقد أولاً إذا أردت إلغاء الاستبدال.', true);
+  }
   const sale = (db.creditSales || []).find(s => String(s.id) === String(x.creditSaleId || '') || (s.sourceType === 'trade_in' && String(s.sourceId) === String(x.id)));
   if (sale) {
     const customerId = String(sale.customerId || x.customerId || '');
@@ -7820,7 +7955,7 @@ function deleteTradeIn(id) {
     syncMaterialUnitCount(oldUnit.productId);
   }
   const newUnit = unitById(x.newUnitId);
-  if (newUnit) {
+  if (newUnit && x.settlementMode !== 'installment') {
     Object.assign(newUnit, {
       status: 'available',
       soldTo: '',
@@ -7882,6 +8017,43 @@ function printTradeInReport(id) {
     </div>
   </div>`;
   openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+}
+
+
+function startWizardFromTradeIn(tradeInId) {
+  const x = ensureTradeIns().find(item => String(item.id) === String(tradeInId));
+  if (!x) return toast('عملية الاستبدال غير موجودة', true);
+  if (x.contractId && typeof con === 'function' && con(x.contractId)) {
+    cid = x.contractId;
+    go('detail');
+    return;
+  }
+  const newUnit = typeof unitById === 'function' ? unitById(x.newUnitId) : null;
+  if (!newUnit || !isUnitInStock(newUnit)) {
+    return toast('الوحدة الجديدة المرتبطة بالاستبدال لم تعد متاحة في المخزون', true);
+  }
+  startWizard();
+  if (!draft) return;
+  const prod = get('products', newUnit.productId);
+  draft.customer = x.customerId || '';
+  draft.productId = newUnit.productId;
+  draft.unitId = newUnit.id;
+  draft.unitName = unitIdentity(newUnit);
+  draft.item = (prod ? prod.name + ' — ' : '') + unitIdentity(newUnit);
+  draft.cost = r(Math.max(0, N(newUnit.cost ?? newUnit.purchasePrice ?? 0)));
+  draft.priceMode = 'direct';
+  draft.total = r(N(x.newPrice));
+  draft.advance = r(N(x.totalAdvance ?? x.tradeInValue));
+  draft.advanceMethod = x.method || 'نقدي';
+  draft.date = x.date || today();
+  draft.first = addDate(draft.date, draft.period || 'monthly', Math.max(1, Math.floor(N(draft.repeat) || 1)));
+  draft.tradeInId = x.id;
+  draft.tradeInValue = r(N(x.tradeInValue));
+  draft.tradeInCashAdvance = r(N(x.cashAdvance ?? x.paid ?? 0));
+  draft.notes = `مرتبط بعملية استبدال (${x.oldModel}${x.oldChassis ? ' — شاسيه ' + x.oldChassis : ''}) بقيمة ${fmt(x.tradeInValue)} ${S().currency}${x.notes ? ' | ' + x.notes : ''}`;
+  step = 0;
+  render();
+  if (typeof window !== 'undefined') window.scrollTo(0, 0);
 }
 /* v2.27.4 — Theme-aware in-app picker for every HTML select.
    The Android WebView's native popup is suppressed on pointer-down, but the
