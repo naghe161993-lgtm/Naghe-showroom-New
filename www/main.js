@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.6';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.7';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -1606,9 +1606,9 @@ function showPrintDocument(html,title){
   window.scrollTo(0,0)
 }
 function printerPlugin(){return window.NagehPrinter||window.Capacitor?.Plugins?.Printer||null}
-function printHtmlNative(html,name){
+function printHtmlNative(html,name,orientation='portrait'){
   let plugin=printerPlugin();
-  if(plugin&&typeof plugin.print==='function'){return plugin.print({content:html,name:name||'مستند معرض الناجح',orientation:'portrait'}).then(()=>true).catch(e=>{
+  if(plugin&&typeof plugin.print==='function'){return plugin.print({content:html,name:name||'مستند معرض الناجح',orientation:orientation==='landscape'?'landscape':'portrait'}).then(()=>true).catch(e=>{
       console.error('Printer plugin error',e);
       toast('تعذر فتح الطباعة. تأكد من تثبيت إضافة الطباعة وإجراء cap sync',true);
       return false
@@ -1626,9 +1626,9 @@ function createPrintPopup(){
 function printPreviewNative(){
   let paper=document.getElementById('paper');
   if(!paper)return toast('لا يوجد مستند للطباعة',true);
-  let styles=[...document.querySelectorAll('style')].map(x=>x.innerHTML).join('\n');
-  let html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(preview.title||'معاينة التقرير')}</title><style>${styles}@page{size:A4 ${preview?.kind==='traderStatement'?'landscape':'portrait'};margin:10mm}body{background:white!important;color:#111!important}.paper{box-shadow:none!important;margin:0 auto!important;max-width:100%!important;width:100%!important;border:none!important}.preview-table-scroll{overflow:visible!important;max-width:100%!important}.preview-table-scroll>table{width:100%!important;min-width:0!important;table-layout:auto!important;font-size:11px!important}.preview-table-scroll>table td,.preview-table-scroll>table th{padding:5px 6px!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;min-width:0!important}.report-final-box,.trader-report-grid2{break-inside:avoid!important;page-break-inside:avoid!important}.printtools,.fixedcredit,header,.bottom,.preview-period-drawer{display:none!important}</style></head><body>${paper.outerHTML}</body></html>`;
-  printHtmlNative(html,preview.title||'معاينة التقرير')
+  let styles=[...document.querySelectorAll('style')].map(x=>x.innerHTML).join('\n'),orientation=preview?.landscape?'landscape':'portrait';
+  let html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(preview.title||'معاينة التقرير')}</title><style>${styles}@page{size:A4 ${orientation};margin:10mm}body{background:white!important;color:#111!important}.paper{box-shadow:none!important;margin:0 auto!important;max-width:100%!important;width:100%!important;border:none!important}.preview-table-scroll{overflow:visible!important;max-width:100%!important}.preview-table-scroll>table{width:100%!important;min-width:0!important;table-layout:auto!important;font-size:11px!important}.preview-table-scroll>table td,.preview-table-scroll>table th{padding:5px 6px!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;min-width:0!important}thead{display:table-header-group!important}tfoot{display:table-footer-group!important}tr{break-inside:avoid!important;page-break-inside:avoid!important}.preview-table-scroll>table.wide-report-table{table-layout:fixed!important;width:100%!important;min-width:0!important;border-collapse:collapse!important;font-size:9px!important}.preview-table-scroll>table.wide-report-table th,.preview-table-scroll>table.wide-report-table td{padding:4px 3px!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important;min-width:0!important}.preview-table-scroll>table.wide-report-table td.report-center,.preview-table-scroll>table.wide-report-table th.report-center{text-align:center!important;white-space:nowrap!important;direction:ltr!important;font-variant-numeric:tabular-nums!important}.preview-table-scroll>table.wide-report-table .report-wrap{text-align:right!important;white-space:normal!important;overflow-wrap:anywhere!important}.report-print-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;margin:8px 0!important}.report-print-stat{border:1px solid #cbd5e1!important;border-radius:5px!important;padding:5px!important;text-align:center!important;break-inside:avoid!important}.report-print-stat span{display:block!important;font-size:8px!important}.report-print-stat b{display:block!important;font-size:10px!important}.report-print-note{font-size:9px!important;line-height:1.5!important}.report-final-box,.trader-report-grid2{break-inside:avoid!important;page-break-inside:avoid!important}.printtools,.fixedcredit,header,.bottom,.preview-period-drawer{display:none!important}</style></head><body>${paper.outerHTML}</body></html>`;
+  printHtmlNative(html,preview.title||'معاينة التقرير',orientation)
 }
 function printCurrentAppNative(title){
   let appEl=document.getElementById('app');
@@ -1698,7 +1698,7 @@ async function captureReportCanvas(paper,isLand){
   }
   if(typeof captureLib!=='function')throw Error('أداة تصوير التقرير غير متاحة');
   let isReceipt=['payment','bulk','advance','settlement','supplierPaymentReceipt','traderMovementReceipt'].includes(preview?.kind);
-  let targetW=isLand?1060:(isReceipt?680:794),breakRatios=[];
+  let targetW=isLand?1060:(isReceipt?680:794),breakRatios=[],reportHeaderCss=null;
   let canvas=await captureLib(paper,{
     scale:3,
     useCORS:true,
@@ -1728,14 +1728,16 @@ async function captureReportCanvas(paper,isLand){
       el.querySelectorAll('table').forEach(tb=>{
         tb.style.width='100%';
         tb.style.minWidth='0';
-        tb.style.tableLayout='auto';
+        tb.style.tableLayout=tb.classList.contains('wide-report-table')?'fixed':'auto';
         tb.style.borderCollapse='collapse';
       });
       el.querySelectorAll('th,td').forEach(cell=>{
-        cell.style.overflowWrap='normal';
-        cell.style.wordBreak='normal';
-        cell.style.fontSize=isLand?'12px':'13px';
-        cell.style.padding='7px 8px';
+        let wide=!!cell.closest('.wide-report-table');
+        cell.style.overflowWrap=wide?'anywhere':'normal';
+        cell.style.wordBreak=wide?'normal':'normal';
+        cell.style.fontSize=wide?'10px':(isLand?'12px':'13px');
+        cell.style.padding=wide?'5px 4px':'7px 8px';
+        if(wide)cell.style.lineHeight='1.3';
       });
       el.querySelectorAll('ol').forEach(ol=>{
         ol.style.paddingRight='0';
@@ -1743,6 +1745,8 @@ async function captureReportCanvas(paper,isLand){
         ol.style.textAlign='right';
       });
       let baseTop=el.getBoundingClientRect().top,totalH=Math.max(1,el.scrollHeight||el.getBoundingClientRect().height),tops=[];
+      let reportHead=el.querySelector('.wide-report-table thead');
+      if(reportHead){let rect=reportHead.getBoundingClientRect();reportHeaderCss={top:Math.max(0,rect.top-baseTop),height:Math.max(0,rect.height)}}
       el.querySelectorAll('tr,.report-final-box,.trader-report-grid2,.grid3,.doc-term-row,li').forEach(node=>{
         let rect=node.getBoundingClientRect(),top=rect.top-baseTop;
         if(top>40&&top<totalH-10)tops.push(top);
@@ -1751,26 +1755,28 @@ async function captureReportCanvas(paper,isLand){
       el.__breakRatioYs=breakRatios;
     }
   });
-  return {canvas,breakPoints:breakRatios.map(ratio=>Math.round(ratio*canvas.height))};
+  let renderScale=canvas.width/targetW,headerRegion=reportHeaderCss&&reportHeaderCss.height>0?{y:Math.round(reportHeaderCss.top*renderScale),height:Math.max(1,Math.round(reportHeaderCss.height*renderScale))}:null;
+  return {canvas,breakPoints:breakRatios.map(ratio=>Math.round(ratio*canvas.height)),headerRegion};
 }
 async function waPdf(){
   let paper=document.getElementById('paper');
   if(!paper)return toast('لا توجد معاينة تقرير لتحويلها إلى PDF',true);
   try{
-    let isLand=preview?.kind==='traderStatement';
-    const {canvas,breakPoints=[]}=await captureReportCanvas(paper,isLand);
+    let isLand=!!preview?.landscape||preview?.kind==='traderStatement';
+    const {canvas,breakPoints=[],headerRegion}=await captureReportCanvas(paper,isLand);
     let orientation=isLand?'landscape':'portrait',pageW=isLand?841.89:595.28,pageH=isLand?595.28:841.89,margin=22.68,contentW=pageW-margin*2,contentH=pageH-margin*2,maxSliceH=Math.max(1,Math.floor(canvas.width*(contentH/contentW)));
     let breakPx=breakPoints.filter((v,i,a)=>v>0&&v<canvas.height&&(i===0||v-a[i-1]>4));
+    let repeatHeaderH=headerRegion?Math.max(1,Math.min(headerRegion.height,Math.floor(maxSliceH*.18))):0;
     let slices=[],y=0;
     while(y<canvas.height){
-      let targetEnd=y+maxSliceH;
-      if(targetEnd>=canvas.height){slices.push([y,canvas.height-y]);break}
+      let repeat=slices.length>0&&repeatHeaderH>0,pageCapacity=Math.max(1,maxSliceH-(repeat?repeatHeaderH:0)),targetEnd=y+pageCapacity;
+      if(targetEnd>=canvas.height){slices.push({y,h:canvas.height-y,repeat});break}
       let safeCut=targetEnd;
       for(let i=breakPx.length-1;i>=0;i--){
         let bp=breakPx[i];
-        if(bp<=targetEnd&&bp>y+Math.floor(maxSliceH*0.55)){safeCut=bp;break}
+        if(bp<=targetEnd&&bp>y+Math.floor(pageCapacity*0.55)){safeCut=bp;break}
       }
-      slices.push([y,Math.max(1,safeCut-y)]);
+      slices.push({y,h:Math.max(1,safeCut-y),repeat});
       y=safeCut;
     }
     let pageCount=slices.length,chunks=[],offsets=[],offset=0,encoder=new TextEncoder;
@@ -1784,17 +1790,18 @@ async function waPdf(){
     let kids=Array.from({length:pageCount},(_,i)=>(3+i*3)+' 0 R').join(' ');
     addText(`<< /Type /Pages /Kids [${kids}] /Count ${pageCount} >>\nendobj\n`);
     for(let i=0;i<pageCount;i++){
-      let [sy,h]=slices[i],part=document.createElement('canvas');
+      let slice=slices[i],sy=slice.y,h=slice.h,repeat=slice.repeat,insertH=repeat?repeatHeaderH:0,part=document.createElement('canvas');
       part.width=canvas.width;
-      part.height=h;
+      part.height=h+insertH;
       let ctx=part.getContext('2d');
       if(!ctx)throw Error('تعذر تجهيز صفحة PDF');
       ctx.fillStyle='#fff';
       ctx.fillRect(0,0,part.width,part.height);
-      ctx.drawImage(canvas,0,sy,canvas.width,h,0,0,canvas.width,h);
+      if(repeat&&headerRegion)ctx.drawImage(canvas,0,headerRegion.y,canvas.width,repeatHeaderH,0,0,canvas.width,repeatHeaderH);
+      ctx.drawImage(canvas,0,sy,canvas.width,h,0,insertH,canvas.width,h);
       let jpgBlob=await new Promise((resolve,reject)=>part.toBlob(b=>b?resolve(b):reject(Error('تعذر ضغط صفحة PDF')),'image/jpeg',0.98));
       let jpg=new Uint8Array(await jpgBlob.arrayBuffer()),pageId=3+i*3,contentId=pageId+1,imageId=pageId+2;
-      let drawH=contentW*h/canvas.width,drawY=pageH-margin-drawH;
+      let drawH=contentW*part.height/canvas.width,drawY=pageH-margin-drawH;
       let content=`q\n${contentW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${margin.toFixed(2)} ${drawY.toFixed(2)} cm\n/Im0 Do\nQ`;
       beginObj(pageId);
       addText(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`);
@@ -1835,7 +1842,7 @@ async function imagePreview(){
   let paper=document.getElementById('paper');
   if(!paper)return toast('لا توجد معاينة تقرير لتحويلها إلى صورة',true);
   try{
-    let isLand=preview?.kind==='traderStatement';
+    let isLand=!!preview?.landscape||preview?.kind==='traderStatement';
     let {canvas}=await captureReportCanvas(paper,isLand);
     let blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('فشل تجهيز صورة المعاينة')),'image/png'));
     await sharePreviewBlob(blob,'nageh-report-preview-'+Date.now()+'.png','image/png',preview.title)
@@ -2069,15 +2076,26 @@ function buildReport(k){
   currentReport=reportData(k,f,t,filterState);
   go('report')
 }
-function reportTable(p){return `<table><thead><tr>${p.heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(row=>`<tr>${row.map(v=>`<td>${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function reportTable(p,printLayout=false){
+  let wide=!!printLayout&&p.heads.length>=8,lateLike=wide&&(p.k==='late'||p.k==='due');
+  let weightFor=h=>{let v=String(h||'');if(v.includes('اسم')||v.includes('الزبون')||v.includes('العميل'))return 14;if(v.includes('الهاتف'))return 8;if(v.includes('المادة'))return 14;if(v.includes('تاريخ'))return 9;if(v.includes('المبلغ')||v.includes('المتبقي'))return 9;if(v.includes('الحالة'))return 7;if(v.includes('رقم القسط'))return 5;if(v.includes('أيام'))return 7;if(v.includes('شريحة'))return 10;return 10};
+  let weights=wide?p.heads.map(weightFor):[],weightTotal=weights.reduce((a,b)=>a+b,0)||1,widths=wide?weights.map(w=>w*100/weightTotal):[];
+  let colgroup=wide?`<colgroup>${widths.map(w=>`<col style="width:${w}%">`).join('')}</colgroup>`:'';
+  let tableClass=wide?'report-print-table wide-report-table':'report-print-table';
+  let cellClass=i=>wide?(lateLike?`report-col report-col-${i}`:'report-col'):'',
+      alignClass=i=>lateLike&&i!==0&&i!==2?' report-center':'',
+      wrapClass=i=>lateLike&&(i===0||i===2)?' report-wrap':'';
+  return `<table class="${tableClass}"${wide?' dir="rtl"':''}>${colgroup}<thead><tr>${p.heads.map((h,i)=>`<th class="${cellClass(i)+alignClass(i)+wrapClass(i)}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(row=>`<tr>${row.map((v,i)=>`<td class="${cellClass(i)+alignClass(i)+wrapClass(i)}">${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+}
 function reportPage(){
   let p=currentReport;
   page(header(p.title,ib('refresh','refreshReport()','تحديث')+ib('printer','reportPDF()','طباعة')+ib('download','reportExcel()','تصدير Excel'),"go('reports')"),`<div class="mut small">من ${dateStr(p.f)} إلى ${dateStr(p.t)}</div>${p.note?`<div class="report-explain">${esc(p.note)}</div>`:''}<div class="grid2">${p.stats.map(([t,n,c])=>`<div class="card center"><div class="mut small">${t}</div><b class="big ${c}">${fmt(n)}</b></div>`).join('')}</div>${p.extraHtml||''}<div class="tile row between"><b>بيانات التقرير التفصيلية</b><b class="blue">${p.rows.length} سجل</b></div><br><div class="tablewrap">${reportTable(p)}</div><br><div class="grid2">${btn('تصدير Excel','reportExcel()','out')}${btn('طباعة / PDF','reportPDF()')}</div>`)
 }
 function refreshReport(){let p=currentReport;currentReport=reportData(p.k,p.f,p.t,p.state,p.fields);render()}
 function reportPDF(){
-  let p=currentReport;
-  preview={title:p.title,returnView:'report',html:docTop(p.title,'—',today())+`<p>من ${dateStr(p.f)} إلى ${dateStr(p.t)}</p>${p.note?`<p>${esc(p.note)}</p>`:''}<div>${p.stats.map(([t,n])=>`<b>${t}: ${fmt(n)}</b> &nbsp; `).join('')}</div><br>`+reportTable(p)};
+  let p=currentReport,landscape=!!p&&p.heads.length>=8;
+  let stats=`<div class="report-print-stats">${p.stats.map(([t,n])=>`<div class="report-print-stat"><span>${esc(t)}</span><b>${fmt(n)}</b></div>`).join('')}</div>`;
+  preview={title:p.title,returnView:'report',kind:'report',landscape,html:docTop(p.title,'—',today())+`<p class="report-print-period">من ${dateStr(p.f)} إلى ${dateStr(p.t)}</p>${p.note?`<p class="report-print-note">${esc(p.note)}</p>`:''}${stats}<br>`+reportTable(p,true)};
   go('preview')
 }
 function exportDue(){

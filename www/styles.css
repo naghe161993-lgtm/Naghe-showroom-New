@@ -5219,3 +5219,33 @@ html[data-theme].dark .home-ccard-next.is-ok .home-ccard-next-amt{color:#86EFAC!
 html[data-theme].dark .home-ccard-next.is-soon .home-ccard-next-amt{color:#FCD34D!important;}
 .home-ccard-next.is-late .home-ccard-next-amt{color:#B91C1C!important;}
 html[data-theme].dark .home-ccard-next.is-late .home-ccard-next-amt{color:#FCA5A5!important;}
+
+
+/* === v2.27.7: Wide financial report PDF layout === */
+.report-print-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.report-print-stat{min-width:0;border:1px solid #cbd5e1;border-radius:7px;padding:7px;text-align:center;background:#fff;color:#111;break-inside:avoid;page-break-inside:avoid}
+.report-print-stat span{display:block;font-size:10px;line-height:1.35;color:#334155}
+.report-print-stat b{display:block;font-size:12px;line-height:1.4;color:#111;font-variant-numeric:tabular-nums}
+.report-print-period{font-size:11px;font-weight:700;margin:6px 0}
+.report-print-note{font-size:10px;line-height:1.55;margin:5px 0;color:#334155}
+.report-print-table{width:100%;border-collapse:collapse;direction:rtl;color:#111;background:#fff}
+.report-print-table thead{display:table-header-group}
+.report-print-table tfoot{display:table-footer-group}
+.report-print-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+.report-print-table th,.report-print-table td{border:1px solid #94a3b8;padding:5px 4px;line-height:1.4;vertical-align:middle;color:#111}
+.report-print-table th{background:#5865d9;color:#fff;text-align:center;font-weight:800}
+.report-print-table td{background:#fff;font-variant-numeric:tabular-nums}
+.report-print-table tbody tr:nth-child(even) td{background:#f8fafc}
+.report-print-table.wide-report-table{table-layout:fixed;font-size:9px}
+.report-print-table.wide-report-table th{font-size:8.5px;padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
+.report-print-table.wide-report-table td{font-size:9px;padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
+.report-print-table.wide-report-table .report-center{text-align:center;white-space:nowrap;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.report-print-table.wide-report-table .report-wrap{text-align:right;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+@media print{
+  thead{display:table-header-group!important}
+  tfoot{display:table-footer-group!important}
+  .report-print-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+  .report-print-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .report-print-table.wide-report-table{table-layout:fixed!important;font-size:8.5px!important}
+  .report-print-table.wide-report-table th,.report-print-table.wide-report-table td{padding:3px 2.5px!important;font-size:8.5px!important;line-height:1.3!important}
+}
