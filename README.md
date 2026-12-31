@@ -410,3 +410,9 @@
 - Native printing repeats table headers and avoids splitting rows.
 - WhatsApp PDF pages redraw the table header on subsequent pages.
 - Added focused report print-layout regression test.
+
+## v2.27.9 — إصلاح تباين جدول التقارير في الوضع الليلي
+
+- إصلاح سبب استمرار الخلايا البيضاء: جدول التقرير المعروض داخل التطبيق يستخدم الفئة `report-print-table` نفسها المستخدمة في تخطيط الطباعة، وكانت مستثناة من قاعدة الوضع الليلي السابقة.
+- إضافة قاعدة أكثر تحديدًا لجداول `.tablewrap` داخل `#app` تشمل خلايا التقرير الحي، وتضبط الخلفية والنص والحدود والصفوف المتبادلة.
+- إبقاء معاينة PDF والطباعة مستقلة بخلفية ورقية بيضاء؛ لم تتغير بيانات التقرير أو حساباته.
