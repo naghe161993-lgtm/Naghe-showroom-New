@@ -71,7 +71,8 @@ function makeSandbox() {
     normalizePaymentMethod: v => v || 'نقدي',
     methodNote: (m, n) => `${m} — ${n}`,
     ensureUnitInventoryMigration: () => true,
-    log: (t, d, a) => db.logs.push({ t, d, a }),
+    logResult: true,
+    log: (t, d, a) => { db.logs.push({ t, d, a }); return ctx.logResult; },
     toast: (m, bad) => toasts.push({ m, bad }),
     closeSheet: () => {},
     render: () => {},
@@ -85,7 +86,7 @@ function makeSandbox() {
     page: () => {},
     header: () => '',
     document: { getElementById: () => null },
-    Date, Math, String, Number, Array, Set, Object
+    Date, Math, String, Number, Array, Set, Object, structuredClone
   };
   vm.createContext(ctx);
   vm.runInContext(trustSrc + '\n' + tradeSrc, ctx);
@@ -123,22 +124,47 @@ function makeSandbox() {
   assert.strictEqual(ctx.db.trustReceipts.length, 0);
 }
 
+// === Failed-save rollback tests for trust receipts ===
+{
+  const ctx = makeSandbox();
+  Object.assign(ctx.fields, { trCustomer:'عميل اختبار', trAmount:'5000', trContract:'', trGuarantor:'', trType:'إيصال أمانة', trSerial:'T-ROLL', trDate:'2026-12-29', trDue:'', trStatus:'kept', trNotes:'' });
+  ctx.logResult = false;
+  ctx.saveTrustReceipt();
+  assert.strictEqual(ctx.db.trustReceipts.length, 0, 'failed receipt save must rollback the newly inserted record');
+  assert(ctx.toasts.some(x => x.bad), 'failed receipt save must show an error');
+
+  ctx.logResult = true;
+  ctx.saveTrustReceipt();
+  const receipt = ctx.db.trustReceipts[0];
+  ctx.logResult = false;
+  ctx.setTrustReceiptStatus(receipt.id, 'delivered');
+  assert.strictEqual(ctx.db.trustReceipts[0].status, 'kept', 'failed receipt status save must restore previous status');
+  ctx.deleteTrustReceipt(receipt.id);
+  assert.strictEqual(ctx.db.trustReceipts.length, 1, 'failed receipt delete must restore deleted record');
+}
+
 // === Trade-in tests ===
 {
   const ctx = makeSandbox();
   // Pure math checks
   assert.deepStrictEqual(
     JSON.parse(JSON.stringify(ctx.computeTradeInTotals(35000, 15000, 12000))),
-    { newPrice: 35000, tradeInValue: 15000, diff: 20000, paid: 12000, remaining: 8000, payout: 0 }
+    { newPrice: 35000, tradeInValue: 15000, diff: 20000, rawPaid: 12000, overpayment: 0, invalidPayment: false, paid: 12000, remaining: 8000, payout: 0 }
   );
   assert.deepStrictEqual(
     JSON.parse(JSON.stringify(ctx.computeTradeInTotals(20000, 25000, 0))),
-    { newPrice: 20000, tradeInValue: 25000, diff: -5000, paid: 0, remaining: 0, payout: 5000 }
+    { newPrice: 20000, tradeInValue: 25000, diff: -5000, rawPaid: 0, overpayment: 0, invalidPayment: false, paid: 0, remaining: 0, payout: 5000 }
   );
   assert.deepStrictEqual(
     JSON.parse(JSON.stringify(ctx.computeTradeInTotals(20000, 20000, 0))),
-    { newPrice: 20000, tradeInValue: 20000, diff: 0, paid: 0, remaining: 0, payout: 0 }
+    { newPrice: 20000, tradeInValue: 20000, diff: 0, rawPaid: 0, overpayment: 0, invalidPayment: false, paid: 0, remaining: 0, payout: 0 }
   );
+
+  const excessive = ctx.computeTradeInTotals(35000, 15000, 22000);
+  assert.strictEqual(excessive.overpayment, 2000, 'trade-in overpayment must be detected');
+  assert.strictEqual(excessive.invalidPayment, false);
+  const negative = ctx.computeTradeInTotals(35000, 15000, -1);
+  assert.strictEqual(negative.invalidPayment, true, 'negative trade-in payment must be rejected');
 
   // Full trade-in execution with partial cash + credit remaining
   Object.assign(ctx.fields, {
@@ -166,7 +192,7 @@ function makeSandbox() {
   assert.strictEqual(ctx.db.products.find(p => p.id === 'prod1').qty, 0, 'new product stock qty synced to 0');
 
   const usedUnit = ctx.unitById(ti.oldUnitId);
-  assert.strictEqual(usedUnit.status, 'in_stock');
+  assert.strictEqual(usedUnit.status, 'available');
   assert.strictEqual(usedUnit.cost, 15000);
   assert.strictEqual(usedUnit.source, 'trade_in');
 
@@ -186,15 +212,43 @@ function makeSandbox() {
   assert.strictEqual(ctx.db.tradeIns.length, 1, 'cannot reverse trade-in once used unit is sold');
 
   // Reversal succeeds when used unit is still in stock
-  usedUnit.status = 'in_stock';
+  usedUnit.status = 'available';
   ctx.deleteTradeIn(ti.id);
   assert.strictEqual(ctx.db.tradeIns.length, 0);
   assert.strictEqual(ctx.db.productUnits.length, 1);
-  assert.strictEqual(ctx.unitById('u1').status, 'in_stock');
+  assert.strictEqual(ctx.unitById('u1').status, 'available');
   assert.strictEqual(ctx.db.products.find(p => p.id === 'prod1').qty, 1);
   assert.strictEqual(ctx.db.cashMoves.length, 0);
   assert.strictEqual(ctx.db.creditSales.length, 0);
   assert.strictEqual(ctx.db.stockMoves.length, 0);
+}
+
+// === Failed-save rollback tests for trade-in transactions ===
+{
+  const ctx = makeSandbox();
+  Object.assign(ctx.fields, {
+    tiNewUnit:'u1', tiCustomer:'', tiCustomerName:'عميل اختبار', tiCustomerPhone:'',
+    tiNewPrice:'35000', tiOldModel:'مستعمل تجريبي', tiOldColor:'', tiOldChassis:'OLD-C',
+    tiOldEngine:'OLD-E', tiOldCond:'جيد', tiOldValue:'15000', tiPaidNow:'20000',
+    tiMethod:'نقدي', tiDate:'2026-12-29', tiNotes:''
+  });
+  const beforeUnits = structuredClone(ctx.db.productUnits);
+  const beforeProducts = structuredClone(ctx.db.products);
+  ctx.logResult = false;
+  ctx.saveTradeIn();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.db.productUnits)), JSON.parse(JSON.stringify(beforeUnits)), 'failed trade-in save must restore units');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.db.products)), JSON.parse(JSON.stringify(beforeProducts)), 'failed trade-in save must restore material quantities');
+  assert.strictEqual(ctx.db.tradeIns.length, 0);
+  assert.strictEqual(ctx.db.cashMoves.length, 0);
+
+  ctx.logResult = true;
+  ctx.saveTradeIn();
+  const trade = ctx.db.tradeIns[0];
+  const unitsBeforeDelete = structuredClone(ctx.db.productUnits);
+  ctx.logResult = false;
+  ctx.deleteTradeIn(trade.id);
+  assert.strictEqual(ctx.db.tradeIns.length, 1, 'failed trade-in reversal must restore trade-in record');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.db.productUnits)), JSON.parse(JSON.stringify(unitsBeforeDelete)), 'failed reversal must restore inventory state');
 }
 
 console.log('Trust receipts and trade-in behavioral tests passed.');

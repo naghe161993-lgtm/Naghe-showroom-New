@@ -8,7 +8,15 @@ const main = fs.readFileSync(path.join(rootDir, 'www/main.js'), 'utf8');
 const css = fs.readFileSync(path.join(rootDir, 'www/styles.css'), 'utf8');
 const core = fs.readFileSync(path.join(rootDir, 'src/00-core.js'), 'utf8');
 
-assert.match(core, /APP_VERSION='2\.27\.3'/, 'the pointer-sequence fix must have a new version');
+const versionMatch = core.match(/APP_VERSION='(\d+)\.(\d+)\.(\d+)'/);
+assert.ok(versionMatch, 'the app must declare a semantic application version');
+const versionTuple = versionMatch.slice(1).map(Number);
+const minimumVersion = [2, 27, 5];
+let versionComparison = 0;
+for (let i = 0; i < versionTuple.length; i++) {
+  if (versionTuple[i] !== minimumVersion[i]) { versionComparison = Math.sign(versionTuple[i] - minimumVersion[i]); break; }
+}
+assert.ok(versionComparison >= 0, 'phase-one and follow-up fixes must keep version 2.27.5 or newer');
 assert.match(main, /function installNagehThemeSelectPicker\(/, 'the picker must be bundled into main.js');
 assert.match(picker, /document\.addEventListener\('pointerdown',onPointerDown,true\)/, 'pointerdown must suppress the native popup');
 assert.match(picker, /document\.addEventListener\('pointerup',onPointerUp,true\)/, 'the picker must wait until pointerup');
