@@ -35,7 +35,7 @@ function suppliersPage(){
   traderScreen='list';
   currentTraderId=null;
   supplierProfileMenuOpen=false;
-  let a=(db.suppliers||[]).filter(x=>[x.name,x.phone,x.notes].join(' ').toLowerCase().includes(String(query||'').toLowerCase()));
+  let q=globalSearchNorm(query),a=(db.suppliers||[]).filter(x=>globalSearchNorm([x.name,x.phone,x.notes].join(' ')).includes(q));
   let all=db.suppliers||[],due=sum(all.map(x=>Math.max(0,-supplierBalance(x.id)))),receivable=sum(all.map(x=>Math.max(0,supplierBalance(x.id)))),net=sum(all.map(x=>supplierBalance(x.id)));
   let mode=traderSort||'recent';
   if(mode==='credit')a=a.filter(x=>supplierBalance(x.id)<0).sort((x,y)=>supplierBalance(x.id)-supplierBalance(y.id));

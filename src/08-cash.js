@@ -1,7 +1,7 @@
 function cashCategoryField(value='عام'){return `<label class="field"><span>تصنيف الحركة</span><select id="ccategory">${CASH_CATEGORIES.map(v=>`<option value="${v}" ${v===(value||'عام')?'selected':''}>${v}</option>`).join('')}</select></label>`}
 function cashSourceLabel(x){
   if(!x?.sourceType)return 'حركة يدوية';
-  return ({contractAdvance:'مقدمة عقد تقسيط',contractPayment:'تحصيل قسط عقد',creditPayment:'تحصيل مبيعات كاش',unitSaleInitial:'مقدم بيع وحدة',unitSalePayment:'تحصيل بيع وحدة',purchase:'شراء من مورد',supplierPayment:'سداد مورد',supplierSale:'حركة بيع مع مورد',employeeTransaction:'حركة موظف',unitReturn:'مرتجع بيع وحدة',walletTransfer:'تحويل بين الخزن'})[x.sourceType]||'حركة مرتبطة بسجل آخر'
+  return ({contractAdvance:'مقدمة عقد تقسيط',contractPayment:'تحصيل قسط عقد',creditPayment:'تحصيل مبيعات كاش',unitSaleInitial:'مقدم بيع وحدة',unitSalePayment:'تحصيل بيع وحدة',purchase:'شراء من مورد',supplierPayment:'سداد مورد',supplierSale:'حركة بيع مع مورد',employeeTransaction:'حركة موظف',unitReturn:'مرتجع بيع وحدة',trade_in:'فرق استبدال',walletTransfer:'تحويل بين الخزن'})[x.sourceType]||'حركة مرتبطة بسجل آخر'
 }
 function cashSignedAmount(x){return x?.type==='in'?N(x.amount):x?.type==='out'?-N(x.amount):0}
 function cashBalanceBefore(date){return sum((db.cashMoves||[]).filter(x=>String(x.date||'')<String(date||'')).map(cashSignedAmount))}
@@ -13,7 +13,7 @@ function cashRunningBalances(){
 function cashDateRows(){return (db.cashMoves||[]).filter(x=>(!cashFrom||String(x.date||'')>=cashFrom)&&(!cashTo||String(x.date||'')<=cashTo))}
 function cashVisibleRows(){
   let search=String(query||'').trim().toLowerCase();
-  return cashDateRows().filter(x=>(cashFilter==='الكل'||(cashFilter==='إيراد'&&x.type==='in')||(cashFilter==='مصروف'&&x.type==='out'))&&(cashMethodFilter==='الكل'||cashMoveMethod(x)===cashMethodFilter)&&(cashSourceFilter==='الكل'||(cashSourceFilter==='يدوية'&&!x.sourceType)||(cashSourceFilter==='مرتبطة'&&!!x.sourceType))&&(!search||[x.title,x.notes,x.method,x.category,x.date,cashSourceLabel(x)].join(' ').toLowerCase().includes(search))).sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.created||'').localeCompare(String(x.created||'')))
+  return cashDateRows().filter(x=>(cashFilter==='الكل'||(cashFilter==='إيراد'&&x.type==='in')||(cashFilter==='مصروف'&&x.type==='out'))&&(cashMethodFilter==='الكل'||cashMoveMethod(x)===cashMethodFilter)&&(cashSourceFilter==='الكل'||(cashSourceFilter==='يدوية'&&!x.sourceType)||(cashSourceFilter==='مرتبطة'&&!!x.sourceType))&&(!search||globalSearchNorm([x.title,x.notes,x.method,x.category,x.date,cashSourceLabel(x)].join(' ')).includes(globalSearchNorm(search)))).sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.created||'').localeCompare(String(x.created||'')))
 }
 function refreshCashMovementList(){
   let el=document.getElementById('cashMovementList');
@@ -87,5 +87,5 @@ function deleteCash(id){
   if(!x)return;
   if(x.sourceType==='walletTransfer')return deleteWalletTransfer(x.sourceId||x.id);
   if(x.sourceType)return toast('هذه الحركة مرتبطة بعملية أخرى؛ احذفها أو عدّلها من سجل العملية الأصلية حتى لا يختلف الحساب.',true);
-  confirmBox('حذف هذه الحركة من دفتر الخزينة؟ سيتم حفظ تفاصيلها في سجل المحذوفات.',`let gone=structuredClone((db.cashMoves||[]).find(z=>String(z.id)==='${id}'));if(gone){db.trash=db.trash||[];db.trash.unshift({id:uid(),type:'cashMove',title:gone.title||'حركة خزينة',detail:gone,deletedAt:new Date().toISOString()});db.cashMoves=db.cashMoves.filter(z=>String(z.id)!=='${id}');db.logs=db.logs||[];db.logs.unshift({id:uid(),title:'حذف حركة خزينة',detail:gone.title||'',amount:gone.amount||0,type:'المحذوفات',date:new Date().toISOString()});if(save()){closeAll();go('cash');toast('تم حذف الحركة وحفظها في سجل المحذوفات')}}`)
+  confirmBox('حذف هذه الحركة من دفتر الخزينة؟ سيتم حفظ تفاصيلها في سجل المحذوفات.',`let gone=structuredClone((db.cashMoves||[]).find(z=>String(z.id)==='${id}'));if(gone){db.trash=db.trash||[];db.trash.unshift({id:uid(),k:'cashMoves',x:gone,date:today()});db.cashMoves=db.cashMoves.filter(z=>String(z.id)!=='${id}');db.logs=db.logs||[];db.logs.unshift({id:uid(),title:'حذف حركة خزينة',detail:gone.title||'',amount:gone.amount||0,type:'المحذوفات',date:new Date().toISOString()});if(save()){closeAll();go('cash');toast('تم حذف الحركة وحفظها في سجل المحذوفات')}}`)
 }

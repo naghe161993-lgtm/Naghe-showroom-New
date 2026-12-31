@@ -1,9 +1,10 @@
 function checkLocalDataHealth(){try{
     let raw=localStorage.getItem(KEY)||'';
     if(raw.length*2>3.8*1024*1024)setTimeout(()=>toast('تنبيه: حجم البيانات المحلية كبير، أنشئ نسخة احتياطية كاملة.',true),1200);
-    for(let k of ['customers','contracts','cashMoves','suppliers','products','logs','trash'])if(!Array.isArray(db[k])){db[k]=[];console.warn('Repaired data collection:',k)}
+    for(let k of ['customers','guarantors','partners','contracts','cashMoves','suppliers','products','trustReceipts','tradeIns','logs','trash'])if(!Array.isArray(db[k])){db[k]=[];console.warn('Repaired data collection:',k)}
   }catch(e){console.warn('Data health check',e)}}
 checkLocalDataHealth();
+if(!dbLoadFailed&&db.media&&Object.keys(db.media).length)setTimeout(()=>migrateEmbeddedMediaToIndexedDB().catch(e=>{console.warn('Legacy media migration skipped',e);toast('تعذر فصل بعض الصور؛ احتفظ بنسخة احتياطية وراجع التخزين.',true)}),2200);
 applyAppTheme(getAppTheme(),getAppDarkMode());
 const favicon=document.createElement('link');
 favicon.rel='icon';
@@ -30,13 +31,13 @@ setTimeout(()=>autoDailyBackup(false),1800);
 if(dbLoadFailed)setTimeout(()=>openSheet('تعذر قراءة البيانات',`<p>البيانات المحفوظة تالفة، لذلك أوقفنا الحفظ حتى لا تُمسح. لا تحذف التطبيق. استعد نسخة احتياطية.</p>${btn('فتح النسخ الاحتياطي والاستعادة','backupSheet()','full')}<br><br>${btn('البدء ببيانات فارغة','confirmBox(\'ستبدأ من الصفر. هل أنت متأكد؟\',\'dbLoadFailed=false;save();closeAll();render()\')','out full')}`),600);
 document.addEventListener('visibilitychange',()=>{
   handleLockVisibility();
-  if(document.hidden){window.nagehFlushLocalMirror&&window.nagehFlushLocalMirror();autoDailyBackup(true,true)}
+  if(document.hidden){window.nagehFlushLocalMirror&&window.nagehFlushLocalMirror();autoDailyBackup(false,true)}
 });
 window.addEventListener('pagehide',()=>{
   if(S().pinHash&&S().lockOnBackground!==false)lockPendingOnResume=true;
   clearTimeout(lockIdleTimer);
   window.nagehFlushLocalMirror&&window.nagehFlushLocalMirror();
-  autoDailyBackup(true,true)
+  autoDailyBackup(false,true)
 });
 ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.addEventListener(ev,appActivity,{passive:true,capture:true}));
 window.addEventListener('pageshow',()=>{if(!document.hidden)handleLockVisibility()});
@@ -128,6 +129,7 @@ function storageHealthCard() {
   return `<div class="card v212-storage-card">
     <div class="row between"><b>مساحة التخزين المحلي المستخدمة</b><b class="${s.pct >= 80 ? 'red' : s.pct >= 60 ? 'orange' : 'green'}">${fmtKB(s.totalBytes)} (${s.pct}%)</b></div>
     <div class="v212-meter"><span class="${barCls}" style="width:${Math.max(2, s.pct)}%"></span></div>
+    <div id="originStorageEstimate" class="small mut" style="margin-top:5px">سيظهر تقدير مساحة التطبيق الكلية عند دعم المتصفح له.</div>
     <div class="grid2 small" style="margin-top:8px">
       <div>بيانات المعرض: <b>${fmtKB(s.dataBytes)}</b></div>
       <div>الصور المصغّرة: <b>${fmtKB(s.photoBytes)}</b></div>
@@ -136,6 +138,20 @@ function storageHealthCard() {
     </div>
     ${s.logsCount > 200 ? `<div style="margin-top:10px">${btn('تنظيف السجلات القديمة (الاحتفاظ بآخر 200 سجل)', 'trimOldLogsPrompt()', 'out small full')}</div>` : ''}
   </div>`;
+}
+async function refreshOriginStorageEstimate(){
+  const el=document.getElementById('originStorageEstimate');
+  if(!el)return;
+  try{
+    if(!navigator.storage||typeof navigator.storage.estimate!=='function'){
+      el.textContent='قياس مساحة IndexedDB غير متاح في هذا المتصفح؛ التفصيل أعلاه يخص LocalStorage فقط.';
+      return;
+    }
+    const estimate=await navigator.storage.estimate();
+    if(!el.isConnected)return;
+    const usage=Number(estimate.usage||0),quota=Number(estimate.quota||0);
+    el.textContent=quota?`الاستخدام الكلي للتطبيق (يشمل الصور وIndexedDB): ${fmtKB(usage)} من ${fmtKB(quota)} — ${Math.min(100,Math.round(usage/quota*100))}%`:`الاستخدام الكلي للتطبيق: ${fmtKB(usage)} (السعة غير محددة)`;
+  }catch(e){el.textContent='تعذر قياس مساحة التخزين الكلية؛ لم تتأثر البيانات.'}
 }
 function trimOldLogsPrompt() {
   const count = (db.logs || []).length;
@@ -249,7 +265,7 @@ function confirmDeleteWalletTransfer(transferId) {
   if (!matches.length) return closeSheet();
   const oldCash = (db.cashMoves || []).slice(), oldTrash = (db.trash || []).slice();
   db.trash = db.trash || [];
-  db.trash.unshift({ id: uid(), type: 'walletTransfer', title: matches[0].title || 'تحويل بين الخزن', detail: matches, deletedAt: new Date().toISOString() });
+  db.trash.unshift({ id: uid(), k: 'cashMoves', x: matches[0], cash: matches.slice(1), date: today() });
   db.cashMoves = (db.cashMoves || []).filter(x => !(x.sourceType === 'walletTransfer' && String(x.sourceId || x.transferId || x.id) === String(transferId)));
   if (!save()) { db.cashMoves = oldCash; db.trash = oldTrash; return toast('تعذر حذف التحويل', true); }
   log('حذف تحويل بين الخزن', matches[0].title || '', -N(matches[0].amount), 'الخزينة');
@@ -291,7 +307,7 @@ function renderBarcodeSvg(text, height = 56) {
 function unitBarcodeLabel(id) {
   const u = unitById(id);
   if (!u) return toast('الوحدة غير موجودة', true);
-  const code = normalizeBarcodeText(u.chassisNumber || u.motorNumber || u.id);
+  const code = normalizeBarcodeText(u.chassisNumber || u.engineNumber || u.id);
   const prodName = get('products', u.productId)?.name || u.productName || 'وحدة';
   const html = `<div class="v212-label-box">
     <div class="v212-label-brand">معرض الناجح</div>
@@ -299,12 +315,12 @@ function unitBarcodeLabel(id) {
     <div class="v212-label-code">${renderBarcodeSvg(code, 64)}</div>
     <div class="v212-label-meta">
       <div>الشاسيه: <b>${esc(u.chassisNumber || '—')}</b></div>
-      <div>الموتور: <b>${esc(u.motorNumber || '—')}</b></div>
+      <div>الموتور: <b>${esc(u.engineNumber || '—')}</b></div>
       ${u.color ? `<div>اللون: <b>${esc(u.color)}</b></div>` : ''}
       ${u.expectedSalePrice ? `<div>السعر المتوقع: <b>${fmt(u.expectedSalePrice)} ${esc(S().currency)}</b></div>` : ''}
     </div>
   </div>`;
-  openSheet('ملصق باركود الوحدة', `${html}<div style="margin-top:12px" class="grid2">${btn('طباعة الملصق', `printUnitBarcodeLabel('${esc(u.id)}')`, 'full')}${btn('نسخ رقم الشاسيه', `copySimpleText('${esc(u.chassisNumber || u.motorNumber || u.id)}')`, 'out full')}</div>`);
+  openSheet('ملصق باركود الوحدة', `${html}<div style="margin-top:12px" class="grid2">${btn('طباعة الملصق', `printUnitBarcodeLabel('${esc(u.id)}')`, 'full')}${btn('نسخ رقم الشاسيه', `copySimpleText('${esc(u.chassisNumber || u.engineNumber || u.id)}')`, 'out full')}</div>`);
 }
 function copySimpleText(t) {
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(String(t)).then(() => toast('تم النسخ')).catch(() => toast('تعذر النسخ', true));
@@ -313,10 +329,10 @@ function copySimpleText(t) {
 function printUnitBarcodeLabel(id) {
   const u = unitById(id);
   if (!u) return;
-  const code = normalizeBarcodeText(u.chassisNumber || u.motorNumber || u.id);
+  const code = normalizeBarcodeText(u.chassisNumber || u.engineNumber || u.id);
   const prodName = get('products', u.productId)?.name || u.productName || 'وحدة';
-  const docHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصق ${esc(code)}</title><style>body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;margin:16px;display:flex;justify-content:center}.lbl{border:2px solid #065F46;border-radius:10px;padding:14px 18px;width:300px;text-align:center}.b{font-weight:800;font-size:17px;color:#065F46}.p{margin:4px 0 8px;font-size:13px;color:#334155}.m{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;margin-top:8px;text-align:right}</style></head><body><div class="lbl"><div class="b">معرض الناجح</div><div class="p">${esc(prodName)}${u.model ? ' — ' + esc(u.model) : ''}</div>${renderBarcodeSvg(code, 58)}<div class="m"><div>الشاسيه: <b>${esc(u.chassisNumber || '—')}</b></div><div>الموتور: <b>${esc(u.motorNumber || '—')}</b></div><div>اللون: <b>${esc(u.color || '—')}</b></div><div>الحالة: <b>${u.status === 'sold' ? 'مباعة' : 'متاحة'}</b></div></div></div></body></html>`;
-  if (typeof showPrintDocument === 'function') showPrintDocument(`ملصق ${code}`, docHtml);
+  const docHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصق ${esc(code)}</title><style>body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;margin:16px;display:flex;justify-content:center}.lbl{border:2px solid #065F46;border-radius:10px;padding:14px 18px;width:300px;text-align:center}.b{font-weight:800;font-size:17px;color:#065F46}.p{margin:4px 0 8px;font-size:13px;color:#334155}.m{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;margin-top:8px;text-align:right}</style></head><body><div class="lbl"><div class="b">معرض الناجح</div><div class="p">${esc(prodName)}${u.model ? ' — ' + esc(u.model) : ''}</div>${renderBarcodeSvg(code, 58)}<div class="m"><div>الشاسيه: <b>${esc(u.chassisNumber || '—')}</b></div><div>الموتور: <b>${esc(u.engineNumber || '—')}</b></div><div>اللون: <b>${esc(u.color || '—')}</b></div><div>الحالة: <b>${u.status === 'sold' ? 'مباعة' : 'متاحة'}</b></div></div></div></body></html>`;
+  if (typeof showPrintDocument === 'function') showPrintDocument(docHtml, `ملصق ${code}`);
   else window.print();
 }
 
@@ -330,16 +346,12 @@ function stopActiveScanner() {
   }
 }
 function findUnitByCode(code) {
-  const q = String(code || '').trim().toLowerCase().replace(/\s+/g, '');
+  const q = globalSearchNorm(code).replace(/\s+/g, '');
   if (!q) return null;
-  return (db.productUnits || []).find(u =>
-    String(u.chassisNumber || '').trim().toLowerCase().replace(/\s+/g, '') === q ||
-    String(u.motorNumber || '').trim().toLowerCase().replace(/\s+/g, '') === q ||
-    String(u.id || '').trim().toLowerCase() === q
-  ) || (db.productUnits || []).find(u =>
-    String(u.chassisNumber || '').toLowerCase().includes(q) ||
-    String(u.motorNumber || '').toLowerCase().includes(q)
-  ) || null;
+  const units=db.productUnits||[];
+  const compact=value=>globalSearchNorm(value).replace(/\s+/g,'');
+  return units.find(u=>compact(u.chassisNumber)===q||compact(u.engineNumber)===q||compact(u.id)===q)
+    ||units.find(u=>compact(u.chassisNumber).includes(q)||compact(u.engineNumber).includes(q))||null;
 }
 function openQuickChassisScan() {
   openChassisScanner(code => {
@@ -347,7 +359,7 @@ function openQuickChassisScan() {
     if (!u) return toast(`لم يتم العثور على وحدة مطابقة للرقم: ${code}`, true);
     closeAll();
     productUnitMenu(u.id);
-    toast(`تم العثور على الوحدة: ${u.chassisNumber || u.motorNumber}`);
+    toast(`تم العثور على الوحدة: ${u.chassisNumber || u.engineNumber}`);
   }, 'البحث السريع عن وحدة بالكاميرا أو الرقم');
 }
 function openChassisScanner(onResult, title = 'مسح رقم الشاسيه / الباركود') {
@@ -434,7 +446,7 @@ function addStocktakeCode(raw) {
   const u = findUnitByCode(code);
   if (!u) toast(`رقم غير مسجل: ${code}`, true);
   else if (!isUnitInStock(u)) toast(`تنبيه: الوحدة مسجلة كمباعة! (${u.chassisNumber || code})`, true);
-  else toast(`تمت مطابقة الوحدة: ${u.chassisNumber || u.motorNumber}`);
+  else toast(`تمت مطابقة الوحدة: ${u.chassisNumber || u.engineNumber}`);
   if (view === 'stocktake') render();
 }
 function removeStocktakeCode(code) {
@@ -447,7 +459,7 @@ function clearStocktakeSession() {
 function stocktakePage() {
   ensureUnitInventoryMigration();
   const st = stocktakeClassify();
-  const unitName = u => `${esc(get('products', u.productId)?.name || u.productName || 'وحدة')} — ${esc(u.chassisNumber || u.motorNumber || u.id)}`;
+  const unitName = u => `${esc(get('products', u.productId)?.name || u.productName || 'وحدة')} — ${esc(u.chassisNumber || u.engineNumber || u.id)}`;
   page(header('الجرد الفعلي والباركود', ib('camera', `openChassisScanner(c=>{closeSheet();addStocktakeCode(c);},'مسح وحدة للجرد')`, 'مسح بالكاميرا') + ib('printer', 'printStocktakeReport()', 'طباعة المحضر'), "go('units')"),
     `<section class="v212-hero">
       <div class="row between"><div><small>جلسة الجرد الحالية</small><h2>${st.matched.length} / ${st.inStockUnits.length} <span>وحدة مطابقة</span></h2><p>امسح رقم الشاسيه أو الموتور بالكاميرا أو اكتبه لإجراء جرد فوري.</p></div><div class="cash-hero-mark">${I('box')}</div></div>
@@ -465,7 +477,7 @@ function stocktakePage() {
       ${stat('ممسوح لكن مباع', st.soldScanned.length, st.soldScanned.length ? 'orange' : 'mut')}
       ${stat('غير مسجل بالنظام', st.unknown.length, st.unknown.length ? 'red' : 'mut')}
     </div>
-    ${st.missing.length ? `<div class="card"><b class="red">وحدات متاحة في النظام ولم تُمسح (${st.missing.length})</b>${st.missing.slice(0, 60).map(u => `<div class="row between small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${unitName(u)}</span><button class="chip soft small" onclick="addStocktakeCode('${esc(u.chassisNumber || u.motorNumber || u.id)}')">تأكيد وجودها</button></div>`).join('')}</div>` : `<div class="card center green"><b>ممتاز! كل الوحدات المتاحة مطابقة وموجودة.</b></div>`}
+    ${st.missing.length ? `<div class="card"><b class="red">وحدات متاحة في النظام ولم تُمسح (${st.missing.length})</b>${st.missing.slice(0, 60).map(u => `<div class="row between small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${unitName(u)}</span><button class="chip soft small" onclick="addStocktakeCode('${esc(u.chassisNumber || u.engineNumber || u.id)}')">تأكيد وجودها</button></div>`).join('')}</div>` : `<div class="card center green"><b>ممتاز! كل الوحدات المتاحة مطابقة وموجودة.</b></div>`}
     ${st.soldScanned.length ? `<div class="card"><b class="orange">تنبيه: وحدات ممسوحة لكنها مسجلة كمباعة (${st.soldScanned.length})</b>${st.soldScanned.map(x => `<div class="row between small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${unitName(x.u)} (${esc(x.u.soldTo || '—')})</span><button class="ic" onclick="removeStocktakeCode('${esc(x.item.code)}')">${I('close')}</button></div>`).join('')}</div>` : ''}
     ${st.unknown.length ? `<div class="card"><b class="red">أرقام غير مسجلة في النظام (${st.unknown.length})</b>${st.unknown.map(x => `<div class="row between small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${esc(x.code)}</span><button class="ic" onclick="removeStocktakeCode('${esc(x.code)}')">${I('close')}</button></div>`).join('')}</div>` : ''}
     ${st.matched.length ? `<div class="card"><b class="green">تم التحقق منها (${st.matched.length})</b>${st.matched.slice(0, 60).map(x => `<div class="row between small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${unitName(x.u)}</span><button class="ic" onclick="removeStocktakeCode('${esc(x.item.code)}')">${I('close')}</button></div>`).join('')}</div>` : ''}`);
@@ -473,8 +485,8 @@ function stocktakePage() {
 function printStocktakeReport() {
   const st = stocktakeClassify();
   const rowsHtml = (arr, fn) => arr.length ? arr.map((x, i) => `<tr><td>${i + 1}</td>${fn(x)}</tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:#777">لا يوجد</td></tr>';
-  const docHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محضر الجرد الفعلي</title><style>body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;padding:18px;color:#172033}h1,h2{color:#065F46}table{width:100%;border-collapse:collapse;margin:10px 0 18px}th,td{border:1px solid #cbd5e1;padding:6px 8px;font-size:12px}th{background:#f1f5f9}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;text-align:center}</style></head><body><h1>محضر الجرد الفعلي — معرض الناجح</h1><p>التاريخ: ${dateStr(today())}</p><div class="grid"><div class="box"><div>المتاح بالنظام</div><b>${st.inStockUnits.length}</b></div><div class="box"><div>مطابق</div><b>${st.matched.length}</b></div><div class="box"><div>ناقص</div><b>${st.missing.length}</b></div><div class="box"><div>غير مسجل</div><b>${st.unknown.length}</b></div></div><h2>1) الوحدات الناقصة (${st.missing.length})</h2><table><thead><tr><th>#</th><th>المادة</th><th>الشاسيه</th><th>الموتور</th></tr></thead><tbody>${rowsHtml(st.missing, u => `<td>${esc(get('products', u.productId)?.name || u.productName || '')}</td><td>${esc(u.chassisNumber || '—')}</td><td>${esc(u.motorNumber || '—')}</td>`)}</tbody></table><h2>2) الوحدات المطابقة (${st.matched.length})</h2><table><thead><tr><th>#</th><th>المادة</th><th>الشاسيه</th><th>الموتور</th></tr></thead><tbody>${rowsHtml(st.matched, x => `<td>${esc(get('products', x.u.productId)?.name || x.u.productName || '')}</td><td>${esc(x.u.chassisNumber || '—')}</td><td>${esc(x.u.motorNumber || '—')}</td>`)}</tbody></table><h2>3) غير مسجلة (${st.unknown.length})</h2><table><thead><tr><th>#</th><th colspan="3">الرقم الممسوح</th></tr></thead><tbody>${rowsHtml(st.unknown, x => `<td colspan="3">${esc(x.code)}</td>`)}</tbody></table></body></html>`;
-  if (typeof showPrintDocument === 'function') showPrintDocument('محضر الجرد الفعلي', docHtml);
+  const docHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محضر الجرد الفعلي</title><style>body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;padding:18px;color:#172033}h1,h2{color:#065F46}table{width:100%;border-collapse:collapse;margin:10px 0 18px}th,td{border:1px solid #cbd5e1;padding:6px 8px;font-size:12px}th{background:#f1f5f9}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;text-align:center}</style></head><body><h1>محضر الجرد الفعلي — معرض الناجح</h1><p>التاريخ: ${dateStr(today())}</p><div class="grid"><div class="box"><div>المتاح بالنظام</div><b>${st.inStockUnits.length}</b></div><div class="box"><div>مطابق</div><b>${st.matched.length}</b></div><div class="box"><div>ناقص</div><b>${st.missing.length}</b></div><div class="box"><div>غير مسجل</div><b>${st.unknown.length}</b></div></div><h2>1) الوحدات الناقصة (${st.missing.length})</h2><table><thead><tr><th>#</th><th>المادة</th><th>الشاسيه</th><th>الموتور</th></tr></thead><tbody>${rowsHtml(st.missing, u => `<td>${esc(get('products', u.productId)?.name || u.productName || '')}</td><td>${esc(u.chassisNumber || '—')}</td><td>${esc(u.engineNumber || '—')}</td>`)}</tbody></table><h2>2) الوحدات المطابقة (${st.matched.length})</h2><table><thead><tr><th>#</th><th>المادة</th><th>الشاسيه</th><th>الموتور</th></tr></thead><tbody>${rowsHtml(st.matched, x => `<td>${esc(get('products', x.u.productId)?.name || x.u.productName || '')}</td><td>${esc(x.u.chassisNumber || '—')}</td><td>${esc(x.u.engineNumber || '—')}</td>`)}</tbody></table><h2>3) غير مسجلة (${st.unknown.length})</h2><table><thead><tr><th>#</th><th colspan="3">الرقم الممسوح</th></tr></thead><tbody>${rowsHtml(st.unknown, x => `<td colspan="3">${esc(x.code)}</td>`)}</tbody></table></body></html>`;
+  if (typeof showPrintDocument === 'function') showPrintDocument(docHtml, 'محضر الجرد الفعلي');
   else window.print();
 }
 
@@ -531,14 +543,14 @@ function paperworkPage() {
   for (const s of PAPER_STAGES) counts[s.key] = 0;
   for (const u of units) counts[unitPaperStage(u)]++;
   const overdueCount = units.filter(u => isPaperOverdue(u)).length;
-  const q = String(query || '').trim().toLowerCase();
+  const q = globalSearchNorm(query || '');
   const filtered = units.filter(u => {
     const st = unitPaperStage(u);
     if (paperworkFilter === 'pending' && st === 'delivered') return false;
     else if (paperworkFilter === 'overdue' && !isPaperOverdue(u)) return false;
     else if (paperworkFilter !== 'all' && paperworkFilter !== 'pending' && paperworkFilter !== 'overdue' && st !== paperworkFilter) return false;
     if (q) {
-      const hay = [u.productName, u.chassisNumber, u.motorNumber, u.soldTo, u.soldPhone, u.paperReceivedFrom, u.paperInvoiceNumber].join(' ').toLowerCase();
+      const hay = globalSearchNorm([u.productName, u.chassisNumber, u.engineNumber, u.soldTo, u.soldPhone, u.paperReceivedFrom, u.paperInvoiceNumber].join(' '));
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -563,56 +575,110 @@ function paperworkPage() {
 }
 
 // ---------- 4) Real Profit & Loss (P&L) Report + 6-Month Chart ----------
+function unitCostForSale(u){return r(Math.max(0,N(u?.unitCostAtSale??u?.cost??u?.purchasePrice??0)))}
 function calcPeriodPnl(f, t) {
-  const contracts = (db.contracts || []).filter(c => inRange(String(c.date || ''), f, t));
-  let instRevenue = 0, instCost = 0;
-  for (const c of contracts) {
-    instRevenue += N(c.total || (N(c.price) + N(c.profit)));
-    instCost += N(c.cost || c.price || 0);
-  }
-  const instProfit = r(instRevenue - instCost);
+  const inPeriod = value => inRange(String(value || ''), f, t);
 
+  // Installment contracts: recognize the complete contract sale and subtract all
+  // discounts recorded against its installments, independently from collections.
+  const contracts = (db.contracts || []).filter(c => inPeriod(c.date));
+  let instRevenue = 0, instCost = 0, instDisc = 0;
+  for (const c of contracts) {
+    instRevenue += N(c.total ?? (N(c.price) + N(c.profit)));
+    instCost += N(c.cost ?? c.price ?? 0);
+    instDisc += N(disc(c));
+  }
+  instRevenue = r(instRevenue);
+  instCost = r(instCost);
+  instDisc = r(instDisc);
+  const instProfit = r(instRevenue - instCost - instDisc);
+
+  // Direct cash sales only. Trade-ins have their own complete transaction below.
   const directUnits = (db.productUnits || []).filter(u =>
-    u.status === 'sold' && !['contract', 'creditSale', 'supplierSale'].includes(u.saleSourceType) && inRange(String(u.soldDate || ''), f, t)
+    u.status === 'sold' && !['contract', 'creditSale', 'supplierSale', 'trade_in'].includes(u.saleSourceType) && inPeriod(u.soldDate)
   );
   let directRev = 0, directCost = 0, directDisc = 0;
   for (const u of directUnits) {
     directRev += N(u.salePrice || 0);
-    directCost += N(u.cost || 0);
-    directDisc += unitSaleDiscountTotal(u);
+    directCost += unitCostForSale(u);
+    directDisc += N(unitSaleDiscountTotal(u));
   }
+  directRev = r(directRev);
+  directCost = r(directCost);
+  directDisc = r(directDisc);
   const directProfit = r(directRev - directDisc - directCost);
 
-  const traderSales = (db.supplierSales || []).filter(s => inRange(String(s.date || ''), f, t));
+  // Trader sales are valued per sold unit. If older records have no unit link,
+  // use the material's recorded purchase price as the cost fallback.
+  const traderSales = (db.supplierSales || []).filter(s => inPeriod(s.date));
   let traderRev = 0, traderCost = 0;
-  for (const s of traderSales) {
-    traderRev += N(s.total ?? s.price ?? 0);
-    const u = s.unitId ? unitById(s.unitId) : null;
-    if (u) traderCost += N(u.cost || 0);
+  for (const sale of traderSales) {
+    traderRev += N(sale.total ?? sale.price ?? 0);
+    const unit = sale.unitId ? unitById(sale.unitId) : null;
+    const product = get('products', sale.product || sale.productId);
+    traderCost += unit ? unitCostForSale(unit) : N(sale.costAtSale ?? sale.cost ?? (N(product?.buy) * Math.max(1, N(sale.qty || 1))));
   }
-  const traderProfit = r(traderRev - traderCost);
+  const traderDiscounts = (db.supplierDiscounts || []).filter(x => inPeriod(x.date));
+  const traderDiscountFor = r(sum(traderDiscounts.filter(x => traderDiscountDirection(x) === 'forShowroom').map(x => x.amount)));
+  const traderDiscountTo = r(sum(traderDiscounts.filter(x => traderDiscountDirection(x) === 'toTrader').map(x => x.amount)));
+  const traderProfit = r(traderRev - traderCost + traderDiscountFor - traderDiscountTo);
 
-  const creditSales = (db.creditSales || []).filter(s => inRange(String(s.date || ''), f, t));
-  const creditRev = r(sum(creditSales.map(s => N(s.amount ?? s.total ?? 0))));
-  const creditDisc = r(sum((db.creditDiscounts || []).filter(d => inRange(String(d.date || ''), f, t)).map(d => N(d.amount || 0))));
-  const creditCost = r(sum(creditSales.map(s => { const u = s.unitId ? unitById(s.unitId) : null; return u ? N(u.cost || 0) : 0; })));
+  // Deferred cash sales: each transaction contributes its own revenue and cost.
+  // Trade-in balance rows are deliberately excluded here because the full trade-in
+  // transaction (new unit price and cost) is counted once in the next section.
+  const creditSales = (db.creditSales || []).filter(s => s.sourceType !== 'trade_in' && inPeriod(s.date));
+  let creditRev = 0, creditCost = 0, creditBaseProfit = 0;
+  for (const sale of creditSales) {
+    const revenue = N(sale.total ?? sale.amount ?? sale.unitPrice ?? 0);
+    const unit = sale.unitId ? unitById(sale.unitId) : null;
+    const product = get('products', sale.productId || sale.product);
+    const cost = unit ? unitCostForSale(unit) : N(sale.costAtSale ?? sale.cost ?? (N(product?.buy) * Math.max(1, N(sale.qty || 1))));
+    creditRev += revenue;
+    creditCost += cost;
+    creditBaseProfit += revenue - cost;
+  }
+  const creditDiscounts = (db.creditDiscounts || []).filter(d => inPeriod(d.date));
+  const creditDisc = r(sum(creditDiscounts.map(d => N(d.amount || 0))));
   const creditNetRev = r(creditRev - creditDisc);
+  const creditProfit = r(creditBaseProfit - creditDisc);
 
-  // Operating expenses ONLY: manual cash outflows (excludes stock purchases, supplier/employee settlements & internal transfers!)
-  const opExpensesList = (db.cashMoves || []).filter(x => x.type === 'out' && !x.sourceType && inRange(String(x.date || ''), f, t));
-  const opExpenses = r(sum(opExpensesList.map(x => N(x.amount || 0))));
+  // Trade-in sales are recognized at the new unit's complete sale price, not just
+  // the remaining amount financed by the customer. Their cost is the new unit cost.
+  const tradeIns = (db.tradeIns || []).filter(x => inPeriod(x.date));
+  let tradeInRev = 0, tradeInCost = 0;
+  for (const item of tradeIns) {
+    tradeInRev += N(item.newPrice || 0);
+    const unit = item.newUnitId ? unitById(item.newUnitId) : null;
+    const product = unit ? get('products', unit.productId) : null;
+    tradeInCost += unit ? unitCostForSale(unit) : N(item.newUnitCost || (N(product?.buy) || 0));
+  }
+  const tradeInProfit = r(tradeInRev - tradeInCost);
 
-  const grossProfit = r(instProfit + directProfit + traderProfit + (creditCost > 0 ? creditNetRev - creditCost : 0));
+  // Payroll expense is accrued on salary_due, not on salary_paid cash movements;
+  // this avoids counting the same wage again when it is paid from the cashbox.
+  const payrollRows = (db.employeeTransactions || []).filter(x => x.type === 'salary_due' && inPeriod(x.date));
+  const payrollExpenses = r(sum(payrollRows.map(x => N(x.amount || 0))));
+  const manualExpenses = (db.cashMoves || []).filter(x =>
+    x.type === 'out' && !x.sourceType && inPeriod(x.date)
+  );
+  const cashExpenses = r(sum(manualExpenses.map(x => N(x.amount || 0))));
+  const opExpenses = r(cashExpenses + payrollExpenses);
+  const opCount = manualExpenses.length + payrollRows.length;
+
+  const grossProfit = r(instProfit + directProfit + traderProfit + creditProfit + tradeInProfit);
   const netProfit = r(grossProfit - opExpenses);
-  const totalSalesVolume = r(instRevenue + (directRev - directDisc) + traderRev + creditNetRev);
+  const totalSalesVolume = r(instRevenue - instDisc + directRev - directDisc + traderRev + traderDiscountFor - traderDiscountTo + creditNetRev + tradeInRev);
   const marginPct = totalSalesVolume > 0 ? r((netProfit / totalSalesVolume) * 100) : 0;
+
   return {
-    f, t, instCount: contracts.length, instRevenue: r(instRevenue), instCost: r(instCost), instProfit,
-    directCount: directUnits.length, directRev: r(directRev), directDisc: r(directDisc), directCost: r(directCost), directProfit,
-    traderCount: traderSales.length, traderRev: r(traderRev), traderCost: r(traderCost), traderProfit,
-    creditCount: creditSales.length, creditNetRev, creditCost,
-    opExpenses, opCount: opExpensesList.length,
-    grossProfit, netProfit, totalSalesVolume, marginPct
+    f, t,
+    instCount: contracts.length, instRevenue, instCost, instDisc, instProfit,
+    directCount: directUnits.length, directRev, directDisc, directCost, directProfit,
+    traderCount: traderSales.length, traderRev: r(traderRev), traderCost: r(traderCost), traderDiscountFor, traderDiscountTo, traderProfit,
+    creditCount: creditSales.length, creditRev: r(creditRev), creditDisc, creditNetRev, creditCost: r(creditCost), creditProfit,
+    tradeInCount: tradeIns.length, tradeInRev: r(tradeInRev), tradeInCost: r(tradeInCost), tradeInProfit,
+    payrollExpenses, payrollCount: payrollRows.length, cashExpenses, cashExpenseCount: manualExpenses.length,
+    opExpenses, opCount, grossProfit, netProfit, totalSalesVolume, marginPct
   };
 }
 function last6MonthsPnl() {
@@ -659,12 +725,13 @@ function buildPnlReportData(f, t, state = 'الكل', fields = null) {
   const series = last6MonthsPnl();
   const heads = ['البند', 'عدد العمليات', 'المبيعات / الإيراد', 'التكلفة / الخصم', 'الأثر على الربح'];
   const rows = [
-    ['أرباح عقود التقسيط', p.instCount, p.instRevenue, p.instCost, p.instProfit],
+    ['أرباح عقود التقسيط بعد الخصومات', p.instCount, p.instRevenue, r(p.instCost + p.instDisc), p.instProfit],
     ['أرباح البيع المباشر للوحدات', p.directCount, p.directRev, r(p.directCost + p.directDisc), p.directProfit],
-    ['أرباح مبيعات التجار', p.traderCount, p.traderRev, p.traderCost, p.traderProfit],
-    ['مبيعات الكاش الآجل (معلومة)', p.creditCount, p.creditNetRev, p.creditCost, p.creditCost > 0 ? r(p.creditNetRev - p.creditCost) : 0],
+    ['أرباح مبيعات التجار بعد الخصومات', p.traderCount, p.traderRev, r(p.traderCost + p.traderDiscountTo - p.traderDiscountFor), p.traderProfit],
+    ['أرباح مبيعات الكاش الآجل حسب كل عملية', p.creditCount, p.creditNetRev, r(p.creditCost + p.creditDisc), p.creditProfit],
+    ['أرباح عمليات الاستبدال', p.tradeInCount, p.tradeInRev, p.tradeInCost, p.tradeInProfit],
     ['إجمالي مجمل الربح المحسوب', '', p.totalSalesVolume, '', p.grossProfit],
-    ['المصروفات التشغيلية اليدوية', p.opCount, 0, p.opExpenses, -p.opExpenses],
+    ['المصروفات التشغيلية والرواتب المستحقة', p.opCount, 0, p.opExpenses, -p.opExpenses],
     ['صافي الربح الفعلي للفترة', '', '', '', p.netProfit]
   ];
   const stats = [
@@ -673,7 +740,7 @@ function buildPnlReportData(f, t, state = 'الكل', fields = null) {
     ['صافي الربح الفعلي', p.netProfit, p.netProfit >= 0 ? 'green' : 'red'],
     ['هامش الربح %', p.marginPct, p.marginPct >= 0 ? 'green' : 'red']
   ];
-  const note = 'يُحسب صافي الربح من (البيع − التكلفة − الخصومات) مطروحًا منه المصروفات التشغيلية اليدوية فقط، مع استبعاد مشتريات المخزون ومدفوعات التجار والموظفين وتحويلات الخزن لتجنب احتساب المصروف مرتين. مبيعات الكاش الآجل غير المرتبطة بوحدة تُعرض كمعلومة فقط حتى لا تُحتسب بالكامل كربح.';
+  const note = 'يُحسب صافي الربح من كل عملية بيع بعد خصم تكلفتها وخصوماتها، مع احتساب خصومات عقود التقسيط وخصومات حسابات الكاش الآجل، وتسجيل عمليات الاستبدال بسعر الوحدة الجديدة وتكلفتها. تشمل المصروفات الرواتب المستحقة حسب تاريخ الاستحقاق، ولا يُحتسب صرف الراتب مرة ثانية من الخزينة. تُستبعد مشتريات المخزون ومدفوعات التجار وتحويلات الخزن من المصروفات التشغيلية لمنع الازدواج.';
   return { k: 'pnl', f, t, state, fields, heads, rows, stats, note, extraHtml: renderPnlChartSvg(series), title: 'الأرباح والخسائر والمقارنة' };
 }
 function openPnlReport() {
@@ -739,13 +806,25 @@ function sendInstallmentQuoteWa() {
 }
 function startWizardFromCalc() {
   const q = computeInstallmentQuote();
+  if(q.price<=0)return toast('أدخل سعر الكاش أولاً',true);
+  if(q.down>q.price)return toast('المقدم لا يمكن أن يتجاوز سعر الكاش',true);
   closeAll();
   startWizard();
-  if (draft && q.price > 0) {
-    draft.price = q.price;
-    draft.advance = q.down;
-    draft.count = q.months;
-    draft.profit = q.profit;
+  if (draft) {
+    draft.priceMode='fixed';
+    draft.cost=q.price;
+    draft.loading=q.profit;
+    draft.loadingType='fixed';
+    draft.total=r(q.price+q.profit);
+    draft.advance=q.down;
+    draft.advanceMethod='نقدي';
+    draft.count=q.months;
+    draft.mode='count';
+    draft.period='monthly';
+    draft.repeat=1;
+    draft.date=today();
+    draft.first=addDate(draft.date,'monthly',1);
+    draft.amount=0;
     if (q.item) draft.item = q.item;
     render();
   }

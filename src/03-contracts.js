@@ -4,6 +4,8 @@ function startWizard(id=''){
   draft=c?structuredClone(c):{id:uid(),customer:'',guarantor:'',item:'',source:'',invoice:'',cost:0,loading:0,loadingType:'fixed',priceMode:'fixed',total:0,advance:0,advanceMethod:'نقدي',date:today(),notes:'',docs:[],shares:[{id:'owner',pct:100}],period:'monthly',repeat:1,count:10,amount:0,mode:'count',first:addDate(today(),'monthly',1),installments:[]};
   if(c&&!draft.priceMode)draft.priceMode=N(draft.cost)>0?(draft.loadingType==='percent'?'percent':'fixed'):'direct';
   draft.docs=draft.docs||[];
+  draft.date=draft.date||today();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(draft.first||'')))draft.first=addDate(draft.date,draft.period||'monthly',Math.max(1,Math.floor(N(draft.repeat)||1)));
   draft.edit=!!c;
   if(c&&draft.installments?.length)ensureInstallmentPlanKey(draft);
   step=0;
@@ -30,7 +32,7 @@ function picker(k,key){
   modal.dataset.k=k;
   modal.dataset.key=key
 }
-function pickItems(k,key,q){return db[k].filter(x=>[x.name,x.phone].join(' ').includes(q)).map(x=>{
+function pickItems(k,key,q){const needle=globalSearchNorm(q);return db[k].filter(x=>globalSearchNorm([x.name,x.phone].join(' ')).includes(needle)).map(x=>{
     let avatar=k==='customers'?customerAvatar(x,38):personPhotoKey(k)?personAvatar(x,k,38):sym(types[k].icon,'sm');
     return `<button class="option" onclick="chooseRecord('${k}','${key}','${x.id}')"><span class="row">${avatar}<span>${esc(x.name)}${x.phone?` <small class="mut">${esc(x.phone)}</small>`:''}</span></span>${I('chev')}</button>`
   }).join('')||'<p class="center mut" style="padding:60px 0">لا توجد نتائج</p>'}
@@ -379,19 +381,24 @@ function discountPreview(){document.getElementById('afterdiscount').textContent=
 function applyBulk(){
   let c=con(cid),rem=remain(c),d=bulkMode==='full'?discountValue():0,amount=bulkMode==='full'?r(rem-d):N(V('bamount')),date=V('bdate'),notes=V('bnotes'),method=normalizePaymentMethod(V('bmethod'));
   if(!date||d<0||d>rem||amount<0||amount>rem||(!amount&&bulkMode==='split'))return toast('تحقق من المبلغ والخصم',true);
-  let left=amount,discountLeft=d,receipt=++db.receipt,first=null;
+  let left=amount,discountLeft=d,receipt=++db.receipt,first=null,discountAllocations=[];
   for(let i of c.installments.slice().sort((a,b)=>a.date.localeCompare(b.date))){
     let v=Math.min(irem(i),left);
     if(v>0){
       let p={id:uid(),amount:r(v),date,notes,method,receipt,created:new Date().toISOString()};
+      i.payments=i.payments||[];
       i.payments.push(p);
       syncIncomeMove('contractPayment',p.id,{title:'تحصيل قسط — '+customer(c).name+' — '+c.item+' (#'+i.no+')',amount:p.amount,date:p.date,notes:methodNote(p.method,p.notes)});
       if(!first)first={i:i.id,p:p.id};
       left=r(left-v)
     }
-    if(bulkMode==='full'){let x=Math.min(irem(i),discountLeft);i.discount=r(N(i.discount)+x);discountLeft=r(discountLeft-x)}
+    if(bulkMode==='full'){
+      let x=Math.min(irem(i),discountLeft);
+      if(x>0){i.settlementDiscount=r(N(i.settlementDiscount)+x);discountAllocations.push({installmentId:i.id,amount:r(x)})}
+      discountLeft=r(discountLeft-x)
+    }
   }
-  if(bulkMode==='full'){c.settlement={date,discount:d,amount,receipt,notes,method};c.closedDate=date}
+  if(bulkMode==='full'){c.settlement={date,discount:d,amount,receipt,notes,method,discountAllocations};c.closedDate=date}
   if(!save())return;
   log(bulkMode==='full'?'سداد كامل ومخالصة':'توزيع دفعة',`${customer(c).name} — ${c.item}`,amount,'السدادات');
   closeAll();
@@ -430,15 +437,32 @@ function applyDefer(){
   toast('تم حفظ الموعد الجديد')
 }
 function cancelSettlement(){
-  let c=con(cid),s=c.settlement;
-  if(!s)return;
-  c.installments.forEach(i=>{i.payments=i.payments.filter(p=>p.receipt!==s.receipt);i.discount=0});
+  let c=con(cid),s=c?.settlement;
+  if(!c||!s)return;
+  const previous=structuredClone(c),cashBefore=structuredClone(db.cashMoves||[]);
+  const removedPaymentIds=[];
+  const allocations=new Map((Array.isArray(s.discountAllocations)?s.discountAllocations:[]).map(x=>[String(x.installmentId),N(x.amount)]));
+  c.installments=(c.installments||[]).map(i=>{
+    const payments=Array.isArray(i.payments)?i.payments:[];
+    for(const p of payments)if(String(p.receipt)===String(s.receipt))removedPaymentIds.push(String(p.id));
+    const restored={...i,payments:payments.filter(p=>String(p.receipt)!==String(s.receipt))};
+    const allocated=allocations.get(String(i.id))||0;
+    if(allocated>0)restored.settlementDiscount=r(Math.max(0,N(restored.settlementDiscount)-allocated));
+    if(!N(restored.settlementDiscount))delete restored.settlementDiscount;
+    return restored
+  });
+  if(removedPaymentIds.length){const ids=new Set(removedPaymentIds);db.cashMoves=(db.cashMoves||[]).filter(x=>!(x.sourceType==='contractPayment'&&ids.has(String(x.sourceId))))}
   delete c.settlement;
   delete c.closedDate;
+  if(!save()){
+    Object.assign(c,previous);
+    db.cashMoves=cashBefore;
+    return toast('تعذر حفظ إلغاء المخالصة؛ تمت إعادة البيانات السابقة دون تغيير',true)
+  }
   log('إلغاء مخالصة',c.item,s.amount);
   closeAll();
   render();
-  toast('تم إلغاء المخالصة')
+  toast('تم إلغاء المخالصة وإزالة قيود خزينة الدفعات المرتبطة مع الحفاظ على الخصومات السابقة')
 }
 function contractMenu(){openSheet('خيارات العقد',(con(cid).settlement?option('إلغاء المخالصة وإعادة فتح العقد',`confirmBox('هل تريد إلغاء دفعة المخالصة والخصم؟','cancelSettlement()')`,'history'):'')+option('تعديل العقد',`closeAll();startWizard('${cid}')`,'edit')+option('حذف العقد',`confirmBox('هل تريد نقل العقد إلى سلة المحذوفات؟ ستُخصم مقدمته وأقساطه من الخزينة وتعود الوحدة للمخزون.',&quot;deleteRecord('contracts','${cid}')&quot;)`,'trash','red'))}
 function basicEdit(id){

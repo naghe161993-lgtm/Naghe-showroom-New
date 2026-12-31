@@ -99,7 +99,7 @@ let payrollMonth=salaryMonthKey(today());
 function employeesPage(){
   employeeProfileMenuOpen=false;
   autoAccrueSalaries();
-  let a=(db.employees||[]).filter(x=>[x.name,x.phone,x.address,x.jobTasks].join(' ').toLowerCase().includes(String(query||'').toLowerCase()));
+  let q=globalSearchNorm(query),a=(db.employees||[]).filter(x=>globalSearchNorm([x.name,x.phone,x.address,x.jobTasks].join(' ')).includes(q));
   let paid=sum(a.map(x=>employeeSummary(x.id).paid)),returned=sum(a.map(x=>employeeSummary(x.id).returned));
   let totalActualOwed=r(sum(a.map(x=>Math.max(0,employeeSummary(x.id).actualNet))));
   let totalActualOnEmp=r(sum(a.map(x=>Math.max(0,-employeeSummary(x.id).actualNet))));
@@ -110,7 +110,7 @@ function employeesPage(){
   let cards=a.map(x=>{
     let z=employeeSummary(x.id),net=z.actualNet,st=net<0?'is-negative':net>0?'is-positive':'is-zero';
     let balCls=net<0?'red':net>0?'green':'',balLbl=net<0?'على الموظف':net>0?'مستحق للموظف':'متوازن';
-    let hasPhone=String(x.phone||'').replace(/[^0-9٠-٩۰-۹+]/g,'').length>0,safePhone=String(x.phone||'').replace(/'/g,"\'");
+    let hasPhone=String(x.phone||'').replace(/[^0-9٠-٩۰-۹+]/g,'').length>0,safePhone=toLatinDigits(String(x.phone||'')).replace(/[^0-9+]/g,'').replace(/(?!^)\+/g,'');
     let salInfo=Number(x.salary||0)>0?` • راتب: ${fmt(Number(x.salary))} (يوم ${Number(x.salaryDay)||1})`:'';
     let mst=Number(x.salary||0)>0?employeeMonthSalaryStatus(x.id,curMk):null;
     let mstLine=mst?`<div class="small" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:8px;background:var(--card-soft,rgba(148,163,184,.12))"><span>راتب ${salaryMonthLabel(curMk)}</span><b class="${mst.cls}">${mst.label}</b></div>`:'';
@@ -353,7 +353,7 @@ function payrollPage(){
         :'background:#E2E8F0;color:#334155;border:1px solid #CBD5E1';
     let payBtn=mst.status!=='paid'
       ?`<button type="button" class="btn full good" onclick="employeeSalaryPayForm('${esc(e.id)}','${mk}','',true)">${I('wallet')} <span>صرف الراتب</span></button>`
-      :`<button type="button" class="btn full out" onclick="employeeSalaryReceipt('${esc(mst.paidRows[0].id)}')">${I('print')} <span>إيصال الراتب</span></button>`;
+      :`<button type="button" class="btn full out" onclick="employeeSalaryReceipt('${esc(mst.paidRows[0].id)}')">${I('printer')} <span>إيصال الراتب</span></button>`;
     return `<article class="card"><div class="row between" onclick="go('employeeDetail','${esc(e.id)}')" style="cursor:pointer;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(e.name)}</b><div class="small mut" style="margin-top:2px">راتب: <b class="num-ltr">${fmt(e.salary)}</b> • موعد الصرف: يوم ${Number(e.salaryDay)||1}</div></div><span style="display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;${badgeStyle}">${mst.label}</span></div><div class="employee-list-metrics is-3" style="margin-top:10px"><div><small>سُلف عليه</small><b class="red num-ltr">${fmt(Math.max(0,z.balance))}</b></div><div><small>رواتب مستحقة</small><b class="orange num-ltr">${fmt(Math.max(0,z.salaryBalance))}</b></div><div><small>الرصيد الفعلي</small><b class="${net<0?'red':net>0?'green':''} num-ltr">${net<0?'−':''}${fmt(Math.abs(net))}</b></div></div><div style="margin-top:10px">${payBtn}</div></article>`;
   }).join('');
   page(header('رواتب الشهر','',`go('employees')`),`
@@ -406,7 +406,7 @@ function employeeDetail(id){
   let net=z.actualNet,st=net<0?'is-negative':net>0?'is-positive':'is-zero';
   let balanceLabel=net<0?'الموظف عليه رصيد (سُلفه أكبر من رواتبه المستحقة)':net>0?'رصيد فعلي مستحق للموظف بعد خصم السُلف':'الحساب متوازن ومُصفّى';
   let hasPhone=String(e.phone||'').replace(/[^0-9٠-٩۰-۹+]/g,'').length>0;
-  let safePhone=String(e.phone||'').replace(/'/g,"\'");
+  let safePhone=toLatinDigits(String(e.phone||'')).replace(/[^0-9+]/g,'').replace(/(?!^)\+/g,'');
   let contactStack=hasPhone?`<div class="employee-hero-contacts">${`<button type="button" class="merchant-circle-btn is-call is-hero-lg" onclick="dialNumber('${safePhone}')" aria-label="اتصال بالموظف" title="اتصال">${I('call')}</button><button type="button" class="merchant-circle-btn is-wa is-hero-lg" onclick="whatsappEmployee('${esc(id)}')" aria-label="واتساب الموظف" title="واتساب">${I('wa')}</button>`}</div>`:'';
   let empMenu=`<div class="supplier-profile-menu-wrap employee-profile-menu-wrap"><button class="ic" type="button" onclick="toggleEmployeeProfileMenu(event,'${esc(id)}')" title="خيارات الموظف" aria-label="خيارات الموظف">${I('more')}</button>${employeeProfileMenuOpen?`<div class="supplier-profile-dropdown" role="menu"><button type="button" role="menuitem" onclick="employeeProfileMenuAction('edit','${esc(id)}')">${I('edit')}<span>تعديل بيانات الموظف</span></button><button type="button" role="menuitem" class="is-danger" onclick="employeeProfileMenuAction('delete','${esc(id)}')">${I('trash')}<span>حذف الموظف</span></button></div>`:''}</div>`;
   let curMk=today().slice(0,7),mst=Number(e.salary||0)>0?employeeMonthSalaryStatus(id,curMk):null;
@@ -426,7 +426,7 @@ function employeeDetail(id){
     let sign=isAcc?'+ ':x.type==='paid'?'−':isSalPay?'✓ ':'+';
     let cardCls=(x.type==='paid'||isSalPay)?'is-paid':'is-returned';
     let metaExtra=isAcc?' • استحقاق تلقائي (بدون خصم من الخزينة)':isSalPay?` • مدفوع من الخزينة: ${fmt(x.cashOut??x.amount)}${x.advanceDeducted>0?' • سلفة مخصومة: '+fmt(x.advanceDeducted):''}`:'';
-    let receiptBtn=isSalPay?`<button type="button" class="move-icon-btn" onclick="employeeSalaryReceipt('${x.id}')" aria-label="إيصال الراتب" title="إيصال">${I('print')}</button>`:'';
+    let receiptBtn=isSalPay?`<button type="button" class="move-icon-btn" onclick="employeeSalaryReceipt('${x.id}')" aria-label="إيصال الراتب" title="إيصال">${I('printer')}</button>`:'';
     return `<div class="employee-movement-card ${cardCls}"><div class="move-card-row-top"><b>${lbl}</b><b class="${clr} num-ltr">${sign}${fmt(x.amount)} ${esc(S().currency)}</b></div><div class="move-card-row-meta"><div class="small mut move-meta-text">${dateStr(x.date)}${x.method?' • طريقة الدفع: '+esc(x.method):''}${metaExtra}${x.notes?' • '+esc(x.notes):''}</div><div class="move-icon-actions">${receiptBtn}<button type="button" class="move-icon-btn" onclick="employeeMoveForm('${id}','${x.type}','${x.id}')" aria-label="تعديل الحركة" title="تعديل">${I('edit')}</button><button type="button" class="move-icon-btn is-danger" onclick="deleteEmployeeMove('${x.id}')" aria-label="حذف الحركة" title="حذف">${I('trash')}</button></div></div></div>`
   }).join('')||empty('لا توجد حركات مالية لهذا الموظف','money','استخدم زر صرف مبلغ أو صرف راتب لتسجيل الحركات.')}`,true)
 }

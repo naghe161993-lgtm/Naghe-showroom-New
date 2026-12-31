@@ -2,6 +2,18 @@
 /* === الاستبدال (بدل القديم بالجديد): بيع وحدة جديدة + إدخال وحدة مستعملة للمخزون === */
 const TRADE_IN_CONDITIONS = ['ممتاز', 'جيد جداً', 'جيد', 'يحتاج صيانة'];
 
+// Snapshot only collections touched by a trade-in operation. If localStorage
+// refuses the commit, restore the in-memory graph instead of showing success.
+const TRADE_IN_MUTABLE_KEYS = ['products','productUnits','stockMoves','cashMoves','creditSales','tradeIns','logs'];
+function snapshotTradeInState() {
+  const snap = {};
+  for (const key of TRADE_IN_MUTABLE_KEYS) snap[key] = structuredClone(Array.isArray(db[key]) ? db[key] : []);
+  return snap;
+}
+function restoreTradeInState(snap) {
+  for (const key of TRADE_IN_MUTABLE_KEYS) db[key] = snap[key];
+}
+
 function ensureTradeIns() {
   if (!Array.isArray(db.tradeIns)) db.tradeIns = [];
   return db.tradeIns;
@@ -11,10 +23,13 @@ function computeTradeInTotals(newPrice, tradeInValue, paidNow) {
   const np = Math.max(0, r(N(newPrice)));
   const ov = Math.max(0, r(N(tradeInValue)));
   const diff = r(np - ov);
-  const paid = diff > 0 ? Math.max(0, r(N(paidNow))) : 0;
+  const rawPaid = r(N(paidNow));
+  const overpayment = r(Math.max(0, rawPaid - Math.max(0, diff)));
+  const invalidPayment = rawPaid < 0 || (diff <= 0 && rawPaid > 0);
+  const paid = diff > 0 ? Math.min(diff, Math.max(0, rawPaid)) : 0;
   const remaining = diff > 0 ? Math.max(0, r(diff - paid)) : 0;
   const payout = diff < 0 ? r(Math.abs(diff)) : 0;
-  return { newPrice: np, tradeInValue: ov, diff, paid, remaining, payout };
+  return { newPrice: np, tradeInValue: ov, diff, rawPaid, overpayment, invalidPayment, paid, remaining, payout };
 }
 
 function ensureTradeInProduct() {
@@ -38,13 +53,10 @@ function ensureTradeInProduct() {
 
 function tradeInsPage() {
   const list = ensureTradeIns();
-  const q = String(query || '').trim().toLowerCase();
+  const q = globalSearchNorm(query || '');
   const rows = list.filter(x => {
     if (!q) return true;
-    return [x.customerName, x.newUnitLabel, x.oldModel, x.oldChassis, x.oldEngine, x.notes]
-      .join(' ')
-      .toLowerCase()
-      .includes(q);
+    return globalSearchNorm([x.customerName, x.newUnitLabel, x.oldModel, x.oldChassis, x.oldEngine, x.notes].join(' ')).includes(q);
   });
   const totalOld = sum(list.map(x => x.tradeInValue));
   const totalDiff = sum(list.map(x => Math.max(0, N(x.diff))));
@@ -163,7 +175,8 @@ function updateTradeInCalc() {
   const cur = esc(S().currency);
   if (t.diff > 0) {
     box.innerHTML = `<div class="row between"><span>الفرق المطلوب من العميل</span><b class="blue num-ltr">${fmt(t.diff)} ${cur}</b></div>
-      <div class="row between small" style="margin-top:4px"><span>المتبقي بعد المدفوع الآن</span><b class="${t.remaining > 0 ? 'red' : 'green'} num-ltr">${fmt(t.remaining)} ${cur}</b></div>`;
+      <div class="row between small" style="margin-top:4px"><span>المتبقي بعد المدفوع الآن</span><b class="${t.remaining > 0 ? 'red' : 'green'} num-ltr">${fmt(t.remaining)} ${cur}</b></div>
+      ${t.invalidPayment||t.overpayment>0?'<div class="small red" style="margin-top:5px">تنبيه: المدفوع الآن يتجاوز فرق الاستبدال.</div>':''}`;
   } else if (t.diff < 0) {
     box.innerHTML = `<div class="row between"><span>الفرق يُصرف من المعرض للعميل</span><b class="red num-ltr">${fmt(t.payout)} ${cur}</b></div>`;
   } else {
@@ -194,10 +207,12 @@ function saveTradeIn() {
   }
   const calc = computeTradeInTotals(V('tiNewPrice'), V('tiOldValue'), V('tiPaidNow'));
   if (calc.newPrice <= 0 || calc.tradeInValue <= 0) return toast('أدخل سعر الجديدة وتقييم المستعملة بشكل صحيح', true);
+  if (calc.invalidPayment || calc.overpayment > 0) return toast('المبلغ المدفوع الآن لا يجوز أن يكون سالباً أو أكبر من فرق الاستبدال المطلوب', true);
   if (calc.remaining > 0 && !customerId) {
     return toast('لوجود فرق آجل متبقٍ، اختر عميلاً مسجلاً أو أدخل كامل الفرق', true);
   }
 
+  const rollback = snapshotTradeInState();
   const id = uid();
   const date = V('tiDate') || today();
   const method = normalizePaymentMethod(V('tiMethod') || 'نقدي');
@@ -221,7 +236,7 @@ function saveTradeIn() {
     purchasePrice: calc.tradeInValue,
     expectedSalePrice: null,
     purchaseDate: date,
-    status: 'in_stock',
+    status: 'available',
     stockCounted: true,
     condition: 'مستعمل - ' + oldCondition,
     source: 'trade_in',
@@ -255,6 +270,7 @@ function saveTradeIn() {
     soldPhone: customerPhone,
     soldDate: date,
     salePrice: calc.newPrice,
+    unitCostAtSale: r(Math.max(0,N(newUnit.cost??newUnit.purchasePrice??0))),
     salePaid: calc.diff > 0 ? calc.paid : calc.newPrice,
     saleRemaining: calc.remaining,
     saleSourceType: 'trade_in',
@@ -341,6 +357,7 @@ function saveTradeIn() {
     newUnitId: newUnit.id,
     newUnitLabel,
     newPrice: calc.newPrice,
+    newUnitCost: r(Math.max(0,N(newUnit.cost??newUnit.purchasePrice??0))),
     oldUnitId,
     oldModel,
     oldColor,
@@ -359,7 +376,10 @@ function saveTradeIn() {
     createdAt: new Date().toISOString()
   };
   ensureTradeIns().unshift(record);
-  log('عملية استبدال', `${customerName}: ${newUnitLabel} ← ${oldModel}`, calc.diff, 'الاستبدال');
+  if (!log('عملية استبدال', `${customerName}: ${newUnitLabel} ← ${oldModel}`, calc.diff, 'الاستبدال')) {
+    restoreTradeInState(rollback);
+    return toast('تعذر حفظ عملية الاستبدال؛ أُعيدت البيانات إلى حالتها السابقة. حرر مساحة التخزين ثم أعد المحاولة.', true);
+  }
   closeSheet();
   render();
   toast('تم تنفيذ الاستبدال وإضافة الوحدة المستعملة للمخزون');
@@ -376,6 +396,21 @@ function deleteTradeIn(id) {
   const idx = list.findIndex(item => String(item.id) === String(id));
   if (idx < 0) return;
   const x = list[idx];
+  const sale = (db.creditSales || []).find(s => String(s.id) === String(x.creditSaleId || '') || (s.sourceType === 'trade_in' && String(s.sourceId) === String(x.id)));
+  if (sale) {
+    const customerId = String(sale.customerId || x.customerId || '');
+    const saleUnit = sale.unitId ? unitById(sale.unitId) : null;
+    const allocatedPaymentIds = new Set((saleUnit?.salePayments || []).map(p => String(p.sourcePaymentId || '')).filter(Boolean));
+    const isLinked = row => [row.saleId,row.creditSaleId,row.sourceSaleId,row.tradeInId,row.sourceId].some(ref => ref !== undefined && ref !== null && [String(sale.id),String(x.id)].includes(String(ref)));
+    const linkedPayments = (db.creditPayments || []).some(p => isLinked(p) || allocatedPaymentIds.has(String(p.id)));
+    const linkedDiscounts = (db.creditDiscounts || []).some(d => isLinked(d));
+    const otherSalesTotal = sum((db.creditSales || []).filter(s => String(s.customerId || '') === customerId && String(s.id) !== String(sale.id)).map(s => N(s.total ?? s.amount ?? s.unitPrice ?? 0)));
+    const customerSettlements = sum((db.creditPayments || []).filter(p => String(p.customerId || '') === customerId).map(p => p.amount)) + sum((db.creditDiscounts || []).filter(d => String(d.customerId || '') === customerId).map(d => d.amount));
+    if (linkedPayments || linkedDiscounts || customerSettlements > otherSalesTotal + 0.01) {
+      return toast('لا يمكن إلغاء الاستبدال: توجد دفعات أو خصومات مرتبطة بمبيعات العميل. عالج كشف الحساب أولاً حتى لا تصبح الدفعات أكبر من المبيعات المتبقية.', true);
+    }
+  }
+  const rollback = snapshotTradeInState();
   const oldUnit = unitById(x.oldUnitId);
   if (oldUnit && oldUnit.status === 'sold') {
     return toast('لا يمكن إلغاء الاستبدال لأن الوحدة المستعملة تم بيعها بالفعل', true);
@@ -387,11 +422,12 @@ function deleteTradeIn(id) {
   const newUnit = unitById(x.newUnitId);
   if (newUnit) {
     Object.assign(newUnit, {
-      status: 'in_stock',
+      status: 'available',
       soldTo: '',
       soldPhone: '',
       soldDate: '',
       salePrice: null,
+      unitCostAtSale: null,
       salePaid: null,
       saleRemaining: null,
       saleSourceType: '',
@@ -405,7 +441,10 @@ function deleteTradeIn(id) {
     db.creditSales = (db.creditSales || []).filter(s => String(s.id) !== String(x.creditSaleId));
   }
   list.splice(idx, 1);
-  log('إلغاء استبدال', `${x.customerName}: ${x.newUnitLabel}`, x.diff, 'الاستبدال');
+  if (!log('إلغاء استبدال', `${x.customerName}: ${x.newUnitLabel}`, x.diff, 'الاستبدال')) {
+    restoreTradeInState(rollback);
+    return toast('تعذر حفظ إلغاء الاستبدال؛ أُعيدت البيانات إلى حالتها السابقة. حرر مساحة التخزين ثم أعد المحاولة.', true);
+  }
   closeSheet();
   render();
   toast('تم إلغاء عملية الاستبدال وإرجاع المخزون');

@@ -14,6 +14,18 @@ function ensureTrustReceipts() {
   return db.trustReceipts;
 }
 
+
+function snapshotTrustReceiptState() {
+  return {
+    receipts: structuredClone(ensureTrustReceipts()),
+    logs: structuredClone(Array.isArray(db.logs) ? db.logs : [])
+  };
+}
+function restoreTrustReceiptState(snapshot) {
+  db.trustReceipts = snapshot.receipts;
+  db.logs = snapshot.logs;
+}
+
 function trustStatusMeta(id) {
   return TRUST_RECEIPT_STATUSES.find(s => s.id === id) || TRUST_RECEIPT_STATUSES[0];
 }
@@ -93,14 +105,11 @@ function trustReceiptContractInline(c) {
 function trustReceiptsPage() {
   const all = ensureTrustReceipts();
   const st = trustReceiptStats(all);
-  const q = String(query || '').trim().toLowerCase();
+  const q = globalSearchNorm(query || '');
   const filtered = all.filter(x => {
     if (trustReceiptFilter !== 'all' && (x.status || 'kept') !== trustReceiptFilter) return false;
     if (!q) return true;
-    return [x.serial, x.customerName, x.guarantorName, x.type, x.notes]
-      .join(' ')
-      .toLowerCase()
-      .includes(q);
+    return globalSearchNorm([x.serial, x.customerName, x.guarantorName, x.type, x.notes].join(' ')).includes(q);
   });
   const pendingReturn = paidContractsWithKeptReceipts();
   const filterChip = (id, label) =>
@@ -165,7 +174,7 @@ function trustReceiptForm(id = '', presetContractId = '') {
     `<label class="field"><span>النوع</span><select id="trType">${TRUST_RECEIPT_TYPES.map(t => `<option value="${t}" ${(existing?.type || 'إيصال أمانة') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
      <label class="field"><span>ربط بعقد (اختياري)</span><select id="trContract" onchange="trustReceiptContractChanged()">
        <option value="">بدون ربط بعقد</option>
-       ${contracts.map(c => `<option value="${esc(c.id)}" ${String(c.id) === String(contractId) ? 'selected' : ''}>${esc(customer(c).name || 'زبون')} — ${esc(c.product || '')} (${fmt(c.total)})</option>`).join('')}
+       ${contracts.map(c => `<option value="${esc(c.id)}" ${String(c.id) === String(contractId) ? 'selected' : ''}>${esc(customer(c).name || 'زبون')} — ${esc(c.item || '')} (${fmt(c.total)})</option>`).join('')}
      </select></label>
      ${field('trCustomer', 'اسم العميل / المحرّر', customerName, 'text', 'اسم العميل / المحرّر')}
      ${field('trGuarantor', 'اسم الضامن / الكفيل (اختياري)', guarantorName, 'text', 'اسم الضامن (اختياري)')}
@@ -202,6 +211,7 @@ function saveTrustReceipt(id = '') {
   const contractId = V('trContract') || '';
   const linkedCon = contractId ? con(contractId) : null;
   const list = ensureTrustReceipts();
+  const rollback = snapshotTrustReceiptState();
   const old = id ? list.find(x => String(x.id) === String(id)) : null;
   const status = V('trStatus') || 'kept';
   const entry = {
@@ -220,25 +230,29 @@ function saveTrustReceipt(id = '') {
     notes: V('trNotes').trim(),
     createdAt: old?.createdAt || new Date().toISOString()
   };
-  if (old) {
-    Object.assign(old, entry);
-    log('تعديل إيصال أمانة', `${entry.type} — ${entry.customerName}`, entry.amount, 'المستندات');
-  } else {
-    list.unshift(entry);
-    log('إضافة إيصال أمانة', `${entry.type} — ${entry.customerName}`, entry.amount, 'المستندات');
-  }
+  if (old) Object.assign(old, entry);
+  else list.unshift(entry);
+  if (!logSavedTrustReceipt(old ? 'تعديل إيصال أمانة' : 'إضافة إيصال أمانة', `${entry.type} — ${entry.customerName}`, entry.amount, rollback)) return;
   closeSheet();
   render();
   toast(old ? 'تم تحديث المستند' : 'تم حفظ المستند');
+}
+
+function logSavedTrustReceipt(title, detail, amount, rollback) {
+  if (log(title, detail, amount, 'المستندات')) return true;
+  restoreTrustReceiptState(rollback);
+  toast('تعذر حفظ إيصال الأمانة؛ أُعيدت البيانات إلى حالتها السابقة. حرر مساحة التخزين ثم أعد المحاولة.', true);
+  return false;
 }
 
 function setTrustReceiptStatus(id, nextStatus) {
   const x = ensureTrustReceipts().find(item => String(item.id) === String(id));
   if (!x) return;
   if (!TRUST_RECEIPT_STATUSES.some(s => s.id === nextStatus)) return;
+  const rollback = snapshotTrustReceiptState();
   x.status = nextStatus;
   x.deliveredAt = nextStatus === 'delivered' ? today() : '';
-  log('تحديث حالة إيصال أمانة', `${x.customerName} ← ${trustStatusMeta(nextStatus).label}`, x.amount, 'المستندات');
+  if (!logSavedTrustReceipt('تحديث حالة إيصال أمانة', `${x.customerName} ← ${trustStatusMeta(nextStatus).label}`, x.amount, rollback)) return;
   render();
   toast('تم تحديث الحالة إلى: ' + trustStatusMeta(nextStatus).label);
 }
@@ -253,8 +267,9 @@ function deleteTrustReceipt(id) {
   const list = ensureTrustReceipts();
   const idx = list.findIndex(item => String(item.id) === String(id));
   if (idx < 0) return;
+  const rollback = snapshotTrustReceiptState();
   const [removed] = list.splice(idx, 1);
-  log('حذف إيصال أمانة', `${removed.type} — ${removed.customerName}`, removed.amount, 'المستندات');
+  if (!logSavedTrustReceipt('حذف إيصال أمانة', `${removed.type} — ${removed.customerName}`, removed.amount, rollback)) return;
   closeSheet();
   render();
   toast('تم حذف المستند');
@@ -279,7 +294,7 @@ function printTrustReceiptHandover(id) {
   const sm = trustStatusMeta(x.status);
   const title = x.status === 'delivered' ? 'إقرار تسليم واستلام مستند أمانة' : 'بيان حفظ مستند أمانة';
   const html = `<div class="paper" dir="rtl" style="padding:18px;background:#fff;color:#000">
-    ${docTop(title)}
+    ${docTop(title, x.serial || '', x.deliveredAt || x.date || today())}
     <table class="tbl" style="width:100%;margin-top:12px">
       <tr><th>نوع المستند</th><td>${esc(x.type)}</td><th>الرقم / التسلسل</th><td>${esc(x.serial || '—')}</td></tr>
       <tr><th>اسم العميل / المحرّر</th><td>${esc(x.customerName)}</td><th>اسم الضامن</th><td>${esc(x.guarantorName || '—')}</td></tr>

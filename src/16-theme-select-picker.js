@@ -1,4 +1,4 @@
-/* v2.27.3 — Theme-aware in-app picker for every HTML select.
+/* v2.27.4 — Theme-aware in-app picker for every HTML select.
    The Android WebView's native popup is suppressed on pointer-down, but the
    custom dialog is opened only after pointer-up/click dispatch has completed.
    This avoids the opening tap landing on the newly-created backdrop and
@@ -76,9 +76,9 @@
 
   function filterOptions(){
     if(!root)return;
-    const query=String(root.querySelector('.nageh-select-search').value||'').trim().toLocaleLowerCase();
+    const query=normalizeArabicSearch(root.querySelector('.nageh-select-search').value||'');
     optionButtons.forEach(button=>{
-      const text=String(button.dataset.searchText||'').toLocaleLowerCase();
+      const text=normalizeArabicSearch(button.dataset.searchText||'');
       button.hidden=!!query&&!text.includes(query);
     });
     const empty=root.querySelector('.nageh-select-empty');

@@ -138,11 +138,11 @@ function personAvatar(x,type,size=46){
 }
 function personPhotoEditor(type){
   const label=PERSON_PHOTO_LABELS[type]||'الشخص';
-  return `<div class="person-photo-editor"><div id="personPhotoEditorPreview">${personAvatar({name:'صورة '+label,[personPhotoKey(type)]:recEntityPhotoData},78,type)}</div><div class="person-photo-editor-copy"><b>صورة ${label} (اختياري)</b><div class="small mut">تظهر بجوار الاسم في القوائم والملفات والبحث والمواضع المرتبطة به.</div><div class="row" style="gap:7px;margin-top:8px;flex-wrap:wrap"><button class="chip" type="button" onclick="pickPersonPhotoForForm('${type}',true)">${I('camera')} التقاط بالكاميرا</button><button class="chip" type="button" onclick="pickPersonPhotoForForm('${type}',false)">اختيار من المعرض</button><button id="removePersonPhoto" class="chip" type="button" onclick="clearPersonPhotoForForm('${type}')" ${recEntityPhotoData?'':'style="display:none"'}>حذف الصورة</button></div></div></div>`
+  return `<div class="person-photo-editor"><div id="personPhotoEditorPreview">${personAvatar({name:'صورة '+label,[personPhotoKey(type)]:recEntityPhotoData},type,78)}</div><div class="person-photo-editor-copy"><b>صورة ${label} (اختياري)</b><div class="small mut">تظهر بجوار الاسم في القوائم والملفات والبحث والمواضع المرتبطة به.</div><div class="row" style="gap:7px;margin-top:8px;flex-wrap:wrap"><button class="chip" type="button" onclick="pickPersonPhotoForForm('${type}',true)">${I('camera')} التقاط بالكاميرا</button><button class="chip" type="button" onclick="pickPersonPhotoForForm('${type}',false)">اختيار من المعرض</button><button id="removePersonPhoto" class="chip" type="button" onclick="clearPersonPhotoForForm('${type}')" ${recEntityPhotoData?'':'style="display:none"'}>حذف الصورة</button></div></div></div>`
 }
 function refreshPersonPhotoEditor(type=recEntityPhotoType){
   const p=document.getElementById('personPhotoEditorPreview'),key=personPhotoKey(type);
-  if(p&&key)p.innerHTML=personAvatar({name:'صورة '+(PERSON_PHOTO_LABELS[type]||'الشخص'),[key]:recEntityPhotoData},78,type);
+  if(p&&key)p.innerHTML=personAvatar({name:'صورة '+(PERSON_PHOTO_LABELS[type]||'الشخص'),[key]:recEntityPhotoData},type,78);
   const b=document.getElementById('removePersonPhoto');
   if(b)b.style.display=recEntityPhotoData?'':'none'
 }
@@ -204,7 +204,7 @@ function refreshList(){let p=document.getElementById('list');if(p)p.innerHTML=li
 const sorts=['تاريخ القسط القادم (الأقرب)','حسب الاسم (أ - ي)','حسب الاسم (ي - أ)','الأحدث إضافة','الأقدم إضافة','المبلغ المتبقي (الأعلى)','المبلغ المتبقي (الأقل)'];
 function sorted(a){return [...a].sort((x,y)=>{switch(S().sort){case 1:return customer(x).name.localeCompare(customer(y).name,'ar');case 2:return customer(y).name.localeCompare(customer(x).name,'ar');case 3:return y.no-x.no;case 4:return x.no-y.no;case 5:return remain(y)-remain(x);case 6:return remain(x)-remain(y);default:return (next(x)?.date||'9999').localeCompare(next(y)?.date||'9999')}})}
 function contractCards(a){
-  let list=sorted(a).filter(c=>[customer(c).name,customer(c).phone,c.item,c.no].join(' ').includes(query));
+  let q=globalSearchNorm(query),list=sorted(a).filter(c=>globalSearchNorm([customer(c).name,customer(c).phone,c.item,c.no].join(' ')).includes(q));
   if(!list.length)return empty(view==='archive'?'لا توجد عقود في الأرشيف':'لا توجد عقود أقساط نشطة حالياً.',view==='archive'?'archive':'file');
   if(S().groupCustomers&&view!=='archive'&&view!=='search'){
     let g=new Map;
@@ -250,7 +250,7 @@ function dashboardExtras(){
   let cashDebtTotal=sum((db.customers||[]).map(u=>Math.max(0,ledgerData(u.id)?.balance||0)));
   let a=active(),p=sum(a.map(paid)),rem=sum(a.map(remain)),d=sum(a.map(disc)),ratio=pct(p+d,p+rem+d);
   return `<section class="exec-hero">
-    <div class="exec-hero-top" onclick="cashBalanceBreakdown()" role="button" tabindex="0" aria-label="تفاصيل رصيد الخزينة">
+    <div class="exec-hero-top" onclick="cashBalanceBreakdown()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cashBalanceBreakdown()}" role="button" tabindex="0" aria-keyshortcuts="Enter Space" aria-label="تفاصيل رصيد الخزينة">
       <div class="exec-hero-copy">
         <span class="exec-hero-eyebrow">رصيد الخزينة المتاح</span>
         <strong class="exec-hero-amount">${bal<0?'−':''}${fmt(Math.abs(bal))} <small>${esc(S().currency)}</small></strong>
@@ -308,7 +308,7 @@ function home(){
   page(header(esc(BRAND),`<button class="header-search" onclick="go('search')" aria-label="بحث"><span class="ic">${I('search')}</span><span>بحث...</span></button>`+ib('archive',"go('archive')",'أرشيف')+ib('bell',"go('alerts')",'التنبيهات'),'',true),`${dashboardExtras()}${a.length?`<div class="row between section exec-section-head"><span>العقود النشطة <em class="count-pill">${fmt(a.length)}</em></span><button class="chip soft small" onclick="sortSheet()">${I('sort')}<span>ترتيب</span></button></div>`:''}<div id="list">${contractCards(a)}</div>`,true,'')
 }
 function sortSheet(){openSheet('ترتيب العقود',sorts.map((x,i)=>option(x+(i===S().sort?' ✓':''),`S().sort=${i};save();closeAll();render()`,'sort',i===S().sort?'blue':'')).join(''))}
-function globalSearchNorm(v){return String(v??'').toLowerCase().replace(/[\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim()}
+function globalSearchNorm(v){return normalizeArabicSearch(v)}
 function globalSearchRows(){
   let q=globalSearchNorm(query);
   if(!q)return `<div class="card small mut center">اكتب اسمًا أو رقم هاتف أو مادة أو وحدة أو مبلغًا أو أي كلمة للبحث في جميع سجلات المعرض.</div>`;
@@ -340,6 +340,15 @@ function globalSearchRows(){
     add('حركة موظف',e?.name||x.employee,x.notes+' '+x.date+' '+x.amount,JSON.stringify(x),`employeeDetail('${e?.id||x.employeeId||x.employee}')`,'money',e,'employees')
   });
   (db.stockMoves||[]).forEach(x=>add('حركة مخزون',x.productName,x.unitName+' '+x.note+' '+x.date+' '+x.qty,JSON.stringify(x),`stockHistory('${x.product||''}')`,'box'));
+  (db.trustReceipts||[]).forEach(x=>add('إيصال أمانة / شيك',x.customerName,(x.guarantorName||'')+' '+x.serial+' '+x.type+' '+x.status+' '+x.date+' '+x.amount+' '+x.notes,searchSafeRecord(x),`go('trustReceipts')`,'shield'));
+  (db.tradeIns||[]).forEach(x=>add('عملية استبدال',x.customerName,[x.newUnitLabel,x.oldModel,x.oldChassis,x.oldEngine,x.date,x.diff,x.notes].join(' '),searchSafeRecord(x),`go('tradeIns')`,'swap'));
+  (db.cashMoves||[]).forEach(x=>add('حركة خزينة',x.title,[x.notes,x.date,x.method,x.category,x.amount,cashSourceLabel(x)].join(' '),searchSafeRecord(x),`go('cash')`,'money'));
+  (db.supplierSales||[]).forEach(x=>{let t=(db.suppliers||[]).find(z=>String(z.id)===String(supplierPaymentSupplierId(x)));add('بيع إلى تاجر',t?.name||x.supplier,[x.productName,x.unitName,x.notes,x.date,x.total,x.received].join(' '),searchSafeRecord(x),`supplierDetail('${supplierPaymentSupplierId(x)}')`,'truck',t,'supplier')});
+  (db.creditSales||[]).forEach(x=>{let u=(db.customers||[]).find(z=>String(z.id)===String(x.customerId||x.customer));add('بيع آجل',u?.name||x.customerName,[x.productName,x.item,x.notes,x.date,x.total,x.paid,x.remaining].join(' '),searchSafeRecord(x),u?.id?`openCustomer('${u.id}')`:`go('cashDebts')`,'money',u,'customer')});
+  (db.creditPayments||[]).forEach(x=>{let u=(db.customers||[]).find(z=>String(z.id)===String(x.customerId||x.customer));add('تحصيل بيع آجل',u?.name||x.customerName,[x.notes,x.date,x.amount,x.method].join(' '),searchSafeRecord(x),u?.id?`openCustomer('${u.id}')`:`go('cashDebts')`,'money',u,'customer')});
+  (db.creditDiscounts||[]).forEach(x=>{let u=(db.customers||[]).find(z=>String(z.id)===String(x.customerId||x.customer));add('خصم مبيعات آجل',u?.name||x.customerName,[x.notes,x.date,x.amount,x.reason].join(' '),searchSafeRecord(x),u?.id?`openCustomer('${u.id}')`:`go('cashDebts')`,'tag',u,'customer')});
+  (db.supplierReturns||[]).forEach(x=>{let t=(db.suppliers||[]).find(z=>String(z.id)===String(x.supplier));add('رصيد بيع تاريخي للتاجر',t?.name||x.supplier,[x.product,x.notes,x.date,x.amount].join(' '),searchSafeRecord(x),`supplierDetail('${x.supplier||''}')`,'truck',t,'supplier')});
+  (db.supplierDiscounts||[]).forEach(x=>{let t=(db.suppliers||[]).find(z=>String(z.id)===String(x.supplier||x.supplierId));add('خصم حساب تاجر',t?.name||x.supplier,[x.notes,x.date,x.amount,x.direction].join(' '),searchSafeRecord(x),`supplierDetail('${x.supplier||x.supplierId||''}')`,'tag',t,'supplier')});
   const avatarFor=x=>!x.avatar? sym(x.icon):x.avatarType==='supplier'?supplierAvatar(x.avatar,44):x.avatarType==='customer'?customerAvatar(x.avatar,44):personAvatar(x.avatar,x.avatarType,44);
   return rows.slice(0,250).map(x=>`<div class="card row" style="cursor:pointer" onclick="${x.action}">${avatarFor(x)}<div class="grow"><b>${esc(x.name||'بدون اسم')}</b><div class="small mut">${esc(x.type)} • ${esc(x.detail||'')}</div></div>${I('chev').replace('<svg','<svg width="18" height="18" stroke="currentColor" fill="none"')}</div>`).join('')||empty('لا توجد نتائج مطابقة في جميع سجلات المعرض','search','جرّب اسمًا أو رقمًا أو كلمة أخرى.')
 }
@@ -444,9 +453,15 @@ function manage(){
     return false;
   };
   if(typeof document==='undefined')return;
+  const navigationBlocked=()=>{
+    if(typeof appIsLocked!=='undefined'&&appIsLocked)return true;
+    if(document.querySelector('#nageh-select-picker:not([hidden])'))return true;
+    if(document.querySelector('.pickbg'))return true;
+    return false;
+  };
   document.addEventListener('touchstart',e=>{
     tracking=false;
-    if(!MAIN_TABS.includes(view))return;
+    if(navigationBlocked()||!MAIN_TABS.includes(view))return;
     if(typeof modalStack!=='undefined'&&modalStack.length)return;
     if(!e.touches||e.touches.length!==1)return;
     if(isScrollableX(e.target))return;
@@ -455,10 +470,11 @@ function manage(){
     st=Date.now();
     tracking=true;
   },{passive:true});
+  document.addEventListener('touchcancel',()=>{tracking=false},{passive:true});
   document.addEventListener('touchend',e=>{
     if(!tracking)return;
     tracking=false;
-    if(!MAIN_TABS.includes(view))return;
+    if(navigationBlocked()||!MAIN_TABS.includes(view))return;
     if(typeof modalStack!=='undefined'&&modalStack.length)return;
     if(!e.changedTouches||!e.changedTouches.length)return;
     const dx=e.changedTouches[0].clientX-sx;

@@ -205,6 +205,7 @@ function deleteRecord(k,id){
   if(k==='contracts')go('home');else render();
   toast('تم النقل إلى سلة المحذوفات')
 }
+const trashTypes={...types,cashMoves:{name:'حركات الخزينة',single:'حركة خزينة',icon:'wallet'}};
 let trashReturnTarget=null;
 function openTrash(k='contracts'){if(view!=='trash')trashReturnTarget={view,sub};go('trash',k)}
 function trashBack(){
@@ -217,15 +218,15 @@ function trashBack(){
 function switchTrashTab(k){sub=k;render();window.scrollTo(0,0)}
 function trashMenu(){
   if(view!=='trash')trashReturnTarget={view,sub};
-  openSheet('سلة المحذوفات',`<p class="mut">اختر نوع السجلات لعرض المحذوفات منها:</p>`+Object.entries(types).map(([k,t])=>option(t.name+' المحذوفة',`openTrash('${k}')`,t.icon)).join(''))
+  openSheet('سلة المحذوفات',`<p class="mut">اختر نوع السجلات لعرض المحذوفات منها:</p>`+Object.entries(trashTypes).map(([k,t])=>option(t.name+' المحذوفة',`openTrash('${k}')`,t.icon)).join(''))
 }
 function trashPage(){
-  const tabs=`<div class="trader-filter-tabs" role="tablist" aria-label="أقسام سلة المحذوفات">${Object.entries(types).map(([k,t])=>{
+  const tabs=`<div class="trader-filter-tabs" role="tablist" aria-label="أقسام سلة المحذوفات">${Object.entries(trashTypes).map(([k,t])=>{
     const cnt=(db.trash||[]).filter(z=>z.k===k).length;
     return `<button type="button" role="tab" aria-selected="${sub===k}" class="chip ${sub===k?'on':''}" onclick="switchTrashTab('${k}')">${esc(t.name)}${cnt?` (${cnt})`:''}</button>`
   }).join('')}</div>`;
   let a=(db.trash||[]).filter(z=>z.k===sub);
-  page(header('سلة المحذوفات — '+(types[sub]?.name||''),'',"trashBack()"),tabs+a.map(z=>`<div class="card"><b>${esc(z.x.name||z.x.item)}</b><div class="mut small">${dateStr(z.date)}</div><div class="grid2">${btn('استرجاع',`restore('${z.x.id}')`,'out')}${btn('حذف نهائي',`confirmBox('حذف نهائي لا يمكن التراجع عنه. في حالة العقود تُخصم أي مبالغ مرتبطة ما زالت في الخزينة.',&quot;purge('${z.x.id}')&quot;)`,'bad')}</div></div>`).join('')||empty('لا توجد سجلات محذوفة','trash'))
+  page(header('سلة المحذوفات — '+(trashTypes[sub]?.name||''),'',"trashBack()"),tabs+a.map(z=>`<div class="card"><b>${esc(z.x.name||z.x.item||z.x.title||'سجل محذوف')}</b><div class="mut small">${dateStr(z.date||z.x.date||'')}</div><div class="grid2">${btn('استرجاع',`restore('${z.x.id}')`,'out')}${btn('حذف نهائي',`confirmBox('حذف نهائي لا يمكن التراجع عنه. في حالة العقود تُخصم أي مبالغ مرتبطة ما زالت في الخزينة.',&quot;purge('${z.x.id}')&quot;)`,'bad')}</div></div>`).join('')||empty('لا توجد سجلات محذوفة','trash'))
 }
 function restore(id){
   const z=db.trash.find(z=>z.x?.id===id);
@@ -233,7 +234,9 @@ function restore(id){
   const c=z.k==='contracts'?z.x:null,u=c?.unitId?unitById(c.unitId):null;
   if(c?.unitId&&(!u||(String(u.linkedContractId||'')!==String(c.id)&&!isUnitInStock(u)))){closeAll();return toast('لا يمكن استرجاع العقد: الوحدة بيعت مرة أخرى أو لم تعد موجودة',true)}
   const ok=trashTransaction(()=>{
-    if(!db[z.k].some(v=>v.id===id))db[z.k].push(z.x);
+    db[z.k]=Array.isArray(db[z.k])?db[z.k]:[];
+    const restoreRows=z.k==='cashMoves'&&Array.isArray(z.cash)?[z.x,...z.cash]:[z.x];
+    for(const row of restoreRows)if(row?.id&&!db[z.k].some(v=>String(v.id)===String(row.id)))db[z.k].push(row);
     db.trash=db.trash.filter(v=>v!==z);
     if(!c)return;
     db.cashMoves=db.cashMoves||[];
@@ -246,7 +249,7 @@ function restore(id){
     }
   });
   if(!ok)return;
-  log('استرجاع سجل',z.x.name||z.x.item);
+  log('استرجاع سجل',z.x.name||z.x.item||z.x.title||'حركة خزينة');
   closeAll();
   render();
   toast('تم الاسترجاع')

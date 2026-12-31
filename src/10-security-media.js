@@ -76,7 +76,7 @@ function bioDisable(){delete S().bioId;save();closeAll();render()}
 
 function pinSettings(){
   let s=S(),minutes=[0,1,5,10,15,30,60],selected=Number(s.autoLockMinutes??5);
-  openSheet('حماية وقفل التطبيق',`<section class="lock-settings-hero"><div class="lock-settings-emblem">${I('shield')}</div><div><b>${s.pinHash?'الحماية مفعّلة':'الحماية غير مفعّلة'}</b><small>${s.pinHash?'رمز الدخول يحمي فتح واجهة التطبيق':'أنشئ رمزًا لتفعيل قفل التطبيق'}</small></div><span class="lock-state-pill ${s.pinHash?'active':''}">${s.pinHash?'مفعّل':'غير مفعّل'}</span></section><div class="settings-subhead">رمز الدخول</div>${s.pinHash?field('oldpin','رمز الدخول الحالي','','password'):''}${field('pin','رمز جديد (4 إلى 12 رقمًا)','','password')}${field('pin2','تأكيد الرمز الجديد','','password')}<div class="small mut lock-hint">يُحفظ الرمز بصورة مشتقة آمنة باستخدام PBKDF2 عند توفر بيئة HTTPS أو APK. لا تكتب الرمز في الملاحظات أو تشاركه مع الآخرين.</div>${btn(s.pinHash?'تغيير رمز الدخول':'تفعيل قفل التطبيق','savePin()','full')}<div class="line"></div><div class="settings-subhead">القفل التلقائي</div><label class="field"><span>القفل بعد عدم الاستخدام</span><select id="autoLockMinutes">${minutes.map(v=>`<option value="${v}" ${selected===v?'selected':''}>${v===0?'إيقاف القفل التلقائي':v===1?'دقيقة واحدة':v+' دقائق'}</option>`).join('')}</select></label>${toggle('lockBackground','القفل عند مغادرة التطبيق',s.lockOnBackground!==false,'يُطلب رمز الدخول عند العودة من تطبيق آخر أو بعد إخفاء التطبيق')}<p class="small mut">هذه الخيارات تعمل بعد تفعيل رمز الدخول. حتى عند إيقاف المؤقت، يظل القفل مطلوبًا عند تشغيل التطبيق من جديد.</p>${btn('حفظ إعدادات القفل','saveLockPreferences()','soft full')}${s.pinHash?`<div class="line"></div><div class="settings-subhead">الفتح بالبصمة أو قفل الهاتف</div>${s.bioId?`<div class="tile"><b class="green">الفتح بالبصمة مفعّل</b><p class="small mut">يمكن استخدام البصمة أو التحقق الحيوي المدعوم على الجهاز، مع بقاء رمز الدخول كخيار بديل.</p></div>${btn('إيقاف الفتح بالبصمة','bioDisable()','out full')}`:`<p class="small mut">يتطلب وجود وسيلة تحقق حيوي مدعومة ومسجلة في الهاتف. يظل رمز الدخول متاحًا دائمًا.</p>${btn('تفعيل الفتح بالبصمة','bioEnable()','soft full')}`}<div class="line"></div>${btn('تعطيل قفل التطبيق','disablePin()','out full')}<p class="small mut">تعطيل القفل يتطلب إدخال الرمز الحالي. لن تُحذف سجلات المعرض عند تعطيله.</p>`:''}<div class="lock-security-note">${I('info')} <span>قفل التطبيق يمنع فتح الواجهة دون الرمز، لكنه ليس تشفيرًا لملف البيانات المحلي. استخدم قفل شاشة الهاتف واحتفظ بنسخة احتياطية آمنة.</span></div>`)
+  openSheet('حماية وقفل التطبيق',`<section class="lock-settings-hero"><div class="lock-settings-emblem">${I('shield')}</div><div><b>${s.pinHash?'الحماية مفعّلة':'الحماية غير مفعّلة'}</b><small>${s.pinHash?'رمز الدخول يحمي فتح واجهة التطبيق':'أنشئ رمزًا لتفعيل قفل التطبيق'}</small></div><span class="lock-state-pill ${s.pinHash?'active':''}">${s.pinHash?'مفعّل':'غير مفعّل'}</span></section><div class="settings-subhead">رمز الدخول</div>${s.pinHash?field('oldpin','رمز الدخول الحالي','','password'):''}${field('pin','رمز جديد (6 إلى 12 رقمًا)','','password')}${field('pin2','تأكيد الرمز الجديد','','password')}<div class="small mut lock-hint">يُحفظ الرمز بصورة مشتقة آمنة باستخدام PBKDF2 عند توفر بيئة HTTPS أو APK. لا تكتب الرمز في الملاحظات أو تشاركه مع الآخرين.</div>${btn(s.pinHash?'تغيير رمز الدخول':'تفعيل قفل التطبيق','savePin()','full')}<div class="line"></div><div class="settings-subhead">القفل التلقائي</div><label class="field"><span>القفل بعد عدم الاستخدام</span><select id="autoLockMinutes">${minutes.map(v=>`<option value="${v}" ${selected===v?'selected':''}>${v===0?'إيقاف القفل التلقائي':v===1?'دقيقة واحدة':v+' دقائق'}</option>`).join('')}</select></label>${toggle('lockBackground','القفل عند مغادرة التطبيق',s.lockOnBackground!==false,'يُطلب رمز الدخول عند العودة من تطبيق آخر أو بعد إخفاء التطبيق')}<p class="small mut">هذه الخيارات تعمل بعد تفعيل رمز الدخول. حتى عند إيقاف المؤقت، يظل القفل مطلوبًا عند تشغيل التطبيق من جديد.</p>${btn('حفظ إعدادات القفل','saveLockPreferences()','soft full')}${s.pinHash?`<div class="line"></div><div class="settings-subhead">الفتح بالبصمة أو قفل الهاتف</div>${s.bioId?`<div class="tile"><b class="green">الفتح بالبصمة مفعّل</b><p class="small mut">يمكن استخدام البصمة أو التحقق الحيوي المدعوم على الجهاز، مع بقاء رمز الدخول كخيار بديل.</p></div>${btn('إيقاف الفتح بالبصمة','bioDisable()','out full')}`:`<p class="small mut">يتطلب وجود وسيلة تحقق حيوي مدعومة ومسجلة في الهاتف. يظل رمز الدخول متاحًا دائمًا.</p>${btn('تفعيل الفتح بالبصمة','bioEnable()','soft full')}`}<div class="line"></div>${btn('تعطيل قفل التطبيق','disablePin()','out full')}<p class="small mut">تعطيل القفل يتطلب إدخال الرمز الحالي. لن تُحذف سجلات المعرض عند تعطيله.</p>`:''}<div class="lock-security-note">${I('info')} <span>قفل التطبيق يمنع فتح الواجهة دون الرمز، لكنه ليس تشفيرًا لملف البيانات المحلي. استخدم قفل شاشة الهاتف واحتفظ بنسخة احتياطية آمنة.</span></div>`)
 }
 function saveLockPreferences(){
   let n=Number(V('autoLockMinutes'));
@@ -92,7 +92,7 @@ function saveLockPreferences(){
 async function savePin(){try{
     if(S().pinHash&&!await pinMatches(V('oldpin')))return toast('الرمز الحالي غير صحيح',true);
     let p=String(V('pin')||'');
-    if(!/^\d{4,12}$/.test(p)||p!==V('pin2'))return toast('يجب أن يتكون الرمز من 4 إلى 12 رقمًا مع تطابق التأكيد',true);
+    if(!/^\d{6,12}$/.test(p)||p!==V('pin2'))return toast('يجب أن يتكون الرمز الجديد من 6 إلى 12 رقمًا مع تطابق التأكيد',true);
     let prev=structuredClone(S());
     await setSecurePin(p);
     if(!save()){db.settings={...defaults.settings,...prev};return}
@@ -131,25 +131,39 @@ function pinKey(k){
   el.focus({preventScroll:true})
 }
 function lockKeyDown(e){if(e.key==='Enter'){e.preventDefault();unlock()}else if(e.key==='Backspace'){setTimeout(updateLockDots,0)}else if(!/^\d$/.test(e.key)&&!['Tab','Shift','ArrowLeft','ArrowRight','Home','End','Delete'].includes(e.key)){e.preventDefault()}}
+let pinMemoryFailures=0,pinMemoryLockUntil=0,pinMemoryLockLevel=0;
 function pinThrottle(){
-  let now=Date.now(),until=0;
-  try{until=Number(localStorage.getItem('nageh_pin_lock_until_v1')||0)}catch(_){/* localStorage unavailable */}
+  let now=Date.now(),until=pinMemoryLockUntil;
+  try{until=Math.max(until,Number(localStorage.getItem('nageh_pin_lock_until_v1')||0))}catch(_){/* keep in-memory protection when storage is unavailable */}
   return Math.max(0,until-now)
 }
 function pinFailure(){
-  let n=0;
+  let n=pinMemoryFailures,level=pinMemoryLockLevel;
   try{
-    n=Number(localStorage.getItem('nageh_pin_fail_count_v1')||0)+1;
-    if(n>=5){
+    n=Math.max(n,Number(localStorage.getItem('nageh_pin_fail_count_v1')||0))+1;
+    level=Math.max(level,Number(localStorage.getItem('nageh_pin_lock_level_v1')||0));
+  }catch(_){n++}
+  if(n>=5){
+    // Escalating cooldown after each block: 30s, 1m, 2m, 5m, then 15m maximum.
+    level=Math.min(5,level+1);
+    const delays=[30000,60000,120000,300000,900000];
+    const delay=delays[level-1];
+    pinMemoryFailures=0;pinMemoryLockLevel=level;pinMemoryLockUntil=Date.now()+delay;
+    try{
       localStorage.setItem('nageh_pin_fail_count_v1','0');
-      localStorage.setItem('nageh_pin_lock_until_v1',String(Date.now()+30000));
-      return 30000
-    }
-    localStorage.setItem('nageh_pin_fail_count_v1',String(n))
-  }catch(_){/* localStorage unavailable */}
+      localStorage.setItem('nageh_pin_lock_level_v1',String(level));
+      localStorage.setItem('nageh_pin_lock_until_v1',String(pinMemoryLockUntil));
+    }catch(_){/* in-memory cooldown still applies until the app is restarted */}
+    return delay
+  }
+  pinMemoryFailures=n;
+  try{localStorage.setItem('nageh_pin_fail_count_v1',String(n))}catch(_){/* keep in-memory count */}
   return 0
 }
-function clearPinFailures(){try{localStorage.removeItem('nageh_pin_fail_count_v1');localStorage.removeItem('nageh_pin_lock_until_v1')}catch(_){/* localStorage unavailable */}}
+function clearPinFailures(){
+  pinMemoryFailures=0;pinMemoryLockUntil=0;pinMemoryLockLevel=0;
+  try{localStorage.removeItem('nageh_pin_fail_count_v1');localStorage.removeItem('nageh_pin_lock_until_v1');localStorage.removeItem('nageh_pin_lock_level_v1')}catch(_){/* in-memory counters are also cleared */}
+}
 function lockPage(){
   if(!appIsLocked){lockSnapshot={view,sub,query,scrollY:window.scrollY||0,modalStack:structuredClone(modalStack)};}
   appIsLocked=true;
@@ -191,11 +205,11 @@ async function unlock(){
       completeUnlock()
     }else{
       let waitNow=pinFailure(),m=document.getElementById('lockMessage');
-      if(m)m.textContent=waitNow?'تم إيقاف المحاولة 30 ثانية بعد محاولات غير صحيحة.':'الرمز غير صحيح، حاول مرة أخرى.';
+      if(m)m.textContent=waitNow?`تم إيقاف المحاولة ${Math.ceil(waitNow/1000)} ثانية بعد محاولات غير صحيحة.`:'الرمز غير صحيح، حاول مرة أخرى.';
       let el=document.getElementById('unlock');
       if(el)el.value='';
       updateLockDots();
-      toast(waitNow?'محاولات كثيرة غير صحيحة؛ انتظر 30 ثانية':'رمز غير صحيح',true)
+      toast(waitNow?`محاولات كثيرة غير صحيحة؛ انتظر ${Math.ceil(waitNow/1000)} ثانية`:'رمز غير صحيح',true)
     }}catch(e){toast('تعذر التحقق من رمز الدخول. أعد المحاولة.',true)}
 }
 function scheduleAppAutoLock(){
@@ -228,21 +242,22 @@ function bioUnlock(){(async()=>{try{
       await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:b64d(S().bioId)}],userVerification:'required',timeout:60000}});
       completeUnlock()
     }catch(e){toast(bioErr(e,'unlock')+'. استخدم الرمز',true)}})()}
-function privacySheet(){openSheet('الخصوصية ومكان حفظ البيانات',`<div class="card tile"><b class="blue">البيانات الأساسية</b><p class="small">تُحفظ سجلات المعرض والإعدادات محليًا على الجهاز، وتُرسل إلى قاعدة Firebase الخاصة بالمعرض عند تسجيل الدخول بالحساب المصرح وتوفر الاتصال، وفق آلية المزامنة وإدارة تعارض التعديلات.</p></div><div class="card"><b>الصور والمرفقات</b><p class="small mut">الصور والمستندات المخزنة في مخزن الوسائط المحلي المنفصل لا تُرفع ضمن مزامنة Firestore الحالية. النسخة الاحتياطية الكاملة JSON تجمع المرفقات المرتبطة بالسجلات عند إنشائها.</p></div><div class="card"><b>الحماية</b><p class="small mut">قفل التطبيق طبقة حماية لواجهة الاستخدام ولا يقوم بتشفير قاعدة البيانات المحلية. استخدم قفل شاشة الهاتف، ولا تشارك بيانات الدخول أو ملفات النسخ الاحتياطية.</p></div><p class="small mut">المزامنة تعتمد على الحساب المعتمد وقواعد أمان Firebase؛ وتظل بعض المرفقات محلية حتى يتم تطوير مزامنتها بشكل مستقل.</p>`) }
-function aboutSheet(){openSheet('عن التطبيق',`<div class="center">${logo}<h3>${BRAND}</h3><p>نظام إدارة المعرض والأقساط — إصدار ${APP_VERSION}</p><p class="small mut">بيانات الموديل والشاسيه والموتور • تجميع متأخرات الزبون</p><b>${AG}</b><p><a href="${AGWA}" target="_blank">Wa.me/201141720035</a></p></div>`)}
+function privacySheet(){openSheet('الخصوصية ومكان حفظ البيانات',`<div class="card tile"><b class="blue">البيانات الأساسية</b><p class="small">تُحفظ سجلات المعرض والإعدادات محليًا على الجهاز، وتُرسل إلى قاعدة Firebase الخاصة بالمعرض عند تسجيل الدخول بالحساب المصرح وتوفر الاتصال، وفق آلية المزامنة وإدارة تعارض التعديلات.</p></div><div class="card"><b>الصور والمرفقات</b><p class="small mut">الصور والمستندات تحفظ في مخزن وسائط محلي منفصل لتقليل حجم قاعدة البيانات الرئيسية، ولا تُرفع ضمن مزامنة Firestore الحالية. النسخة الاحتياطية الكاملة JSON تجمع المرفقات المرتبطة بالسجلات عند إنشائها.</p></div><div class="card"><b>الحماية</b><p class="small mut">قفل التطبيق طبقة حماية لواجهة الاستخدام ولا يقوم بتشفير قاعدة البيانات المحلية. استخدم قفل شاشة الهاتف، ولا تشارك بيانات الدخول أو ملفات النسخ الاحتياطية.</p></div><p class="small mut">المزامنة تعتمد على الحساب المعتمد وقواعد أمان Firebase؛ وتظل بعض المرفقات محلية حتى يتم تطوير مزامنتها بشكل مستقل.</p>`) }
+function aboutSheet(){openSheet('عن التطبيق',`<div class="center">${logo}<h3>${BRAND}</h3><p>نظام إدارة المعرض والأقساط — إصدار ${APP_VERSION}</p><p class="small mut">بيانات الموديل والشاسيه والموتور • تجميع متأخرات الزبون</p><b>${AG}</b><p><a href="${AGWA}" target="_blank" rel="noopener noreferrer">Wa.me/201141720035</a></p></div>`)}
 let mediaDB=null,mediaFail=false,mediaCache=new Map();
+function rememberMedia(id,dataUrl){if(!id||typeof dataUrl!=='string'||dataUrl.length>700000)return;if(mediaCache.has(id))mediaCache.delete(id);mediaCache.set(id,dataUrl);while(mediaCache.size>8)mediaCache.delete(mediaCache.keys().next().value)}
 function mediaOpen(){return new Promise(res=>{
     if(mediaDB||mediaFail)return res(mediaDB);
     try{
       let q=indexedDB.open('nageh_media_v1',1);
       q.onupgradeneeded=e=>{let d=e.target.result;if(!d.objectStoreNames.contains('m'))d.createObjectStore('m')};
-      q.onsuccess=e=>{mediaDB=e.target.result;res(mediaDB)};
+      q.onsuccess=e=>{mediaDB=e.target.result;mediaDB.onversionchange=()=>{try{mediaDB.close()}catch(_){/* no-op */}mediaDB=null;mediaCache.clear()};res(mediaDB)};
       q.onerror=()=>{mediaFail=true;res(null)};
       q.onblocked=()=>{mediaFail=true;res(null)}
     }catch(e){mediaFail=true;res(null)}
   })}
 function mediaPutId(id,dataUrl){
-  mediaCache.set(id,dataUrl);
+  rememberMedia(id,dataUrl);
   return mediaOpen().then(d=>{
     if(d)return new Promise((res,rej)=>{
       let tx=d.transaction('m','readwrite');
@@ -261,14 +276,38 @@ function mediaGet(id){
   if(!id)return Promise.resolve(null);
   if(mediaCache.has(id))return Promise.resolve(mediaCache.get(id));
   return mediaOpen().then(d=>{
-    if(!d){let v=(db.media||{})[id]||null;if(v)mediaCache.set(id,v);return v}
+    if(!d){let v=(db.media||{})[id]||null;if(v)rememberMedia(id,v);return v}
     return new Promise(res=>{
       let tx=d.transaction('m');
       let g=tx.objectStore('m').get(id);
-      g.onsuccess=()=>{let v=g.result||null;if(v)mediaCache.set(id,v);res(v)};
+      g.onsuccess=()=>{let v=g.result||null;if(v)rememberMedia(id,v);res(v)};
       g.onerror=()=>res(null)
     })
   })
+}
+async function migrateEmbeddedMediaToIndexedDB(){
+  const embedded=db&&db.media;
+  if(!embedded||typeof embedded!=='object'||!Object.keys(embedded).length||dbLoadFailed)return false;
+  const entries=Object.entries(embedded).filter(([id,value])=>id&&safeRasterImageDataUrl(value));
+  if(!entries.length)return false;
+  const d=await mediaOpen();
+  if(!d)return false;
+  await new Promise((resolve,reject)=>{
+    const tx=d.transaction('m','readwrite'),store=tx.objectStore('m');
+    for(const [id,value] of entries)store.put(value,id);
+    tx.oncomplete=resolve;
+    tx.onerror=()=>reject(tx.error);
+    tx.onabort=()=>reject(tx.error||new Error('تعذر نقل الصور إلى التخزين المنفصل'));
+  });
+  const previous=db.media;
+  const movedIds=new Set(entries.map(([id])=>id));
+  const remaining=Object.fromEntries(Object.entries(previous).filter(([id])=>!movedIds.has(id)));
+  if(Object.keys(remaining).length)db.media=remaining;else delete db.media;
+  if(!save()){
+    db.media=previous;
+    throw new Error('تعذر اعتماد فصل الصور؛ أُبقيت النسخة الأصلية داخل قاعدة البيانات');
+  }
+  return true;
 }
 function mediaDel(id){
   mediaCache.delete(id);
@@ -286,7 +325,7 @@ function mediaDel(id){
 function hydrateMedia(root){
   root=root||document;
   let imgs=[...root.querySelectorAll('img[data-media]')].filter(i=>!i.dataset.done);
-  imgs.forEach(img=>{mediaGet(img.dataset.media).then(v=>{if(v){img.src=v;img.dataset.done='1'}})});
+  imgs.forEach(img=>{mediaGet(img.dataset.media).then(v=>{if(v&&safeRasterImageDataUrl(v)){img.src=v;img.dataset.done='1'}})});
   return imgs.length
 }
 function shrink(file,max=1000,q=.62){return new Promise((res,rej)=>{
@@ -336,7 +375,14 @@ inp.click()
 bg.querySelector('#pkCam').onclick=()=>go2(true);
 bg.querySelector('#pkFile').onclick=()=>go2(false)
 }
-function photoTiles(ids,del){return (ids||[]).map(id=>`<div class="ph"><img data-media="${id}" alt="صورة" onclick="event.stopPropagation();viewPhoto('${id}','${del}')"></div>`).join('')}
+function photoJsArg(value) {
+  const json = JSON.stringify(String(value ?? '')).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  return esc(json);
+}
+function safeRasterImageDataUrl(value) {
+  return typeof value === 'string' && /^data:image\/(?:jpeg|jpg|png|webp);base64,[a-z0-9+/=\r\n]+$/i.test(value);
+}
+function photoTiles(ids,del){return (ids||[]).map(id=>`<div class="ph"><img data-media="${esc(id)}" alt="صورة" onclick="event.stopPropagation();viewPhoto(${photoJsArg(id)},${photoJsArg(del)})"></div>`).join('')}
 function photoBox(ids,add,del){return `<div class="photos" id="photogrid">${photoTiles(ids,del)}<button class="phadd" onclick="event.stopPropagation();${add}()"><b style="font-size:19px">＋</b><small>إضافة صورة</small></button></div>`}
 function photoSection(title,ids,add,del){return `<div class="card photo-section-compact"><div class="row between"><b class="mut">${title}</b><span class="small mut num-ltr" id="photocount">${(ids||[]).length} صورة</span></div>${photoBox(ids,add,del)}</div>`}
 function refreshPhotoGrid(ids,add,del){
@@ -348,12 +394,19 @@ function refreshPhotoGrid(ids,add,del){
 }
 function viewPhoto(id,del){mediaGet(id).then(v=>{
     if(!v)return toast('الصورة غير موجودة',true);
-    openSheet('صورة',`<img src="${v}" style="width:100%;border-radius:16px" alt="صورة"><div class="grid2" style="margin-top:12px">${btn('إرسال الصورة',`sharePhoto('${id}')`,'good')}${btn('طباعة الصورة',`printPhoto('${id}')`,'out')}</div>${del?`<div style="margin-top:10px">${btn('حذف الصورة',`confirmPhotoDelete('${id}','${del}')`,'bad full')}</div>`:''}${btn('إغلاق','closeSheet()','out full')}`)
+    if(!safeRasterImageDataUrl(v))return toast('صيغة الصورة غير آمنة أو غير مدعومة؛ لم يتم فتحها',true);
+    const deleteAllowed = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(String(del || ''));
+    openSheet('صورة',`<img src="${v}" style="width:100%;border-radius:16px" alt="صورة"><div class="grid2" style="margin-top:12px">${btn('إرسال الصورة',`sharePhoto(${photoJsArg(id)})`,'good')}${btn('طباعة الصورة',`printPhoto(${photoJsArg(id)})`,'out')}</div>${deleteAllowed?`<div style="margin-top:10px">${btn('حذف الصورة',`confirmPhotoDelete(${photoJsArg(id)},${photoJsArg(del)})`,'bad full')}</div>`:''}${btn('إغلاق','closeSheet()','out full')}`)
   })}
-function confirmPhotoDelete(id,del){confirmBox('هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع بعد الحذف.','closeSheet();'+del+"('"+id+"')")}
+function confirmPhotoDelete(id,del){
+  const fn=String(del||'');
+  if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(fn)||typeof window[fn]!=='function')return toast('تعذر التحقق من إجراء حذف الصورة',true);
+  confirmBox('هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع بعد الحذف.','closeSheet();'+fn+'('+JSON.stringify(String(id))+')')
+}
 async function sharePhoto(id){
   let v=await mediaGet(id);
   if(!v)return toast('الصورة غير موجودة',true);
+  if(!safeRasterImageDataUrl(v))return toast('صيغة الصورة غير آمنة أو غير مدعومة؛ لم يتم إرسالها',true);
   try{
     let blob=await (await fetch(v)).blob();
     let mime=blob.type||'image/jpeg';
@@ -380,6 +433,7 @@ function printPhoto(id){
   if(!w)return toast('اسمح بفتح نافذة الطباعة');
   mediaGet(id).then(v=>{
     if(!v){w.close();return toast('الصورة غير موجودة',true)}
+    if(!safeRasterImageDataUrl(v)){w.close();return toast('صيغة الصورة غير آمنة أو غير مدعومة؛ لم تتم طباعتها',true)}
     w.document.write('<!doctype html><html dir=rtl><meta charset=utf-8><title>طباعة صورة</title><style>body{margin:0;text-align:center}img{max-width:100%;max-height:95vh;object-fit:contain}@media print{@page{margin:8mm}}</style><img src="'+v+'" onload="setTimeout(()=>window.print(),300)">');
     w.document.close()
   })

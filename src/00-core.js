@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.3';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.6';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -63,6 +63,21 @@ const N=x=>{
 };
 const r=x=>Math.round((x+Number.EPSILON)*100)/100;
 const toLatinDigits=v=>String(v??'').replace(/[٠-٩۰-۹]/g,c=>{const k=c.charCodeAt(0);return String(k>=0x06F0&&k<=0x06F9?k-0x06F0:k-0x0660)});
+// موحّد البحث العربي: يتجاهل اختلافات الهمزات والتشكيل والتطويل والأرقام واتجاه النص.
+function normalizeArabicSearch(value){
+  return String(value??'').normalize('NFKC').toLowerCase()
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g,'')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g,'')
+    .replace(/\u0640/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'')
+    .replace(/[ةۀ]/g,'ه').replace(/ى/g,'ي').replace(/ی/g,'ي').replace(/ک/g,'ك')
+    .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[،؛؟!.,:()[\]{}"'`]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function searchTextMatches(haystack,needle){const q=normalizeArabicSearch(needle);return !q||normalizeArabicSearch(haystack).includes(q)}
+
 const fmtDateTime=v=>{try{
     const d=v instanceof Date?v:new Date(v);
     if(isNaN(d.getTime()))return toLatinDigits(v||'—');
@@ -93,7 +108,7 @@ try{
   let old=JSON.parse(localStorage.getItem(KEY)||'null');
   if(old!==null&&(typeof old!=='object'||Array.isArray(old)))throw Error('invalid data');
   db=old?{...structuredClone(defaults),...old,settings:{...defaults.settings,...old.settings}}:structuredClone(defaults);
-  for(const k of ['creditSales','creditPayments','creditDiscounts','products','productUnits','traderInvoices','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trustReceipts','tradeIns','trash','logs'])if(!Array.isArray(db[k]))db[k]=[];
+  for(const k of ['creditSales','creditPayments','creditDiscounts','customers','products','productUnits','traderInvoices','guarantors','partners','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','contracts','cashMoves','stockMoves','trustReceipts','tradeIns','trash','logs'])if(!Array.isArray(db[k]))db[k]=[];
 }catch(e){
   console.error('Stored data is unreadable',e);
   dbLoadFailed=true;
@@ -105,24 +120,45 @@ const S=()=>db.settings,m=x=>fmt(x)+' '+esc(S().currency);
 let view='home',sub='',query='',traderSort='recent',traderStatementFilter='all',cid=null,draft=null,step=0,expanded=false,modalStack=[],currentReport=null,preview=null,reportYear=new Date().getFullYear(),reportMonth=new Date().getMonth()+1;
 const app=document.getElementById('app'), modal=document.getElementById('modal');
 initLocalAppearancePreferences();
-let mirrorTimer=null;
-async function writeLocalMirror(){
-  if(dbLoadFailed)return;
-  try{
-    let d=await new Promise((resolve,reject)=>{
+let mirrorTimer=null,mirrorDBPromise=null,mirrorWriteChain=Promise.resolve(),lastMirrorFingerprint='';
+function openLocalMirrorDB(){
+  if(mirrorDBPromise)return mirrorDBPromise;
+  mirrorDBPromise=new Promise((resolve,reject)=>{
+    try{
       let q=indexedDB.open('nageh_local_mirror_v1',1);
       q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('mirror'))q.result.createObjectStore('mirror',{keyPath:'id'})};
-      q.onsuccess=()=>resolve(q.result);
-      q.onerror=()=>reject(q.error)
-    });
+      q.onsuccess=()=>{q.result.onversionchange=()=>{try{q.result.close()}catch(_){/* no-op */}mirrorDBPromise=null};resolve(q.result)};
+      q.onerror=()=>reject(q.error);
+      q.onblocked=()=>reject(new Error('المخزن المحلي مشغول بتحديث آخر'));
+    }catch(e){reject(e)}
+  }).catch(e=>{mirrorDBPromise=null;throw e});
+  return mirrorDBPromise;
+}
+async function writeLocalMirror(rawSnapshot){
+  if(dbLoadFailed)return false;
+  let serialized=typeof rawSnapshot==='string'?rawSnapshot:JSON.stringify(db);
+  let fingerprint=localSaveFingerprint(serialized);
+  const task=async()=>{
+    if(fingerprint===lastMirrorFingerprint)return true;
+    const d=await openLocalMirrorDB(),data=JSON.parse(serialized);
     await new Promise((resolve,reject)=>{
       let tx=d.transaction('mirror','readwrite');
-      tx.objectStore('mirror').put({id:'current',savedAt:new Date().toISOString(),data:JSON.parse(JSON.stringify(db))});
+      tx.objectStore('mirror').put({id:'current',savedAt:new Date().toISOString(),fingerprint,data});
       tx.oncomplete=resolve;
-      tx.onerror=()=>reject(tx.error)
+      tx.onerror=()=>reject(tx.error);
+      tx.onabort=()=>reject(tx.error||new Error('تعذر حفظ المرآة المحلية'));
     });
-    d.close()
-  }catch(e){console.warn('Local mirror update failed',e)}
+    lastMirrorFingerprint=fingerprint;
+    return true;
+  };
+  mirrorWriteChain=mirrorWriteChain.then(task,task);
+  return mirrorWriteChain;
+}
+function scheduleLocalMirror(rawSnapshot){
+  clearTimeout(mirrorTimer);
+  const snapshot=typeof rawSnapshot==='string'?rawSnapshot:JSON.stringify(db);
+  // الحفظ الأساسي في LocalStorage فوري؛ مرآة الاسترداد الثانوية تُكتب بعد تجميع التغييرات.
+  mirrorTimer=setTimeout(()=>{mirrorTimer=null;writeLocalMirror(snapshot).catch(e=>console.warn('Local mirror update failed',e))},900);
 }
 async function restoreLocalMirror(){try{
     let d=await new Promise((resolve,reject)=>{
@@ -159,7 +195,7 @@ function save(){
     localStorage.setItem(KEY,raw);
     lastSavedRaw=raw;
     clearTimeout(mirrorTimer);
-    mirrorTimer=setTimeout(writeLocalMirror,40);
+    scheduleLocalMirror(raw);
     try{window.nagehCloudQueue&&window.nagehCloudQueue()}catch(e){console.warn('Cloud queue failed',e)}
     try{if(typeof window!=='undefined'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('nageh-data-saved'))}catch(e){console.warn('Data saved event failed',e)}
     return true
@@ -184,7 +220,7 @@ function log(title,detail,amount=0,type='التعديلات'){
   db.logs=db.logs||[];
   db.logs.unshift({id:uid(),title,detail,amount,type,date:new Date().toISOString()});
   if(db.logs.length>1500)db.logs.length=1500;
-  save()
+  return save()
 }
 function toast(t,bad=false){
   document.querySelector('.toast')?.remove();
@@ -230,4 +266,4 @@ function renderModal(){
 function closeSheet(){modalStack.pop();renderModal()}
 function closeAll(){modalStack=[];renderModal()}
 function confirmBox(t,action){openSheet('تأكيد',`<p>${t}</p><div class="grid2">${btn('تأكيد',action,'bad')}${btn('إلغاء','closeSheet()','out')}</div>`,true)}
-const get=(k,id)=>db[k].find(x=>x.id===id), con=id=>get('contracts',id), customer=c=>get('customers',c.customer)||c.customerSnapshot||{name:'زبون محذوف'}, guar=c=>get('guarantors',c.guarantor)||c.guarantorSnapshot||{}, ipaid=i=>sum((i.payments||[]).map(p=>p.amount)), idisc=i=>r(N(i.discount)+sum((i.discountEntries||[]).map(x=>x.amount))), irem=i=>Math.max(0,r(i.amount-ipaid(i)-idisc(i))), paid=c=>r(c.advance+sum(c.installments.map(ipaid))), disc=c=>sum(c.installments.map(idisc)), remain=c=>sum(c.installments.map(irem)), active=()=>db.contracts.filter(c=>remain(c)>0), archived=()=>db.contracts.filter(c=>remain(c)<=0), pct=(a,b)=>b?Math.min(100,Math.floor(a/b*100)):0, next=c=>c.installments.filter(i=>irem(i)>0).sort((a,b)=>a.date.localeCompare(b.date))[0], islate=i=>irem(i)>0&&i.date<today(), status=i=>irem(i)<=0?'مدفوع':islate(i)?'متأخر':ipaid(i)>0?'مدفوع جزئياً':idisc(i)>0?'تم منحه خصم':'مستحق';
+const get=(k,id)=>db[k].find(x=>x.id===id), con=id=>get('contracts',id), customer=c=>get('customers',c.customer)||c.customerSnapshot||{name:'زبون محذوف'}, guar=c=>get('guarantors',c.guarantor)||c.guarantorSnapshot||{}, ipaid=i=>sum((i.payments||[]).map(p=>p.amount)), idisc=i=>r(N(i.discount)+N(i.settlementDiscount)+sum((i.discountEntries||[]).map(x=>x.amount))), irem=i=>Math.max(0,r(i.amount-ipaid(i)-idisc(i))), paid=c=>r(c.advance+sum(c.installments.map(ipaid))), disc=c=>sum(c.installments.map(idisc)), remain=c=>sum(c.installments.map(irem)), active=()=>db.contracts.filter(c=>remain(c)>0), archived=()=>db.contracts.filter(c=>remain(c)<=0), pct=(a,b)=>b?Math.min(100,Math.floor(a/b*100)):0, next=c=>c.installments.filter(i=>irem(i)>0).sort((a,b)=>a.date.localeCompare(b.date))[0], islate=i=>irem(i)>0&&i.date<today(), status=i=>irem(i)<=0?'مدفوع':islate(i)?'متأخر':ipaid(i)>0?'مدفوع جزئياً':idisc(i)>0?'تم منحه خصم':'مستحق';

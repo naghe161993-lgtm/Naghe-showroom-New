@@ -144,7 +144,7 @@ function stockValuationPage(){
 function stockHistory(productId=''){stockHistoryFilter=productId||'';stockHistoryQuery='';go('stockHistory')}
 function stockHistoryPage(){
   ensureUnitInventoryMigration();
-  let q=String(stockHistoryQuery||'').toLowerCase(),rows=(db.stockMoves||[]).filter(x=>(!stockHistoryFilter||String(x.product)===String(stockHistoryFilter))&&[x.productName,x.unitName,x.note,x.type].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.created||'').localeCompare(String(a.created||''))),p=stockHistoryFilter?get('products',stockHistoryFilter):null;
+  let q=globalSearchNorm(stockHistoryQuery||''),rows=(db.stockMoves||[]).filter(x=>(!stockHistoryFilter||String(x.product)===String(stockHistoryFilter))&&globalSearchNorm([x.productName,x.unitName,x.note,x.type].join(' ')).includes(q)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.created||'').localeCompare(String(a.created||''))),p=stockHistoryFilter?get('products',stockHistoryFilter):null;
   page(header(p?'حركات مادة: '+esc(p.name):'سجل حركات المخزون','',"backPage()"),`${p?`<div class="tile row between"><b>${esc(p.name)}</b><button class="chip" onclick="openUnits('${esc(p.id)}')">عرض وحدات المادة</button></div>`:''}<input class="search" value="${esc(stockHistoryQuery)}" placeholder="بحث في المادة أو الوحدة أو البيان" oninput="stockHistoryQuery=this.value;let y=window.scrollY;document.getElementById('stockHistoryRows').innerHTML=stockHistoryRowsHtml();requestAnimationFrame(()=>window.scrollTo(0,y))"><div id="stockHistoryRows">${stockHistoryRowsHtml()}</div>`,true)
 }
 
@@ -198,12 +198,12 @@ function productUnitsPage(){
 }
 function unitFilteredRows(){
   ensureUnitInventoryMigration();
-  let q=String(query||'').trim().toLowerCase();
-  return (db.productUnits||[]).filter(u=>(!productUnitFilter||String(u.productId)===String(productUnitFilter))&&[u.productName,get('products',u.productId)?.name,u.unitModel,u.chassisNumber,u.engineNumber,u.color,u.supplierName,u.soldTo,u.soldPhone,u.invoiceNumber,u.paperInvoiceNumber].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(b.createdAt||b.registeredDate||'').localeCompare(String(a.createdAt||a.registeredDate||'')))
+  let q=globalSearchNorm(query||'');
+  return (db.productUnits||[]).filter(u=>(!productUnitFilter||String(u.productId)===String(productUnitFilter))&&globalSearchNorm([u.productName,get('products',u.productId)?.name,u.unitModel,u.chassisNumber,u.engineNumber,u.color,u.supplierName,u.soldTo,u.soldPhone,u.invoiceNumber,u.paperInvoiceNumber].join(' ')).includes(q)).sort((a,b)=>String(b.createdAt||b.registeredDate||'').localeCompare(String(a.createdAt||a.registeredDate||'')))
 }
 function productUnitCards(rows){return rows.map(u=>{
     let sold=u.status==='sold',rem=unitSaleRemaining(u),over=unitSaleOverpayment(u);
-    return `<div class="card"><div class="row between"><div class="grow"><b>${esc(get('products',u.productId)?.name||u.productName||'مادة محذوفة')}</b><div class="small">${esc(unitIdentity(u))}</div><div class="small ${sold?'red':'green'}">${sold?'مباعة':'متاحة'} ${u.stockCounted===false?'• غير مدخلة في المخزون':''}</div></div><button class="ic" onclick="productUnitMenu('${esc(u.id)}')" aria-label="خيارات الوحدة">${I('more')}</button></div><div class="grid2 small"><div>التكلفة: <b>${fmt(u.cost||0)}</b></div><div>سعر البيع المتوقع: <b>${fmt(u.expectedSalePrice||0)}</b></div><div>المورد: <b>${esc(u.supplierName||'—')}</b></div><div>تاريخ الدخول: <b>${dateStr(u.registeredDate)}</b></div></div>${sold?`<div class="tile small"><div>المشتري: <b>${esc(u.soldTo||'—')}</b></div><div>سعر البيع: <b>${fmt(u.salePrice||0)}</b> • المدفوع: <b class="green">${fmt(u.salePaid||0)}</b> • المتبقي: <b class="${rem>0?'red':'green'}">${fmt(rem)}</b>${over>0?` • <span class="blue">الزيادة المحصلة: <b>${fmt(over)}</b></span>`:''}</div><div>تاريخ البيع: ${dateStr(u.soldDate)}</div></div>`:''}<div class="tile small" style="margin-top:8px"><b>حالة الورق:</b> استلام: <span class="${u.paperReceivedDate?'green':'orange'}">${u.paperReceivedDate?dateStr(u.paperReceivedDate):'لم يُستلم'}</span> • تسليم: <span class="${u.paperDeliveredDate?'green':'orange'}">${u.paperDeliveredDate?dateStr(u.paperDeliveredDate):'لم يُسلّم'}</span></div></div>`
+    return `<div class="card"><div class="row between"><div class="grow"><b>${esc(get('products',u.productId)?.name||u.productName||'مادة محذوفة')}</b><div class="small">${esc(unitIdentity(u))}</div><div class="small ${sold?'red':'green'}">${sold?'مباعة':'متاحة'} ${u.stockCounted===false?'• غير مدخلة في المخزون':''}</div></div><button class="ic" onclick="productUnitMenu('${esc(u.id)}')" aria-label="خيارات الوحدة">${I('more')}</button></div><div class="grid2 small"><div>التكلفة: <b>${fmt(u.cost||0)}</b></div><div>سعر البيع المتوقع: <b>${fmt(u.expectedSalePrice||0)}</b></div><div>المورد: <b>${esc(u.supplierName||'—')}</b></div><div>تاريخ الدخول: <b>${dateStr(u.registeredDate)}</b></div></div>${sold?`<div class="tile small"><div>المشتري: <b>${esc(u.soldTo||'—')}</b></div><div>سعر البيع: <b>${fmt(u.salePrice||0)}</b> • المدفوع: <b class="green">${fmt(u.salePaid||0)}</b> • المتبقي: <b class="${rem>0?'red':'green'}">${fmt(rem)}</b>${over>0?` • <span class="blue">الزيادة المحصلة: <b>${fmt(over)}</b></span>`:''}</div><div>تاريخ البيع: ${dateStr(u.soldDate)}</div>${u.unitCostAtSale!==undefined&&u.unitCostAtSale!==null?`<div>تكلفة الوحدة وقت البيع: <b>${fmt(u.unitCostAtSale)}</b></div>`:''}</div>`:''}<div class="tile small" style="margin-top:8px"><b>حالة الورق:</b> استلام: <span class="${u.paperReceivedDate?'green':'orange'}">${u.paperReceivedDate?dateStr(u.paperReceivedDate):'لم يُستلم'}</span> • تسليم: <span class="${u.paperDeliveredDate?'green':'orange'}">${u.paperDeliveredDate?dateStr(u.paperDeliveredDate):'لم يُسلّم'}</span></div></div>`
   }).join('')||empty('لا توجد وحدات مطابقة.','box')}
 function productUnitMenu(id){
   let u=unitById(id);
@@ -292,7 +292,7 @@ function saveTraderSale(){
   setUnitSold(u,{soldTo:'التاجر: '+findSupplierById(sid).name,soldPhone:'',soldDate:date,salePrice:price,salePaid:received,saleRemaining:Math.max(0,r(price-received)),saleOverpayment:r(Math.max(0,received-price)),salePayments:[],saleDiscounts:[],saleSourceType:'supplierSale',saleSourceId:id,invoiceNumber:invoice});
   recordUnitStockMove(u,'out',date,'بيع وحدة إلى تاجر '+(invoice||id),{saleId:id});
   db.supplierSales=db.supplierSales||[];
-  db.supplierSales.unshift({id,supplier:sid,supplierKey:sid,supplierId:sid,product:pid,productName:p.name,unitId:u.id,unitName:unitIdentity(u),qty:1,price,total,received,receivedMethod:normalizePaymentMethod(V('tmethod')),date,invoice,notes:V('tnotes').trim(),created});
+  db.supplierSales.unshift({id,supplier:sid,supplierKey:sid,supplierId:sid,product:pid,productName:p.name,unitId:u.id,unitName:unitIdentity(u),qty:1,price,total,costAtSale:r(Math.max(0,N(u.unitCostAtSale??u.cost??u.purchasePrice??0))),received,receivedMethod:normalizePaymentMethod(V('tmethod')),date,invoice,notes:V('tnotes').trim(),created});
   if(received>0){
     db.cashMoves=db.cashMoves||[];
     db.cashMoves.unshift({id:uid(),type:'in',title:'مبلغ مقبوض من تاجر — '+p.name+' / '+findSupplierById(sid).name+' — '+unitIdentity(u),amount:received,date,method:normalizePaymentMethod(V('tmethod')),notes:'فاتورة بيع '+(invoice||id),sourceType:'supplierSale',sourceId:id,created})
@@ -350,7 +350,7 @@ function confirmDeleteTraderSale(saleId){
   let u=unitById(z.unitId);
   if(!u||String(u.saleSourceId)!==String(z.id))return toast('الوحدة لم تعد مرتبطة بعملية البيع',true);
   let old=structuredClone(u),oldSales=db.supplierSales.slice(),oldMoves=(db.stockMoves||[]).slice(),oldCash=(db.cashMoves||[]).slice();
-  Object.assign(u,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],saleDiscounts:[],saleSourceType:'',saleSourceId:'',invoiceNumber:''});
+  Object.assign(u,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,unitCostAtSale:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],saleDiscounts:[],saleSourceType:'',saleSourceId:'',invoiceNumber:''});
   u.stockCounted=true;
   recordUnitStockMove(u,'in',today(),'إلغاء بيع وحدة إلى تاجر',{saleId:z.id});
   db.supplierSales.splice(i,1);
@@ -410,7 +410,7 @@ function saveLedgerSale(id){
   if(!get('customers',id)||!p||!u||String(u.productId)!==String(productId)||!isUnitInStock(u)||price<=0||paid<0||!date)return toast('اختر المادة والوحدة المتاحة وأدخل سعر البيع والمدفوع والتاريخ بشكل صحيح',true);
   if(invoice&&(db.creditSales||[]).some(z=>String(z.customerId)===String(id)&&String(z.invoice||'').trim().toLowerCase()===invoice.toLowerCase()))return toast('رقم الفاتورة مسجل لهذا الزبون بالفعل',true);
   let customer=get('customers',id),oldUnit=structuredClone(u),oldSales=(db.creditSales||[]).slice(),oldPayments=(db.creditPayments||[]).slice(),oldMoves=(db.stockMoves||[]).slice(),oldCash=(db.cashMoves||[]).slice(),saleId=uid(),createdAt=Date.now();
-  let sale={id:saleId,customerId:id,item:p.name+' — '+unitIdentity(u),productId,unitId:u.id,unitName:unitIdentity(u),qty:1,unitPrice:price,total:r(price),date,invoice,notes:V('lsnotes').trim(),createdAt};
+  let sale={id:saleId,customerId:id,item:p.name+' — '+unitIdentity(u),productId,unitId:u.id,unitName:unitIdentity(u),qty:1,unitPrice:price,total:r(price),costAtSale:r(Math.max(0,N(u.cost??u.purchasePrice??0))),date,invoice,notes:V('lsnotes').trim(),createdAt};
   db.creditSales=db.creditSales||[];
   db.creditPayments=db.creditPayments||[];
   if(!setUnitSold(u,{soldTo:customer.name,soldPhone:customer.phone||'',soldDate:date,salePrice:price,salePaid:0,saleRemaining:price,saleOverpayment:0,salePayments:[],saleDiscounts:[],saleSourceType:'creditSale',saleSourceId:saleId,invoiceNumber:invoice}))return toast('تعذر إتمام البيع لأن الوحدة لم تعد متاحة');
@@ -475,7 +475,7 @@ function confirmDeleteLedgerSale(saleId){
   let u=unitById(x.unitId),oldUnit=u?structuredClone(u):null,oldSales=db.creditSales.slice(),oldMoves=(db.stockMoves||[]).slice();
   db.creditSales=db.creditSales.filter(z=>String(z.id)!==String(saleId));
   if(u&&String(u.saleSourceId)===String(saleId)){
-    Object.assign(u,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],saleDiscounts:[],saleSourceType:'',saleSourceId:''});
+    Object.assign(u,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,unitCostAtSale:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],saleDiscounts:[],saleSourceType:'',saleSourceId:''});
     u.stockCounted=true;
     recordUnitStockMove(u,'in',today(),'إلغاء بيع وحدة للزبون',{creditSaleId:saleId})
   }
@@ -538,7 +538,7 @@ function confirmDeleteLedgerPayment(paymentId){
   render();
   toast('تم حذف الدفعة وتحديث المديونية والخزنة')
 }
-const UNIT_SALE_KEYS=['status','stockCounted','soldTo','soldPhone','soldDate','salePrice','salePaid','saleRemaining','saleOverpayment','salePayments','saleDiscounts','linkedContractId','saleSourceType','saleSourceId'];
+const UNIT_SALE_KEYS=['status','stockCounted','soldTo','soldPhone','soldDate','salePrice','salePaid','saleRemaining','saleOverpayment','unitCostAtSale','salePayments','saleDiscounts','linkedContractId','saleSourceType','saleSourceId'];
 function contractCashMoves(c){
   const pays=new Set((c.installments||[]).flatMap(i=>(i.payments||[]).map(p=>String(p.id))));
   return (db.cashMoves||[]).filter(v=>(v.sourceType==='contractAdvance'&&String(v.sourceId)===String(c.id))||(v.sourceType==='contractPayment'&&pays.has(String(v.sourceId))))
@@ -547,7 +547,7 @@ function releaseContractUnit(c){
   const u=c.unitId&&unitById(c.unitId);
   if(!u||String(u.linkedContractId||'')!==String(c.id))return null;
   const snapshot=structuredClone(u),before=availableUnitCount(u.productId);
-  Object.assign(u,{status:'available',stockCounted:true,soldTo:'',soldPhone:'',soldDate:'',salePrice:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],saleDiscounts:[],linkedContractId:'',saleSourceType:'',saleSourceId:''});
+  Object.assign(u,{status:'available',stockCounted:true,soldTo:'',soldPhone:'',soldDate:'',salePrice:null,unitCostAtSale:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],saleDiscounts:[],linkedContractId:'',saleSourceType:'',saleSourceId:''});
   syncMaterialUnitCount(u.productId);
   recordUnitStockMove(u,'in',today(),'حذف عقد مرتبط بالوحدة',{previousAvailableCount:before,contractId:c.id});
   return snapshot
@@ -579,7 +579,7 @@ function purge(id){
 // ===== Final integration and compatibility fixes for hierarchical unit inventory =====
 function recordsHTMLNonProduct(k){
   let t=types[k];
-  return db[k].filter(x=>[x.name,x.phone,x.account,x.supplier].join(' ').includes(query)||(k==='guarantors'&&db.contracts.some(c=>c.guarantor===x.id&&[customer(c).name,customer(c).phone,c.item].join(' ').includes(query)))).map(x=>{
+  let q=globalSearchNorm(query);return db[k].filter(x=>globalSearchNorm([x.name,x.phone,x.account,x.supplier].join(' ')).includes(q)||(k==='guarantors'&&db.contracts.some(c=>c.guarantor===x.id&&globalSearchNorm([customer(c).name,customer(c).phone,c.item].join(' ')).includes(q)))).map(x=>{
     let linked=k==='guarantors'?db.contracts.filter(c=>c.guarantor===x.id):[],total=k==='guarantors'?sum(linked.map(remain)):0;
     if(k==='guarantors'){
       let hasPhone=!!String(x.phone||'').trim();
@@ -623,7 +623,7 @@ function saveRecord(k,id,context){
 
 function recordsHTML(k){
   if(k!=='products')return recordsHTMLNonProduct(k);
-  let rows=(db.products||[]).filter(x=>String(x.name||'').toLowerCase().includes(String(query||'').toLowerCase()));
+  let q=globalSearchNorm(query),rows=(db.products||[]).filter(x=>globalSearchNorm(x.name).includes(q));
   return rows.map(x=>{
     let all=unitsForMaterial(x.id),available=all.filter(isUnitInStock).length;
     let image=materialUnitCardImage(x);
@@ -651,8 +651,10 @@ function recordUnitStockMove(u,type,date,note,extra={}){
 function setUnitSold(u,details={}){
   let p=get('products',u?.productId);
   if(!p||u.status==='sold'||!isUnitInStock(u))return false;
+  const saleCostSnapshot=r(Math.max(0,N(u.cost??u.purchasePrice??0)));
   u.status='sold';
   Object.assign(u,details);
+  u.unitCostAtSale=saleCostSnapshot;
   u.stockCounted=true;
   syncMaterialUnitCount(u.productId);
   return true;
@@ -730,7 +732,7 @@ function unitReopen(id){
   let old=structuredClone(u),oldMoves=(db.stockMoves||[]).slice(),oldCash=(db.cashMoves||[]).slice(),before=availableUnitCount(u.productId),payments=unitSalePayments(u),paymentIds=payments.filter(x=>x.id!=='legacy-initial'&&x.kind!=='initial').map(x=>String(x.id));
   let linkedIncome=(db.cashMoves||[]).filter(x=>x.type==='in'&&((x.sourceType==='unitSaleInitial'&&String(x.sourceId)===String(u.id))||(x.sourceType==='unitSalePayment'&&paymentIds.includes(String(x.sourceId)))));
   let refund=Math.min(N(u.salePaid||0),sum(linkedIncome.map(x=>N(x.amount))));
-  Object.assign(u,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,salePaid:0,saleRemaining:0,saleOverpayment:0,invoiceNumber:'',salePayments:[],saleDiscounts:[],saleInitialPaymentId:'',saleSourceType:'',saleSourceId:'',linkedContractId:''});
+  Object.assign(u,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,unitCostAtSale:null,salePaid:0,saleRemaining:0,saleOverpayment:0,invoiceNumber:'',salePayments:[],saleDiscounts:[],saleInitialPaymentId:'',saleSourceType:'',saleSourceId:'',linkedContractId:''});
   u.stockCounted=true;
   syncMaterialUnitCount(u.productId);
   recordUnitStockMove(u,'in',today(),'إعادة وحدة مباعة إلى المتاح',{previousAvailableCount:before});
@@ -808,7 +810,7 @@ function confirmDeletePurchase(purchaseId){
 }
 
 function stockHistoryRowsHtml(){
-  let q=String(stockHistoryQuery||'').toLowerCase(),rows=(db.stockMoves||[]).filter(x=>(!stockHistoryFilter||String(x.product)===String(stockHistoryFilter))&&[x.productName,x.unitName,x.note,x.type].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.created||'').localeCompare(String(a.created||'')));
+  let q=globalSearchNorm(stockHistoryQuery||''),rows=(db.stockMoves||[]).filter(x=>(!stockHistoryFilter||String(x.product)===String(stockHistoryFilter))&&globalSearchNorm([x.productName,x.unitName,x.note,x.type].join(' ')).includes(q)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.created||'').localeCompare(String(a.created||'')));
   return rows.map(x=>{
     let u=unitById(x.unitId),name=x.unitName||(u?unitIdentity(u):'حركة قديمة غير مرتبطة بوحدة'),purchase=x.type==='purchase',quantity=purchase?'شراء مسجل':`${x.type==='in'?'+':x.type==='out'?'−':'•'}${fmt(x.qty||0)} وحدة`;
     return `<div class="card"><div class="row between"><b>${esc(x.productName||get('products',x.product)?.name||'مادة محذوفة')}</b><b class="${x.type==='in'?'green':x.type==='out'?'red':'blue'}">${quantity}</b></div><div class="small blue">${esc(name)}</div><div class="small mut">${dateStr(x.date)} • ${esc(x.note||'حركة مخزون')}</div><div class="small mut">عدد المتاح قبل / بعد: ${fmt(x.before||0)} ← ${fmt(x.after||0)}</div></div>`;
@@ -856,7 +858,7 @@ function saveContract(){
   d.guarantorSnapshot=guarantorSnapshotWithoutPhoto(d.guarantor);
   if(previous&&String(previous.linkedContractId||'')===String(d.id)){
     let before=availableUnitCount(previous.productId);
-    Object.assign(previous,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],linkedContractId:'',saleSourceType:'',saleSourceId:''});
+    Object.assign(previous,{status:'available',soldTo:'',soldPhone:'',soldDate:'',salePrice:null,unitCostAtSale:null,salePaid:0,saleRemaining:0,saleOverpayment:0,salePayments:[],linkedContractId:'',saleSourceType:'',saleSourceId:''});
     previous.stockCounted=true;
     syncMaterialUnitCount(previous.productId);
     recordUnitStockMove(previous,'in',today(),'إعادة الوحدة السابقة للمخزون بعد تغيير وحدة العقد',{previousAvailableCount:before});
@@ -868,7 +870,8 @@ function saveContract(){
     db.contracts[idx]=d
   }
   let isNewUnit=!was||String(oldUnitId)!==String(u.id),beforeNew=availableUnitCount(u.productId);
-  Object.assign(u,{status:'sold',stockCounted:true,soldTo:customer(d).name||'',soldPhone:customer(d).phone||'',soldDate:d.date,salePrice:d.total,salePaid:d.advance||0,saleRemaining:r(d.total-(d.advance||0)),salePayments:[],saleDiscounts:[],saleSourceType:'contract',saleSourceId:d.id,linkedContractId:d.id});
+  let contractUnitCost=(isNewUnit||u.unitCostAtSale===undefined||u.unitCostAtSale===null||u.unitCostAtSale==='')?r(Math.max(0,N(u.cost??u.purchasePrice??0))):N(u.unitCostAtSale);
+  Object.assign(u,{status:'sold',stockCounted:true,soldTo:customer(d).name||'',soldPhone:customer(d).phone||'',soldDate:d.date,salePrice:d.total,salePaid:d.advance||0,saleRemaining:r(d.total-(d.advance||0)),unitCostAtSale:contractUnitCost,salePayments:[],saleDiscounts:[],saleSourceType:'contract',saleSourceId:d.id,linkedContractId:d.id});
   syncMaterialUnitCount(p.id);
   if(isNewUnit)recordUnitStockMove(u,'out',d.date,'بيع وحدة بعقد تقسيط '+(d.no||''),{previousAvailableCount:beforeNew,contractId:d.id});
   if(d.advance>0)syncIncomeMove('contractAdvance',d.id,{title:'مقدمة عقد — '+customer(d).name+' — '+d.item,amount:d.advance,date:d.date,notes:'مقدمة عقد تقسيط'});else removeIncomeMove('contractAdvance',d.id);
@@ -898,11 +901,11 @@ window.nagehSetDB=x=>{
   db={...structuredClone(defaults),...x,settings:nextSettings};
   localStorage.setItem(KEY,JSON.stringify(db));
   clearTimeout(mirrorTimer);
-  mirrorTimer=setTimeout(writeLocalMirror,40);
+  scheduleLocalMirror(localStorage.getItem(KEY)||JSON.stringify(db));
   try{if(typeof window!=='undefined'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('nageh-data-saved'))}catch(e){console.warn('Data saved event failed',e)}
   if(S().pinHash)lockPage();else render()
 };
-window.nagehFlushLocalMirror=()=>{clearTimeout(mirrorTimer);return writeLocalMirror()};
+window.nagehFlushLocalMirror=()=>{clearTimeout(mirrorTimer);mirrorTimer=null;return writeLocalMirror()};
 window.nagehSaveLocalRecovery=async(data,label='نسخة استرداد')=>{
   let d=await new Promise((resolve,reject)=>{
     let q=indexedDB.open('nageh_local_mirror_v1',1);
