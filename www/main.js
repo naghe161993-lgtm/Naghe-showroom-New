@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.11';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.12';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -1020,7 +1020,7 @@ function restore(id){
 function startWizard(id=''){
   let c=con(id);
   if(c&&c.installments.some(i=>ipaid(i)>0||idisc(i)>0))return basicEdit(id);
-  draft=c?structuredClone(c):{id:uid(),customer:'',guarantor:'',item:'',source:'',invoice:'',cost:0,loading:0,loadingType:'fixed',priceMode:'fixed',total:0,advance:0,advanceMethod:'نقدي',date:today(),notes:'',docs:[],shares:[{id:'owner',pct:100}],period:'monthly',repeat:1,count:10,amount:0,mode:'count',first:addDate(today(),'monthly',1),installments:[]};
+  draft=c?structuredClone(c):{id:uid(),customer:'',guarantor:'',item:'',source:'',invoice:'',cost:0,loading:0,loadingType:'fixed',priceMode:'fixed',total:0,advance:0,advanceMethod:'نقدي',date:today(),notes:'',docs:[],shares:[{id:'owner',pct:100}],period:'monthly',repeat:1,count:12,amount:0,mode:'count',first:addDate(today(),'monthly',1),installments:[]};
   if(c&&!draft.priceMode)draft.priceMode=N(draft.cost)>0?(draft.loadingType==='percent'?'percent':'fixed'):'direct';
   draft.docs=draft.docs||[];
   draft.date=draft.date||today();
@@ -4497,6 +4497,11 @@ function scheduleAppAutoLock(){
 }
 function appActivity(){if(!appIsLocked&&S().pinHash)scheduleAppAutoLock()}
 function handleLockVisibility(){
+  if(typeof window!=='undefined'&&window.__nagehSuppressLockUntil&&Date.now()<window.__nagehSuppressLockUntil){
+    clearTimeout(lockIdleTimer);
+    if(!document.hidden)scheduleAppAutoLock();
+    return;
+  }
   if(document.hidden){
     lockLastBackgroundAt=Date.now();
     clearTimeout(lockIdleTimer);
@@ -4606,51 +4611,84 @@ function hydrateMedia(root){
   return imgs.length
 }
 function shrink(file,max=1000,q=.62){return new Promise((res,rej)=>{
-    let fr=new FileReader();
-    fr.onload=()=>{
+    let objUrl='';
+    const cleanup=()=>{if(objUrl){try{URL.revokeObjectURL(objUrl)}catch(_){}objUrl=''}};
+    const drawToUrl=src=>{
       let img=new Image();
       img.onload=()=>{
-        let s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
-        c.width=Math.max(1,Math.round(img.width*s));
-        c.height=Math.max(1,Math.round(img.height*s));
-        let x=c.getContext('2d');
-        x.fillStyle='#fff';
-        x.fillRect(0,0,c.width,c.height);
-        x.drawImage(img,0,0,c.width,c.height);
-        res(c.toDataURL('image/jpeg',q))
+        try{
+          let iw=img.naturalWidth||img.width||1,ih=img.naturalHeight||img.height||1;
+          let s=Math.min(1,max/Math.max(iw,ih)),c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(iw*s));
+          c.height=Math.max(1,Math.round(ih*s));
+          let x=c.getContext('2d');
+          x.fillStyle='#fff';
+          x.fillRect(0,0,c.width,c.height);
+          x.drawImage(img,0,0,c.width,c.height);
+          let out=c.toDataURL('image/jpeg',q);
+          c.width=0;c.height=0;
+          cleanup();
+          res(out)
+        }catch(err){cleanup();rej(err)}
       };
-      img.onerror=()=>rej(new Error('image'));
-      img.src=fr.result
+      img.onerror=()=>{cleanup();rej(new Error('image'))};
+      img.src=src
     };
+    if(typeof URL!=='undefined'&&typeof URL.createObjectURL==='function'&&file){
+      try{objUrl=URL.createObjectURL(file);drawToUrl(objUrl);return}catch(_){cleanup()}
+    }
+    let fr=new FileReader();
+    fr.onload=()=>drawToUrl(fr.result);
     fr.onerror=()=>rej(new Error('read'));
     fr.readAsDataURL(file)
   })}
 function pickImage(cb){
-let bg=document.createElement('div');
+  let bg=document.createElement('div');
   bg.className='pickbg';
-bg.innerHTML='<div class="pickbox" dir="rtl"><b class="center">إضافة صورة</b><button class="btn full" id="pkCam">التقاط بالكاميرا</button><button class="btn out full" id="pkFile">اختيار من الملفات / المعرض</button><button class="mut full" id="pkX">إلغاء</button></div>';
-document.body.append(bg);
-let done=()=>bg.remove();
-bg.onclick=e=>{if(e.target===bg)done()};
-bg.querySelector('#pkX').onclick=done;
-let go2=cam=>{
+  bg.innerHTML='<div class="pickbox" dir="rtl"><b class="center">إضافة صورة</b><button class="btn full" id="pkCam">التقاط بالكاميرا</button><button class="btn out full" id="pkFile">اختيار من الملفات / المعرض</button><button class="mut full" id="pkX">إلغاء</button></div>';
+  document.body.append(bg);
+  let closed=false;
+  const clearLockGuard=()=>{if(typeof window!=='undefined')window.__nagehSuppressLockUntil=0};
+  const done=()=>{if(closed)return;closed=true;clearLockGuard();bg.remove()};
+  bg.onclick=e=>{if(e.target===bg)done()};
+  bg.querySelector('#pkX').onclick=done;
+  let go2=cam=>{
+    if(typeof window!=='undefined')window.__nagehSuppressLockUntil=Date.now()+180000;
     let inp=document.createElement('input');
     inp.type='file';
     inp.accept='image/*';
     if(cam)inp.setAttribute('capture','environment');else inp.multiple=true;
-    inp.style.cssText='position:fixed;left:-999px;opacity:0';
+    inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
     bg.append(inp);
-inp.onchange=async()=>{
+    const hideBox=()=>{let box=bg.querySelector('.pickbox');if(box)box.style.display='none';bg.style.pointerEvents='none';bg.style.opacity='0'};
+    inp.addEventListener('cancel',done);
+    inp.onchange=async()=>{
       let fs=[...(inp.files||[])];
-      done();
-      if(!fs.length)return;
-      toast('جارٍ حفظ الصورة...');
-      for(let f of fs){try{let url=await shrink(f);let id=await mediaPut(url);await cb(id)}catch(e){toast('تعذر حفظ الصورة. جرّب صورة أصغر أو مساحة أكبر',true)}}
+      hideBox();
+      if(!fs.length){done();return}
+      toast(fs.length>1?`جارٍ معالجة وحفظ ${fs.length} صور...`:'جارٍ معالجة وحفظ الصورة...');
+      try{
+        let savedCount=0;
+        for(let f of fs){
+          try{
+            await new Promise(rs=>setTimeout(rs,40));
+            let url=await shrink(f,1000,.62);
+            let id=await mediaPut(url);
+            await cb(id);
+            savedCount++;
+          }catch(e){
+            toast('تعذر حفظ الصورة. جرّب صورة أصغر أو اختيارها من المعرض',true)
+          }
+        }
+        if(savedCount>0)toast(savedCount>1?`تم حفظ ${savedCount} صور بنجاح`:'تم حفظ الصورة بنجاح');
+      }finally{
+        done()
+      }
     };
-inp.click()
+    try{inp.click()}catch(e){done();toast('تعذر فتح الكاميرا أو المعرض؛ تأكد من أذونات التطبيق',true)}
   };
-bg.querySelector('#pkCam').onclick=()=>go2(true);
-bg.querySelector('#pkFile').onclick=()=>go2(false)
+  bg.querySelector('#pkCam').onclick=()=>go2(true);
+  bg.querySelector('#pkFile').onclick=()=>go2(false)
 }
 function photoJsArg(value) {
   const json = JSON.stringify(String(value ?? '')).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -7459,7 +7497,74 @@ function printTrustReceiptHandover(id) {
       <span>توقيع إدارة المعرض: ________________</span>
     </div>
   </div>`;
-  openSheet(title, `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', `printSheetPaper('${esc(title)}')`, 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+  openSheet(title, `${html}<div class="grid2" style="margin-top:12px">${btn('إرسال واتساب (صورة)', `shareSheetPaperAsImage('${esc(title)}')`, 'good full')}${btn('إرسال واتساب (PDF)', `shareSheetPaperAsPdf('${esc(title)}')`, 'soft full')}</div><div class="grid2" style="margin-top:8px">${btn('طباعة', `printSheetPaper('${esc(title)}')`, 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+}
+
+async function shareSheetPaperAsImage(title) {
+  const el = document.querySelector('#modal .paper');
+  if (!el) return toast('لا يوجد مستند للمشاركة', true);
+  try {
+    toast('جارٍ تجهيز صورة المستند...');
+    const { canvas } = await captureReportCanvas(el, false);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('فشل تجهيز الصورة')), 'image/png'));
+    await sharePreviewBlob(blob, 'nageh-doc-' + Date.now() + '.png', 'image/png', title || 'مستند معرض الناجح');
+  } catch (e) {
+    if (typeof isShareCancelError === 'function' && isShareCancelError(e)) return;
+    toast('تعذر إرسال صورة المستند: ' + (e.message || e), true);
+  }
+}
+
+async function shareSheetPaperAsPdf(title) {
+  const el = document.querySelector('#modal .paper');
+  if (!el) return toast('لا يوجد مستند للمشاركة', true);
+  try {
+    toast('جارٍ تجهيز ملف PDF...');
+    const { canvas } = await captureReportCanvas(el, false);
+    const pageW = 595.28, pageH = 841.89, margin = 22.68, contentW = pageW - margin * 2, contentH = pageH - margin * 2;
+    const maxSliceH = Math.max(1, Math.floor(canvas.width * (contentH / contentW)));
+    const slices = [];
+    for (let y = 0; y < canvas.height; y += maxSliceH) {
+      slices.push({ y, h: Math.min(maxSliceH, canvas.height - y) });
+    }
+    const pageCount = slices.length, chunks = [], offsets = [];
+    let offset = 0;
+    const encoder = new TextEncoder();
+    const addBytes = b => { chunks.push(b); offset += b.length; };
+    const addText = t => addBytes(encoder.encode(t));
+    const beginObj = id => { offsets[id] = offset; addText(id + ' 0 obj\n'); };
+    addText('%PDF-1.4\n');
+    beginObj(1); addText('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    beginObj(2);
+    addText(`<< /Type /Pages /Kids [${Array.from({ length: pageCount }, (_, i) => (3 + i * 3) + ' 0 R').join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+    for (let i = 0; i < pageCount; i++) {
+      const s = slices[i];
+      const part = document.createElement('canvas');
+      part.width = canvas.width; part.height = s.h;
+      const ctx = part.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
+      ctx.drawImage(canvas, 0, s.y, canvas.width, s.h, 0, 0, canvas.width, s.h);
+      const dataUrl = part.toDataURL('image/jpeg', 0.9);
+      const binStr = atob(dataUrl.split(',')[1] || '');
+      const imgBytes = new Uint8Array(binStr.length);
+      for (let k = 0; k < binStr.length; k++) imgBytes[k] = binStr.charCodeAt(k);
+      const drawW = contentW, drawH = Math.min(contentH, (s.h / canvas.width) * contentW);
+      const drawY = pageH - margin - drawH;
+      const imgObj = 4 + i * 3, contentObj = 5 + i * 3, pageObj = 3 + i * 3;
+      beginObj(pageObj); addText(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`);
+      beginObj(imgObj); addText(`<< /Type /XObject /Subtype /Image /Width ${part.width} /Height ${part.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`); addBytes(imgBytes); addText('\nendstream\nendobj\n');
+      const stream = `q ${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${margin.toFixed(2)} ${drawY.toFixed(2)} cm /Im0 Do Q`;
+      beginObj(contentObj); addText(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+    }
+    const xrefOffset = offset, size = 3 + pageCount * 3;
+    addText(`xref\n0 ${size}\n0000000000 65535 f \n`);
+    for (let i = 1; i < size; i++) addText(String(offsets[i] || 0).padStart(10, '0') + ' 00000 n \n');
+    addText(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+    const blob = new Blob(chunks, { type: 'application/pdf' });
+    await sharePreviewBlob(blob, 'nageh-doc-' + Date.now() + '.pdf', 'application/pdf', title || 'مستند معرض الناجح');
+  } catch (e) {
+    if (typeof isShareCancelError === 'function' && isShareCancelError(e)) return;
+    toast('تعذر إرسال ملف PDF: ' + (e.message || e), true);
+  }
 }
 
 /* === الاستبدال (بدل القديم بالجديد): بيع وحدة جديدة + إدخال وحدة مستعملة للمخزون === */
@@ -8016,7 +8121,7 @@ function printTradeInReport(id) {
       <span>توقيع المعرض: ________________</span>
     </div>
   </div>`;
-  openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+  openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('إرسال واتساب (صورة)', "shareSheetPaperAsImage('محضر وفاتورة استبدال')", 'good full')}${btn('إرسال واتساب (PDF)', "shareSheetPaperAsPdf('محضر وفاتورة استبدال')", 'soft full')}</div><div class="grid2" style="margin-top:8px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
 }
 
 
