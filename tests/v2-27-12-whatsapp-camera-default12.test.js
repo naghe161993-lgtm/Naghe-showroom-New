@@ -36,3 +36,8 @@ assert(main.includes('async function shareSheetPaperAsImage('), 'shareSheetPaper
 assert(main.includes('async function shareSheetPaperAsPdf('), 'shareSheetPaperAsPdf helper missing');
 
 console.log('v2.27.12 checks passed: default 12 installments, camera lock-wipe/freeze fix, and WhatsApp image/PDF buttons.');
+
+// 4) confirmPhotoDelete must HTML-escape quotes inside confirmBox onclick attribute
+const cpd = sliceFn('confirmPhotoDelete');
+assert(cpd.includes('photoJsArg(id)'), 'confirmPhotoDelete must use photoJsArg(id) so quotes do not break onclick');
+assert(!cpd.includes('JSON.stringify(String(id))'), 'confirmPhotoDelete must not embed raw double quotes inside onclick');
