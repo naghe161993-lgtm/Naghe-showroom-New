@@ -1,0 +1,12 @@
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const css = fs.readFileSync(path.join(__dirname, '..', 'www', 'styles.css'), 'utf8');
+const core = fs.readFileSync(path.join(__dirname, '..', 'src', '00-core.js'), 'utf8');
+assert.match(core, /APP_VERSION='2\.27\.8'/, 'app version should be 2.27.8');
+assert.match(css, /html\.dark body #app table:not\(\.report-print-table\)/, 'use the actual html.dark class');
+assert.match(css, /body\.dark #app table:not\(\.report-print-table\)/, 'support body.dark too');
+assert.match(css, /tbody tr:nth-child\(even\) td[\s\S]*?background-color:\s*#262e38\s*!important/, 'zebra striping must be applied to cells');
+assert.match(css, /table:not\(\.report-print-table\) th[\s\S]*?color:\s*#fbbf24\s*!important/, 'table headings should use the gold accent');
+assert.match(css, /report-print-table/, 'keep print/PDF tables out of dark-mode overrides');
+console.log('PASS dark-mode table contrast');

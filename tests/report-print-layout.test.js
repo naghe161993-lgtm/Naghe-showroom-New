@@ -23,5 +23,8 @@ assert(/reportHeaderCss=\{top:Math\.max\(0,rect\.top-baseTop\),height:Math\.max\
 assert(/repeatHeaderH=headerRegion\?/.test(docs) && /ctx\.drawImage\(canvas,0,headerRegion\.y/.test(docs), 'WhatsApp PDF must repeat wide table headers');
 assert(/thead\{display:table-header-group/.test(styles), 'print CSS must repeat table header groups');
 assert(/tr\{break-inside:avoid!important;page-break-inside:avoid!important\}/.test(styles), 'print CSS must keep table rows together');
-assert(core.includes("APP_VERSION='2.27.7'"), 'app version must be bumped');
+const versionMatch = core.match(/APP_VERSION='(\d+)\.(\d+)\.(\d+)'/);
+assert(versionMatch, 'app version must be declared');
+const appVersion = versionMatch.slice(1).map(Number);
+assert(appVersion[0] > 2 || (appVersion[0] === 2 && (appVersion[1] > 27 || (appVersion[1] === 27 && appVersion[2] >= 7))), 'app version must include report-layout release or newer');
 console.log('Report PDF landscape, column sizing, row flow, and repeated header checks passed.');
