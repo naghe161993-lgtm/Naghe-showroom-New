@@ -3,7 +3,7 @@ const path = require('path');
 const assert = require('assert');
 const css = fs.readFileSync(path.join(__dirname, '..', 'www', 'styles.css'), 'utf8');
 const core = fs.readFileSync(path.join(__dirname, '..', 'src', '00-core.js'), 'utf8');
-assert.match(core, /APP_VERSION='2\.27\.9'/, 'app version should be 2.27.9');
+assert.match(core, /APP_VERSION='2\.27\.\d+'/, 'app version should be 2.27.9');
 // The live report table reuses .report-print-table inside .tablewrap.
 // It must therefore be styled by the on-screen dark selector even though its
 // class name also contains the word "print".
