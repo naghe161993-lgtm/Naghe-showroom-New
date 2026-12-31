@@ -399,3 +399,9 @@
 - إضافة ثيم الرمادي الفحمي بباليتتي الوضع النهاري والليلي.
 - معالجة عناصر الاختصارات والأيقونات التي كانت تستخدم ألواناً زرقاء ثابتة في الوضع النهاري، وربطها بمتغيرات الثيم النشط.
 - تحديث اختبارات نظام المظهر إلى 7 ثيمات.
+
+## v2.27.7 — Report PDF layout
+- Wide reports (8+ columns) use A4 landscape with width-aware columns.
+- Native printing repeats table headers and avoids splitting rows.
+- WhatsApp PDF pages redraw the table header on subsequent pages.
+- Added focused report print-layout regression test.
