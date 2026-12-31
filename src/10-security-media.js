@@ -440,7 +440,7 @@ function viewPhoto(id,del){mediaGet(id).then(v=>{
 function confirmPhotoDelete(id,del){
   const fn=String(del||'');
   if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(fn)||typeof window[fn]!=='function')return toast('تعذر التحقق من إجراء حذف الصورة',true);
-  confirmBox('هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع بعد الحذف.','closeSheet();'+fn+'('+JSON.stringify(String(id))+')')
+  confirmBox('هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع بعد الحذف.','closeSheet();'+fn+'('+photoJsArg(id)+')')
 }
 async function sharePhoto(id){
   let v=await mediaGet(id);
