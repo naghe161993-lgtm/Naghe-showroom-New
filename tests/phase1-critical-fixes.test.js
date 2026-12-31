@@ -128,7 +128,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
   assert.match(nav, /#nageh-select-picker:not\(\[hidden\]\)/);
   assert.match(nav, /document\.querySelector\('\.pickbg'\)/);
   assert.match(css, /\.nageh-lock-screen\{[^}]*z-index:20000/s);
-  assert.match(docs, /const \{canvas,breakPoints=\[\]\}=await captureReportCanvas\(paper,isLand\)/);
+  assert.match(docs, /const \{canvas,breakPoints=\[\],headerRegion\}=await captureReportCanvas\(paper,isLand\)/);
   assert.match(docs, /loadScript\('\.\/vendor\/html2canvas\.min\.js'\)/);
   assert.doesNotMatch(tools, /motorNumber/);
   assert.doesNotMatch(receipts, /c\.product/);

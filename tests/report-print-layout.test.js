@@ -1,0 +1,27 @@
+'use strict';
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const reports = fs.readFileSync('src/05-reports.js', 'utf8');
+const docs = fs.readFileSync('src/04-documents.js', 'utf8');
+const styles = fs.readFileSync('www/styles.css', 'utf8');
+const core = fs.readFileSync('src/00-core.js', 'utf8');
+
+const fn = reports.match(/function reportTable\(p,printLayout=false\)\{[\s\S]*?\n\}/);
+assert(fn, 'print-aware reportTable must exist');
+const sandbox = { esc: x => String(x), fmt: x => String(x) };
+vm.runInNewContext(fn[0] + `\nresult = reportTable({k:'late',heads:['اسم الزبون','رقم الهاتف','المادة المباعة','تاريخ الاستحقاق','المبلغ المستحق','المبلغ المدفوع من القسط خلال الفترة','المتبقي','الحالة','رقم القسط','أيام التأخير','شريحة التأخير'],rows:[['أحمد','0100','موتوسيكل','2026/12/01',6500,4000,2500,'متأخر',3,30,'30–60 يوم']]},true);`, sandbox);
+const html = sandbox.result;
+assert(html.includes('wide-report-table'), 'wide reports must use dedicated print layout');
+assert.strictEqual((html.match(/<col /g) || []).length, 11, 'wide report needs a width for every column');
+assert(html.includes('report-center') && html.includes('report-wrap'), 'number/date and long text cells must use separate layout rules');
+vm.runInNewContext(fn[0] + `\nresult = reportTable({k:'due',heads:['اسم الزبون','تاريخ الاستحقاق','المبلغ المستحق','رقم القسط','أيام التأخير','شريحة التأخير','الحالة','رقم الهاتف'],rows:[['علي','2026/12/01',1200,2,40,'30–60 يوم','متأخر','0100']]},true);`, sandbox);
+assert.strictEqual((sandbox.result.match(/<col /g) || []).length, 8, 'custom wide reports must size only their selected columns');
+assert(/function reportPDF\(\)[\s\S]*?landscape=!!p&&p\.heads\.length>=8/.test(reports), 'reports with 8+ columns must print landscape');
+assert(/orientation=preview\?\.landscape\?'landscape':'portrait'/.test(docs), 'native print orientation must follow report layout');
+assert(/reportHeaderCss=\{top:Math\.max\(0,rect\.top-baseTop\),height:Math\.max\(0,rect\.height\)\}/.test(docs), 'wide table header region must be measured for PDF pagination');
+assert(/repeatHeaderH=headerRegion\?/.test(docs) && /ctx\.drawImage\(canvas,0,headerRegion\.y/.test(docs), 'WhatsApp PDF must repeat wide table headers');
+assert(/thead\{display:table-header-group/.test(styles), 'print CSS must repeat table header groups');
+assert(/tr\{break-inside:avoid!important;page-break-inside:avoid!important\}/.test(styles), 'print CSS must keep table rows together');
+assert(core.includes("APP_VERSION='2.27.7'"), 'app version must be bumped');
+console.log('Report PDF landscape, column sizing, row flow, and repeated header checks passed.');
