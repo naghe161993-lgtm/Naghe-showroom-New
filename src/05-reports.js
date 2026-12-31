@@ -226,15 +226,26 @@ function buildReport(k){
   currentReport=reportData(k,f,t,filterState);
   go('report')
 }
-function reportTable(p){return `<table><thead><tr>${p.heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(row=>`<tr>${row.map(v=>`<td>${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function reportTable(p,printLayout=false){
+  let wide=!!printLayout&&p.heads.length>=8,lateLike=wide&&(p.k==='late'||p.k==='due');
+  let weightFor=h=>{let v=String(h||'');if(v.includes('اسم')||v.includes('الزبون')||v.includes('العميل'))return 14;if(v.includes('الهاتف'))return 8;if(v.includes('المادة'))return 14;if(v.includes('تاريخ'))return 9;if(v.includes('المبلغ')||v.includes('المتبقي'))return 9;if(v.includes('الحالة'))return 7;if(v.includes('رقم القسط'))return 5;if(v.includes('أيام'))return 7;if(v.includes('شريحة'))return 10;return 10};
+  let weights=wide?p.heads.map(weightFor):[],weightTotal=weights.reduce((a,b)=>a+b,0)||1,widths=wide?weights.map(w=>w*100/weightTotal):[];
+  let colgroup=wide?`<colgroup>${widths.map(w=>`<col style="width:${w}%">`).join('')}</colgroup>`:'';
+  let tableClass=wide?'report-print-table wide-report-table':'report-print-table';
+  let cellClass=i=>wide?(lateLike?`report-col report-col-${i}`:'report-col'):'',
+      alignClass=i=>lateLike&&i!==0&&i!==2?' report-center':'',
+      wrapClass=i=>lateLike&&(i===0||i===2)?' report-wrap':'';
+  return `<table class="${tableClass}"${wide?' dir="rtl"':''}>${colgroup}<thead><tr>${p.heads.map((h,i)=>`<th class="${cellClass(i)+alignClass(i)+wrapClass(i)}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(row=>`<tr>${row.map((v,i)=>`<td class="${cellClass(i)+alignClass(i)+wrapClass(i)}">${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+}
 function reportPage(){
   let p=currentReport;
   page(header(p.title,ib('refresh','refreshReport()','تحديث')+ib('printer','reportPDF()','طباعة')+ib('download','reportExcel()','تصدير Excel'),"go('reports')"),`<div class="mut small">من ${dateStr(p.f)} إلى ${dateStr(p.t)}</div>${p.note?`<div class="report-explain">${esc(p.note)}</div>`:''}<div class="grid2">${p.stats.map(([t,n,c])=>`<div class="card center"><div class="mut small">${t}</div><b class="big ${c}">${fmt(n)}</b></div>`).join('')}</div>${p.extraHtml||''}<div class="tile row between"><b>بيانات التقرير التفصيلية</b><b class="blue">${p.rows.length} سجل</b></div><br><div class="tablewrap">${reportTable(p)}</div><br><div class="grid2">${btn('تصدير Excel','reportExcel()','out')}${btn('طباعة / PDF','reportPDF()')}</div>`)
 }
 function refreshReport(){let p=currentReport;currentReport=reportData(p.k,p.f,p.t,p.state,p.fields);render()}
 function reportPDF(){
-  let p=currentReport;
-  preview={title:p.title,returnView:'report',html:docTop(p.title,'—',today())+`<p>من ${dateStr(p.f)} إلى ${dateStr(p.t)}</p>${p.note?`<p>${esc(p.note)}</p>`:''}<div>${p.stats.map(([t,n])=>`<b>${t}: ${fmt(n)}</b> &nbsp; `).join('')}</div><br>`+reportTable(p)};
+  let p=currentReport,landscape=!!p&&p.heads.length>=8;
+  let stats=`<div class="report-print-stats">${p.stats.map(([t,n])=>`<div class="report-print-stat"><span>${esc(t)}</span><b>${fmt(n)}</b></div>`).join('')}</div>`;
+  preview={title:p.title,returnView:'report',kind:'report',landscape,html:docTop(p.title,'—',today())+`<p class="report-print-period">من ${dateStr(p.f)} إلى ${dateStr(p.t)}</p>${p.note?`<p class="report-print-note">${esc(p.note)}</p>`:''}${stats}<br>`+reportTable(p,true)};
   go('preview')
 }
 function exportDue(){
