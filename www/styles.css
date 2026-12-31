@@ -5249,3 +5249,32 @@ html[data-theme].dark .home-ccard-next.is-late .home-ccard-next-amt{color:#FCA5A
   .report-print-table.wide-report-table{table-layout:fixed!important;font-size:8.5px!important}
   .report-print-table.wide-report-table th,.report-print-table.wide-report-table td{padding:3px 2.5px!important;font-size:8.5px!important;line-height:1.3!important}
 }
+
+
+/* === v2.27.8: Dark-mode table contrast === */
+/* The app marks dark mode with html.dark/body.dark; data-theme stores the palette name.
+   Keep exported/print report tables white for printer-friendly PDFs. */
+html.dark body #app table:not(.report-print-table),
+html.dark body #app table:not(.report-print-table) thead,
+html.dark body #app table:not(.report-print-table) tbody,
+html.dark body #app table:not(.report-print-table) tr,
+html.dark body #app table:not(.report-print-table) td,
+body.dark #app table:not(.report-print-table),
+body.dark #app table:not(.report-print-table) thead,
+body.dark #app table:not(.report-print-table) tbody,
+body.dark #app table:not(.report-print-table) tr,
+body.dark #app table:not(.report-print-table) td {
+  background-color: #1e242b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+html.dark body #app table:not(.report-print-table) tbody tr:nth-child(even) td,
+body.dark #app table:not(.report-print-table) tbody tr:nth-child(even) td {
+  background-color: #262e38 !important;
+}
+html.dark body #app table:not(.report-print-table) th,
+body.dark #app table:not(.report-print-table) th {
+  background-color: #161b22 !important;
+  color: #fbbf24 !important;
+  border-color: #334155 !important;
+}
