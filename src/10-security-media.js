@@ -221,6 +221,11 @@ function scheduleAppAutoLock(){
 }
 function appActivity(){if(!appIsLocked&&S().pinHash)scheduleAppAutoLock()}
 function handleLockVisibility(){
+  if(typeof window!=='undefined'&&window.__nagehSuppressLockUntil&&Date.now()<window.__nagehSuppressLockUntil){
+    clearTimeout(lockIdleTimer);
+    if(!document.hidden)scheduleAppAutoLock();
+    return;
+  }
   if(document.hidden){
     lockLastBackgroundAt=Date.now();
     clearTimeout(lockIdleTimer);
@@ -330,51 +335,84 @@ function hydrateMedia(root){
   return imgs.length
 }
 function shrink(file,max=1000,q=.62){return new Promise((res,rej)=>{
-    let fr=new FileReader();
-    fr.onload=()=>{
+    let objUrl='';
+    const cleanup=()=>{if(objUrl){try{URL.revokeObjectURL(objUrl)}catch(_){}objUrl=''}};
+    const drawToUrl=src=>{
       let img=new Image();
       img.onload=()=>{
-        let s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
-        c.width=Math.max(1,Math.round(img.width*s));
-        c.height=Math.max(1,Math.round(img.height*s));
-        let x=c.getContext('2d');
-        x.fillStyle='#fff';
-        x.fillRect(0,0,c.width,c.height);
-        x.drawImage(img,0,0,c.width,c.height);
-        res(c.toDataURL('image/jpeg',q))
+        try{
+          let iw=img.naturalWidth||img.width||1,ih=img.naturalHeight||img.height||1;
+          let s=Math.min(1,max/Math.max(iw,ih)),c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(iw*s));
+          c.height=Math.max(1,Math.round(ih*s));
+          let x=c.getContext('2d');
+          x.fillStyle='#fff';
+          x.fillRect(0,0,c.width,c.height);
+          x.drawImage(img,0,0,c.width,c.height);
+          let out=c.toDataURL('image/jpeg',q);
+          c.width=0;c.height=0;
+          cleanup();
+          res(out)
+        }catch(err){cleanup();rej(err)}
       };
-      img.onerror=()=>rej(new Error('image'));
-      img.src=fr.result
+      img.onerror=()=>{cleanup();rej(new Error('image'))};
+      img.src=src
     };
+    if(typeof URL!=='undefined'&&typeof URL.createObjectURL==='function'&&file){
+      try{objUrl=URL.createObjectURL(file);drawToUrl(objUrl);return}catch(_){cleanup()}
+    }
+    let fr=new FileReader();
+    fr.onload=()=>drawToUrl(fr.result);
     fr.onerror=()=>rej(new Error('read'));
     fr.readAsDataURL(file)
   })}
 function pickImage(cb){
-let bg=document.createElement('div');
+  let bg=document.createElement('div');
   bg.className='pickbg';
-bg.innerHTML='<div class="pickbox" dir="rtl"><b class="center">إضافة صورة</b><button class="btn full" id="pkCam">التقاط بالكاميرا</button><button class="btn out full" id="pkFile">اختيار من الملفات / المعرض</button><button class="mut full" id="pkX">إلغاء</button></div>';
-document.body.append(bg);
-let done=()=>bg.remove();
-bg.onclick=e=>{if(e.target===bg)done()};
-bg.querySelector('#pkX').onclick=done;
-let go2=cam=>{
+  bg.innerHTML='<div class="pickbox" dir="rtl"><b class="center">إضافة صورة</b><button class="btn full" id="pkCam">التقاط بالكاميرا</button><button class="btn out full" id="pkFile">اختيار من الملفات / المعرض</button><button class="mut full" id="pkX">إلغاء</button></div>';
+  document.body.append(bg);
+  let closed=false;
+  const clearLockGuard=()=>{if(typeof window!=='undefined')window.__nagehSuppressLockUntil=0};
+  const done=()=>{if(closed)return;closed=true;clearLockGuard();bg.remove()};
+  bg.onclick=e=>{if(e.target===bg)done()};
+  bg.querySelector('#pkX').onclick=done;
+  let go2=cam=>{
+    if(typeof window!=='undefined')window.__nagehSuppressLockUntil=Date.now()+180000;
     let inp=document.createElement('input');
     inp.type='file';
     inp.accept='image/*';
     if(cam)inp.setAttribute('capture','environment');else inp.multiple=true;
-    inp.style.cssText='position:fixed;left:-999px;opacity:0';
+    inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
     bg.append(inp);
-inp.onchange=async()=>{
+    const hideBox=()=>{let box=bg.querySelector('.pickbox');if(box)box.style.display='none';bg.style.pointerEvents='none';bg.style.opacity='0'};
+    inp.addEventListener('cancel',done);
+    inp.onchange=async()=>{
       let fs=[...(inp.files||[])];
-      done();
-      if(!fs.length)return;
-      toast('جارٍ حفظ الصورة...');
-      for(let f of fs){try{let url=await shrink(f);let id=await mediaPut(url);await cb(id)}catch(e){toast('تعذر حفظ الصورة. جرّب صورة أصغر أو مساحة أكبر',true)}}
+      hideBox();
+      if(!fs.length){done();return}
+      toast(fs.length>1?`جارٍ معالجة وحفظ ${fs.length} صور...`:'جارٍ معالجة وحفظ الصورة...');
+      try{
+        let savedCount=0;
+        for(let f of fs){
+          try{
+            await new Promise(rs=>setTimeout(rs,40));
+            let url=await shrink(f,1000,.62);
+            let id=await mediaPut(url);
+            await cb(id);
+            savedCount++;
+          }catch(e){
+            toast('تعذر حفظ الصورة. جرّب صورة أصغر أو اختيارها من المعرض',true)
+          }
+        }
+        if(savedCount>0)toast(savedCount>1?`تم حفظ ${savedCount} صور بنجاح`:'تم حفظ الصورة بنجاح');
+      }finally{
+        done()
+      }
     };
-inp.click()
+    try{inp.click()}catch(e){done();toast('تعذر فتح الكاميرا أو المعرض؛ تأكد من أذونات التطبيق',true)}
   };
-bg.querySelector('#pkCam').onclick=()=>go2(true);
-bg.querySelector('#pkFile').onclick=()=>go2(false)
+  bg.querySelector('#pkCam').onclick=()=>go2(true);
+  bg.querySelector('#pkFile').onclick=()=>go2(false)
 }
 function photoJsArg(value) {
   const json = JSON.stringify(String(value ?? '')).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');

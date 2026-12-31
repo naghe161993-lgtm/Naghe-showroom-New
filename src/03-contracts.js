@@ -1,7 +1,7 @@
 function startWizard(id=''){
   let c=con(id);
   if(c&&c.installments.some(i=>ipaid(i)>0||idisc(i)>0))return basicEdit(id);
-  draft=c?structuredClone(c):{id:uid(),customer:'',guarantor:'',item:'',source:'',invoice:'',cost:0,loading:0,loadingType:'fixed',priceMode:'fixed',total:0,advance:0,advanceMethod:'نقدي',date:today(),notes:'',docs:[],shares:[{id:'owner',pct:100}],period:'monthly',repeat:1,count:10,amount:0,mode:'count',first:addDate(today(),'monthly',1),installments:[]};
+  draft=c?structuredClone(c):{id:uid(),customer:'',guarantor:'',item:'',source:'',invoice:'',cost:0,loading:0,loadingType:'fixed',priceMode:'fixed',total:0,advance:0,advanceMethod:'نقدي',date:today(),notes:'',docs:[],shares:[{id:'owner',pct:100}],period:'monthly',repeat:1,count:12,amount:0,mode:'count',first:addDate(today(),'monthly',1),installments:[]};
   if(c&&!draft.priceMode)draft.priceMode=N(draft.cost)>0?(draft.loadingType==='percent'?'percent':'fixed'):'direct';
   draft.docs=draft.docs||[];
   draft.date=draft.date||today();

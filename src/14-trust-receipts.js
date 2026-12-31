@@ -363,5 +363,72 @@ function printTrustReceiptHandover(id) {
       <span>توقيع إدارة المعرض: ________________</span>
     </div>
   </div>`;
-  openSheet(title, `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', `printSheetPaper('${esc(title)}')`, 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+  openSheet(title, `${html}<div class="grid2" style="margin-top:12px">${btn('إرسال واتساب (صورة)', `shareSheetPaperAsImage('${esc(title)}')`, 'good full')}${btn('إرسال واتساب (PDF)', `shareSheetPaperAsPdf('${esc(title)}')`, 'soft full')}</div><div class="grid2" style="margin-top:8px">${btn('طباعة', `printSheetPaper('${esc(title)}')`, 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+}
+
+async function shareSheetPaperAsImage(title) {
+  const el = document.querySelector('#modal .paper');
+  if (!el) return toast('لا يوجد مستند للمشاركة', true);
+  try {
+    toast('جارٍ تجهيز صورة المستند...');
+    const { canvas } = await captureReportCanvas(el, false);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('فشل تجهيز الصورة')), 'image/png'));
+    await sharePreviewBlob(blob, 'nageh-doc-' + Date.now() + '.png', 'image/png', title || 'مستند معرض الناجح');
+  } catch (e) {
+    if (typeof isShareCancelError === 'function' && isShareCancelError(e)) return;
+    toast('تعذر إرسال صورة المستند: ' + (e.message || e), true);
+  }
+}
+
+async function shareSheetPaperAsPdf(title) {
+  const el = document.querySelector('#modal .paper');
+  if (!el) return toast('لا يوجد مستند للمشاركة', true);
+  try {
+    toast('جارٍ تجهيز ملف PDF...');
+    const { canvas } = await captureReportCanvas(el, false);
+    const pageW = 595.28, pageH = 841.89, margin = 22.68, contentW = pageW - margin * 2, contentH = pageH - margin * 2;
+    const maxSliceH = Math.max(1, Math.floor(canvas.width * (contentH / contentW)));
+    const slices = [];
+    for (let y = 0; y < canvas.height; y += maxSliceH) {
+      slices.push({ y, h: Math.min(maxSliceH, canvas.height - y) });
+    }
+    const pageCount = slices.length, chunks = [], offsets = [];
+    let offset = 0;
+    const encoder = new TextEncoder();
+    const addBytes = b => { chunks.push(b); offset += b.length; };
+    const addText = t => addBytes(encoder.encode(t));
+    const beginObj = id => { offsets[id] = offset; addText(id + ' 0 obj\n'); };
+    addText('%PDF-1.4\n');
+    beginObj(1); addText('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    beginObj(2);
+    addText(`<< /Type /Pages /Kids [${Array.from({ length: pageCount }, (_, i) => (3 + i * 3) + ' 0 R').join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+    for (let i = 0; i < pageCount; i++) {
+      const s = slices[i];
+      const part = document.createElement('canvas');
+      part.width = canvas.width; part.height = s.h;
+      const ctx = part.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
+      ctx.drawImage(canvas, 0, s.y, canvas.width, s.h, 0, 0, canvas.width, s.h);
+      const dataUrl = part.toDataURL('image/jpeg', 0.9);
+      const binStr = atob(dataUrl.split(',')[1] || '');
+      const imgBytes = new Uint8Array(binStr.length);
+      for (let k = 0; k < binStr.length; k++) imgBytes[k] = binStr.charCodeAt(k);
+      const drawW = contentW, drawH = Math.min(contentH, (s.h / canvas.width) * contentW);
+      const drawY = pageH - margin - drawH;
+      const imgObj = 4 + i * 3, contentObj = 5 + i * 3, pageObj = 3 + i * 3;
+      beginObj(pageObj); addText(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`);
+      beginObj(imgObj); addText(`<< /Type /XObject /Subtype /Image /Width ${part.width} /Height ${part.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`); addBytes(imgBytes); addText('\nendstream\nendobj\n');
+      const stream = `q ${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${margin.toFixed(2)} ${drawY.toFixed(2)} cm /Im0 Do Q`;
+      beginObj(contentObj); addText(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+    }
+    const xrefOffset = offset, size = 3 + pageCount * 3;
+    addText(`xref\n0 ${size}\n0000000000 65535 f \n`);
+    for (let i = 1; i < size; i++) addText(String(offsets[i] || 0).padStart(10, '0') + ' 00000 n \n');
+    addText(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+    const blob = new Blob(chunks, { type: 'application/pdf' });
+    await sharePreviewBlob(blob, 'nageh-doc-' + Date.now() + '.pdf', 'application/pdf', title || 'مستند معرض الناجح');
+  } catch (e) {
+    if (typeof isShareCancelError === 'function' && isShareCancelError(e)) return;
+    toast('تعذر إرسال ملف PDF: ' + (e.message || e), true);
+  }
 }

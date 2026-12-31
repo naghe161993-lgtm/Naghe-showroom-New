@@ -553,7 +553,7 @@ function printTradeInReport(id) {
       <span>توقيع المعرض: ________________</span>
     </div>
   </div>`;
-  openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+  openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('إرسال واتساب (صورة)', "shareSheetPaperAsImage('محضر وفاتورة استبدال')", 'good full')}${btn('إرسال واتساب (PDF)', "shareSheetPaperAsPdf('محضر وفاتورة استبدال')", 'soft full')}</div><div class="grid2" style="margin-top:8px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
 }
 
 
