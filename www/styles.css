@@ -5278,3 +5278,33 @@ body.dark #app table:not(.report-print-table) th {
   color: #fbbf24 !important;
   border-color: #334155 !important;
 }
+
+/* === v2.27.9: Fix dark report tables in the on-screen report page ===
+/* report-print-table is also reused inside #app for the live report view.
+   The old exclusion kept its white cell backgrounds while table text inherited
+   the dark theme color. Scope this override to the on-screen .tablewrap only;
+   the PDF/print preview uses #paper .preview-table-scroll and stays white. */
+html.dark body #app .tablewrap table,
+html.dark body #app .tablewrap table thead,
+html.dark body #app .tablewrap table tbody,
+html.dark body #app .tablewrap table tr,
+html.dark body #app .tablewrap table td,
+body.dark #app .tablewrap table,
+body.dark #app .tablewrap table thead,
+body.dark #app .tablewrap table tbody,
+body.dark #app .tablewrap table tr,
+body.dark #app .tablewrap table td {
+  background-color: #1e242b !important;
+  color: #f1f5f9 !important;
+  border-color: #46515e !important;
+}
+html.dark body #app .tablewrap table tbody tr:nth-child(even) td,
+body.dark #app .tablewrap table tbody tr:nth-child(even) td {
+  background-color: #262e38 !important;
+}
+html.dark body #app .tablewrap table th,
+body.dark #app .tablewrap table th {
+  background-color: #161b22 !important;
+  color: #fbbf24 !important;
+  border-color: #596575 !important;
+}
