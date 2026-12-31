@@ -165,7 +165,7 @@ function clearPinFailures(){
   try{localStorage.removeItem('nageh_pin_fail_count_v1');localStorage.removeItem('nageh_pin_lock_until_v1');localStorage.removeItem('nageh_pin_lock_level_v1')}catch(_){/* in-memory counters are also cleared */}
 }
 function lockPage(){
-  if(!appIsLocked){lockSnapshot={view,sub,query,scrollY:window.scrollY||0,modalStack:structuredClone(modalStack)};}
+  if(!appIsLocked){lockSnapshot={view,sub,query,scrollY:window.scrollY||0,modalStack:structuredClone(modalStack)};try{if(!history.state||!history.state.nagehLocked)history.pushState({nagehLocked:true},'')}catch(_){/* history API may be restricted */}}
   appIsLocked=true;
   clearTimeout(lockIdleTimer);
   applyAppTheme(getAppTheme(),getAppDarkMode());
@@ -228,6 +228,7 @@ function handleLockVisibility(){
     return
   }
   let elapsed=lockLastBackgroundAt?Date.now()-lockLastBackgroundAt:0,mins=Math.max(0,Number(S().autoLockMinutes??5));
+  if(S().pinHash&&appIsLocked){lockPendingOnResume=false;if(typeof document!=='undefined'&&!document.querySelector('.nageh-lock-screen'))lockPage();return}
   if(S().pinHash&&!appIsLocked&&(lockPendingOnResume||(mins>0&&elapsed>=mins*60000))){lockPendingOnResume=false;lockPage();if(S().bioId&&bioOK())setTimeout(bioUnlock,350);return}
   lockPendingOnResume=false;
   scheduleAppAutoLock()

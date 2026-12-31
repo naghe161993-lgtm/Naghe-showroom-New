@@ -86,9 +86,11 @@ function tradeInsPage() {
         <div class="tile" style="margin-top:8px;font-size:12.5px">
           <div><b>الجديدة (مباعة):</b> ${esc(x.newUnitLabel || '—')} — <span class="num-ltr">${fmt(x.newPrice)}</span></div>
           <div style="margin-top:4px"><b>المستعملة (للمخزون):</b> ${esc(x.oldModel || '—')}${x.oldChassis ? ' • شاسيه ' + esc(x.oldChassis) : ''} — <span class="num-ltr">${fmt(x.tradeInValue)}</span> (${esc(x.oldCondition || 'جيد')})</div>
-          ${N(x.remaining) > 0 ? `<div class="red" style="margin-top:4px">متبقي آجل على العميل: <span class="num-ltr">${fmt(x.remaining)} ${esc(S().currency)}</span></div>` : ''}
+          ${x.settlementMode === 'installment' ? `<div class="${x.contractId ? 'green' : 'gold'}" style="margin-top:4px"><b>${x.contractId ? `مرتبط بعقد تقسيط ${x.contractNo ? '#' + esc(x.contractNo) : ''}` : 'بانتظار إكمال عقد التقسيط'}</b> — المقدم المحتسب: <span class="num-ltr">${fmt(x.totalAdvance ?? x.tradeInValue)} ${esc(S().currency)}</span></div>` : (N(x.remaining) > 0 ? `<div class="red" style="margin-top:4px">متبقي آجل على العميل: <span class="num-ltr">${fmt(x.remaining)} ${esc(S().currency)}</span></div>` : '')}
         </div>
         <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+          ${x.settlementMode === 'installment' && x.contractId ? btn('فتح العقد', `cid='${esc(x.contractId)}';go('detail')`, 'soft small') : ''}
+          ${x.settlementMode === 'installment' && !x.contractId ? btn('إكمال عقد التقسيط', `startWizardFromTradeIn('${esc(x.id)}')`, 'full small') : ''}
           ${btn('طباعة محضر الاستبدال', `printTradeInReport('${esc(x.id)}')`, 'out small')}
           ${ib('trash', `confirmDeleteTradeIn('${esc(x.id)}')`, 'إلغاء وحذف الاستبدال')}
         </div>
@@ -137,12 +139,16 @@ function tradeInForm() {
        <label class="field"><span>الحالة</span><select id="tiOldCond">${TRADE_IN_CONDITIONS.map(c => `<option value="${c}">${c}</option>`).join('')}</select></label>
        ${field('tiOldValue', 'تقييم المستعمل', '', 'number', 'قيمة الاستبدال', false, 'oninput="updateTradeInCalc()"')}
      </div>
+     <label class="field"><span>طريقة تسوية الفرق</span><select id="tiSettlementMode" onchange="updateTradeInCalc()">
+       <option value="cash">نقدي / بيع آجل مباشر</option>
+       <option value="installment">ربط بعقد تقسيط جديد (تقييم المستعمل كمقدم)</option>
+     </select></label>
      <div id="tiSummaryBox" class="tile" style="margin:8px 0"></div>
      <div class="grid2">
        ${paymentMethodField('tiMethod', 'نقدي')}
-       ${field('tiPaidNow', 'المدفوع الآن من الفرق', '', 'number', 'المدفوع الآن', false, 'oninput="updateTradeInCalc()"')}
+       ${field('tiPaidNow', 'مدفوع نقدي إضافي الآن (اختياري)', '', 'number', 'مدفوع نقدي إضافي', false, 'oninput="updateTradeInCalc()"')}
      </div>
-     <p class="small mut">ملاحظة: إذا بقي فرق آجل وتم اختيار عميل مسجل، يُسجل الفرق تلقائياً كبيع آجل في حسابه.</p>
+     <p class="small mut" id="tiModeHint">ملاحظة: إذا بقي فرق آجل وتم اختيار عميل مسجل، يُسجل الفرق تلقائياً كبيع آجل في حسابه.</p>
      ${field('tiNotes', 'ملاحظات إضافية', '', 'textarea', 'ملاحظات')}
      ${btn('تنفيذ عملية الاستبدال', 'saveTradeIn()', 'full')}`
   );
@@ -172,7 +178,20 @@ function updateTradeInCalc() {
   const box = document.getElementById('tiSummaryBox');
   if (!box) return;
   const t = computeTradeInTotals(V('tiNewPrice'), V('tiOldValue'), V('tiPaidNow'));
+  const mode = (typeof document !== 'undefined' && document.getElementById('tiSettlementMode')?.value) || 'cash';
+  const hint = document.getElementById('tiModeHint');
   const cur = esc(S().currency);
+  if (mode === 'installment') {
+    const totalAdvance = r(t.tradeInValue + Math.max(0, t.rawPaid));
+    const financed = Math.max(0, r(t.newPrice - totalAdvance));
+    box.innerHTML = `<div class="row between"><span>إجمالي المقدم (مستعمل + نقدي إضافي)</span><b class="green num-ltr">${fmt(totalAdvance)} ${cur}</b></div>
+      <div class="row between small" style="margin-top:4px"><span>المبلغ المطلوب تقسيطه</span><b class="blue num-ltr">${fmt(financed)} ${cur}</b></div>
+      <div class="small mut" style="margin-top:4px">تُحسب قيمة المستعمل (${fmt(t.tradeInValue)} ${cur}) كمقدم غير نقدي فلا تدخل الخزينة، ويدخل فقط المدفوع النقدي الإضافي.</div>
+      ${t.diff <= 0 ? '<div class="small red" style="margin-top:5px">قيمة المستعمل تغطي أو تتجاوز سعر الجديدة؛ لا حاجة لعقد تقسيط.</div>' : (t.overpayment > 0 ? '<div class="small red" style="margin-top:5px">تنبيه: المدفوع النقدي الإضافي يتجاوز الفرق المتبقي.</div>' : '')}`;
+    if (hint) hint.textContent = 'عند الحفظ ستُضاف الوحدة المستعملة للمخزون ويُفتح معالج عقد التقسيط الجديد مباشرةً مع ربط الوحدة الجديدة والمقدم.';
+    return;
+  }
+  if (hint) hint.textContent = 'ملاحظة: إذا بقي فرق آجل وتم اختيار عميل مسجل، يُسجل الفرق تلقائياً كبيع آجل في حسابه.';
   if (t.diff > 0) {
     box.innerHTML = `<div class="row between"><span>الفرق المطلوب من العميل</span><b class="blue num-ltr">${fmt(t.diff)} ${cur}</b></div>
       <div class="row between small" style="margin-top:4px"><span>المتبقي بعد المدفوع الآن</span><b class="${t.remaining > 0 ? 'red' : 'green'} num-ltr">${fmt(t.remaining)} ${cur}</b></div>
@@ -205,10 +224,14 @@ function saveTradeIn() {
   ) {
     return toast('رقم الشاسيه أو الموتور للوحدة المستعملة مسجل مسبقاً في المخزون', true);
   }
+  const settlementMode = (typeof document !== 'undefined' && document.getElementById('tiSettlementMode')?.value) || 'cash';
   const calc = computeTradeInTotals(V('tiNewPrice'), V('tiOldValue'), V('tiPaidNow'));
   if (calc.newPrice <= 0 || calc.tradeInValue <= 0) return toast('أدخل سعر الجديدة وتقييم المستعملة بشكل صحيح', true);
   if (calc.invalidPayment || calc.overpayment > 0) return toast('المبلغ المدفوع الآن لا يجوز أن يكون سالباً أو أكبر من فرق الاستبدال المطلوب', true);
-  if (calc.remaining > 0 && !customerId) {
+  if (settlementMode === 'installment') {
+    if (!customerId) return toast('لربط الاستبدال بعقد تقسيط، اختر عميلاً مسجلاً أولاً', true);
+    if (calc.diff <= 0) return toast('قيمة المستعمل تغطي سعر الجديدة؛ اختر تسوية نقدية بدل التقسيط', true);
+  } else if (calc.remaining > 0 && !customerId) {
     return toast('لوجود فرق آجل متبقٍ، اختر عميلاً مسجلاً أو أدخل كامل الفرق', true);
   }
 
@@ -260,9 +283,55 @@ function saveTradeIn() {
     created: new Date().toISOString()
   });
 
+  const newUnitLabel = unitIdentity(newUnit);
+  if (settlementMode === 'installment') {
+    const totalAdvance = r(calc.tradeInValue + calc.paid);
+    const financed = r(Math.max(0, calc.newPrice - totalAdvance));
+    const record = {
+      id,
+      date,
+      settlementMode: 'installment',
+      contractId: '',
+      contractNo: '',
+      customerId,
+      customerName,
+      customerPhone,
+      newUnitId: newUnit.id,
+      newUnitLabel,
+      newPrice: calc.newPrice,
+      newUnitCost: r(Math.max(0, N(newUnit.cost ?? newUnit.purchasePrice ?? 0))),
+      oldUnitId,
+      oldModel,
+      oldColor,
+      oldChassis,
+      oldEngine,
+      oldCondition,
+      tradeInValue: calc.tradeInValue,
+      cashAdvance: calc.paid,
+      totalAdvance,
+      diff: calc.diff,
+      paid: calc.paid,
+      remaining: financed,
+      payout: 0,
+      method,
+      cashMoveId: '',
+      creditSaleId: '',
+      notes,
+      createdAt: new Date().toISOString()
+    };
+    ensureTradeIns().unshift(record);
+    if (!log('استبدال مرتبط بتقسيط', `${customerName}: ${newUnitLabel} ← ${oldModel}`, calc.tradeInValue, 'الاستبدال')) {
+      restoreTradeInState(rollback);
+      return toast('تعذر حفظ عملية الاستبدال؛ أُعيدت البيانات إلى حالتها السابقة.', true);
+    }
+    closeSheet();
+    toast('تم تسجيل الاستبدال؛ أكمل بيانات عقد التقسيط الآن');
+    startWizardFromTradeIn(id);
+    return;
+  }
+
   // 2) بيع الوحدة الجديدة وإخراجها من المخزون
   const beforeNew = availableUnitCount(newUnit.productId);
-  const newUnitLabel = unitIdentity(newUnit);
   Object.assign(newUnit, {
     status: 'sold',
     stockCounted: true,
@@ -396,6 +465,9 @@ function deleteTradeIn(id) {
   const idx = list.findIndex(item => String(item.id) === String(id));
   if (idx < 0) return;
   const x = list[idx];
+  if (x.contractId && typeof con === 'function' && con(x.contractId)) {
+    return toast('لا يمكن إلغاء الاستبدال لأنه مرتبط بعقد تقسيط قائم. احذف العقد أولاً إذا أردت إلغاء الاستبدال.', true);
+  }
   const sale = (db.creditSales || []).find(s => String(s.id) === String(x.creditSaleId || '') || (s.sourceType === 'trade_in' && String(s.sourceId) === String(x.id)));
   if (sale) {
     const customerId = String(sale.customerId || x.customerId || '');
@@ -420,7 +492,7 @@ function deleteTradeIn(id) {
     syncMaterialUnitCount(oldUnit.productId);
   }
   const newUnit = unitById(x.newUnitId);
-  if (newUnit) {
+  if (newUnit && x.settlementMode !== 'installment') {
     Object.assign(newUnit, {
       status: 'available',
       soldTo: '',
@@ -482,4 +554,41 @@ function printTradeInReport(id) {
     </div>
   </div>`;
   openSheet('محضر استبدال', `${html}<div class="grid2" style="margin-top:12px">${btn('طباعة', "printSheetPaper('محضر وفاتورة استبدال')", 'full')}${btn('إغلاق', 'closeSheet()', 'out full')}</div>`);
+}
+
+
+function startWizardFromTradeIn(tradeInId) {
+  const x = ensureTradeIns().find(item => String(item.id) === String(tradeInId));
+  if (!x) return toast('عملية الاستبدال غير موجودة', true);
+  if (x.contractId && typeof con === 'function' && con(x.contractId)) {
+    cid = x.contractId;
+    go('detail');
+    return;
+  }
+  const newUnit = typeof unitById === 'function' ? unitById(x.newUnitId) : null;
+  if (!newUnit || !isUnitInStock(newUnit)) {
+    return toast('الوحدة الجديدة المرتبطة بالاستبدال لم تعد متاحة في المخزون', true);
+  }
+  startWizard();
+  if (!draft) return;
+  const prod = get('products', newUnit.productId);
+  draft.customer = x.customerId || '';
+  draft.productId = newUnit.productId;
+  draft.unitId = newUnit.id;
+  draft.unitName = unitIdentity(newUnit);
+  draft.item = (prod ? prod.name + ' — ' : '') + unitIdentity(newUnit);
+  draft.cost = r(Math.max(0, N(newUnit.cost ?? newUnit.purchasePrice ?? 0)));
+  draft.priceMode = 'direct';
+  draft.total = r(N(x.newPrice));
+  draft.advance = r(N(x.totalAdvance ?? x.tradeInValue));
+  draft.advanceMethod = x.method || 'نقدي';
+  draft.date = x.date || today();
+  draft.first = addDate(draft.date, draft.period || 'monthly', Math.max(1, Math.floor(N(draft.repeat) || 1)));
+  draft.tradeInId = x.id;
+  draft.tradeInValue = r(N(x.tradeInValue));
+  draft.tradeInCashAdvance = r(N(x.cashAdvance ?? x.paid ?? 0));
+  draft.notes = `مرتبط بعملية استبدال (${x.oldModel}${x.oldChassis ? ' — شاسيه ' + x.oldChassis : ''}) بقيمة ${fmt(x.tradeInValue)} ${S().currency}${x.notes ? ' | ' + x.notes : ''}`;
+  step = 0;
+  render();
+  if (typeof window !== 'undefined') window.scrollTo(0, 0);
 }

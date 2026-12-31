@@ -120,6 +120,7 @@ function restoreNavigationView(previous){
   requestAnimationFrame(()=>window.scrollTo(0,state?.scrollY||0))
 }
 function go(v,s=''){
+  if(typeof appIsLocked!=='undefined'&&appIsLocked)return;
   rememberInventoryScreens();
   if(view==='units'&&v!=='units')rememberProductUnitsView();
   if(view==='suppliers'&&v!=='suppliers'){traderBackMemory=[];traderMemoryActive=false;traderScreen='list';currentTraderId=null}
@@ -849,7 +850,7 @@ function saveContract(){
   let u=unitById(d.unitId),p=u&&get('products',u.productId);
   if(!u||!p||String(d.productId||u.productId)!==String(u.productId))return toast('الوحدة أو المادة المحددة غير متطابقة',true);
   let oldContract=d.edit?structuredClone(con(d.id)):null,was=!!d.edit,oldUnitId=oldContract?.unitId,previous=oldUnitId&&String(oldUnitId)!==String(u.id)?unitById(oldUnitId):null;
-  let unitSnapshots=[u,previous].filter(Boolean).map(x=>[x.id,structuredClone(x)]),oldContracts=(db.contracts||[]).slice(),oldMoves=(db.stockMoves||[]).slice(),oldCash=(db.cashMoves||[]).slice(),oldProducts=(db.products||[]).map(x=>[x.id,x.qty]);
+  let unitSnapshots=[u,previous].filter(Boolean).map(x=>[x.id,structuredClone(x)]),oldContracts=(db.contracts||[]).slice(),oldMoves=(db.stockMoves||[]).slice(),oldCash=(db.cashMoves||[]).slice(),oldProducts=(db.products||[]).map(x=>[x.id,x.qty]),oldTradeIns=Array.isArray(db.tradeIns)?structuredClone(db.tradeIns):null;
   d.productId=p.id;
   d.unitName=unitIdentity(u);
   d.item=p.name+' — '+unitIdentity(u);
@@ -874,7 +875,10 @@ function saveContract(){
   Object.assign(u,{status:'sold',stockCounted:true,soldTo:customer(d).name||'',soldPhone:customer(d).phone||'',soldDate:d.date,salePrice:d.total,salePaid:d.advance||0,saleRemaining:r(d.total-(d.advance||0)),unitCostAtSale:contractUnitCost,salePayments:[],saleDiscounts:[],saleSourceType:'contract',saleSourceId:d.id,linkedContractId:d.id});
   syncMaterialUnitCount(p.id);
   if(isNewUnit)recordUnitStockMove(u,'out',d.date,'بيع وحدة بعقد تقسيط '+(d.no||''),{previousAvailableCount:beforeNew,contractId:d.id});
-  if(d.advance>0)syncIncomeMove('contractAdvance',d.id,{title:'مقدمة عقد — '+customer(d).name+' — '+d.item,amount:d.advance,date:d.date,notes:'مقدمة عقد تقسيط'});else removeIncomeMove('contractAdvance',d.id);
+  const tradeInAdvanceVal=d.tradeInId?r(Math.max(0,N(d.tradeInValue||0))):0;
+  const advanceCashAmount=d.tradeInId?r(Math.max(0,N(d.advance)-tradeInAdvanceVal)):N(d.advance);
+  if(advanceCashAmount>0)syncIncomeMove('contractAdvance',d.id,{title:'مقدمة عقد — '+customer(d).name+' — '+d.item,amount:advanceCashAmount,date:d.date,method:d.advanceMethod||'نقدي',notes:d.tradeInId?`مقدم نقدي مع استبدال (قيمة المستعمل المحتسبة ${fmt(tradeInAdvanceVal)} ${S().currency})`:'مقدمة عقد تقسيط'});else removeIncomeMove('contractAdvance',d.id);
+  if(d.tradeInId&&Array.isArray(db.tradeIns)){const linkedTi=db.tradeIns.find(t=>String(t.id)===String(d.tradeInId));if(linkedTi){linkedTi.contractId=d.id;linkedTi.contractNo=d.no||''}}
   delete d.edit;
   if(!save()){
     db.contracts=oldContracts;
@@ -882,6 +886,7 @@ function saveContract(){
     db.stockMoves=oldMoves;
     db.cashMoves=oldCash;
     for(let [id,q] of oldProducts){let x=get('products',id);if(x)x.qty=q}
+    if(oldTradeIns!==null)db.tradeIns=oldTradeIns;
     return toast('تعذر حفظ العقد؛ لم يتم اعتماد حركة الوحدة',true);
   }
   log(was?'تعديل عقد':'إنشاء عقد تقسيط جديد',`${d.item} — ${customer(d).name}`,d.total,was?'التعديلات':'الكل');

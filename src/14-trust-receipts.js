@@ -8,6 +8,8 @@ const TRUST_RECEIPT_STATUSES = [
   { id: 'cancelled', label: 'لاغي / مرتد', cls: 'mut' }
 ];
 let trustReceiptFilter = 'all';
+let activeTrustReceiptDocs = [];
+let activeTrustReceiptPhotoId = '';
 
 function ensureTrustReceipts() {
   if (!Array.isArray(db.trustReceipts)) db.trustReceipts = [];
@@ -91,7 +93,7 @@ function trustReceiptContractInline(c) {
       return `<div class="row between" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:12.5px">
         <div class="grow">
           <b>${esc(x.type || 'إيصال أمانة')}${x.serial ? ' #' + esc(x.serial) : ''}</b>
-          <div class="small mut"><span class="num-ltr">${fmt(x.amount)} ${esc(S().currency)}</span> • ${dateStr(x.date || '')}</div>
+          <div class="small mut"><span class="num-ltr">${fmt(x.amount)} ${esc(S().currency)}</span> • ${dateStr(x.date || '')}${Array.isArray(x.docs) && x.docs.length ? ` • ${fmt(x.docs.length)} صورة` : ''}</div>
         </div>
         <div class="row" style="gap:6px">
           <span class="chip ${st.id === 'delivered' ? 'on' : ''}" style="padding:3px 8px;font-size:11px;cursor:default">${st.label}</span>
@@ -152,6 +154,7 @@ function trustReceiptsPage() {
           ${(x.status || 'kept') === 'kept' ? btn('تسليم للعميل', `setTrustReceiptStatus('${esc(x.id)}','delivered')`, 'soft small') : ''}
           ${(x.status || 'kept') === 'delivered' ? btn('إرجاع لمحفوظ', `setTrustReceiptStatus('${esc(x.id)}','kept')`, 'out small') : ''}
           ${(x.status || 'kept') === 'kept' ? btn('تحت الإجراء', `setTrustReceiptStatus('${esc(x.id)}','legal')`, 'out small') : ''}
+          ${btn(Array.isArray(x.docs) && x.docs.length ? `الصور (${fmt(x.docs.length)})` : 'إرفاق صورة', `openTrustReceiptPhotos('${esc(x.id)}')`, 'soft small')}
           ${btn('طباعة / مخالصة', `printTrustReceiptHandover('${esc(x.id)}')`, 'out small')}
           ${ib('edit', `trustReceiptForm('${esc(x.id)}')`, 'تعديل')}
           ${ib('trash', `confirmDeleteTrustReceipt('${esc(x.id)}')`, 'حذف')}
@@ -164,6 +167,8 @@ function trustReceiptsPage() {
 
 function trustReceiptForm(id = '', presetContractId = '') {
   const existing = id ? ensureTrustReceipts().find(x => String(x.id) === String(id)) : null;
+  activeTrustReceiptPhotoId = existing?.id || '';
+  activeTrustReceiptDocs = Array.isArray(existing?.docs) ? [...existing.docs] : [];
   const contractId = existing?.contractId || presetContractId || '';
   const linkedCon = contractId ? con(contractId) : null;
   const customerName = existing?.customerName || (linkedCon ? customer(linkedCon).name : '') || '';
@@ -188,8 +193,50 @@ function trustReceiptForm(id = '', presetContractId = '') {
      </div>
      <label class="field"><span>الحالة</span><select id="trStatus">${TRUST_RECEIPT_STATUSES.map(s => `<option value="${s.id}" ${(existing?.status || 'kept') === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
      ${field('trNotes', 'ملاحظات إضافية', existing?.notes || '', 'textarea', 'ملاحظات')}
+     ${typeof photoSection === 'function' ? photoSection('صور الإيصال / الكمبيالة / الشيك', activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto') : ''}
      ${btn(existing ? 'حفظ التعديلات' : 'حفظ المستند', `saveTrustReceipt('${esc(existing?.id || '')}')`, 'full')}`
   );
+  if (typeof hydrateMedia === 'function') hydrateMedia(document.getElementById('modal'));
+}
+
+function addTrustReceiptPhoto() {
+  if (typeof pickImage !== 'function') return toast('إرفاق الصور غير متاح حالياً', true);
+  pickImage(mediaId => {
+    activeTrustReceiptDocs.push(mediaId);
+    if (activeTrustReceiptPhotoId) {
+      const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
+      if (target) {
+        target.docs = activeTrustReceiptDocs.slice();
+        save();
+      }
+    }
+    if (typeof refreshPhotoGrid === 'function') refreshPhotoGrid(activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto');
+  });
+}
+
+function delTrustReceiptPhoto(mediaId) {
+  const next = activeTrustReceiptDocs.filter(x => String(x) !== String(mediaId));
+  activeTrustReceiptDocs = next;
+  if (activeTrustReceiptPhotoId) {
+    const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
+    if (target) {
+      target.docs = activeTrustReceiptDocs.slice();
+      save();
+    }
+  }
+  if (typeof mediaDel === 'function') { try { mediaDel(mediaId); } catch (_) {} }
+  if (typeof refreshPhotoGrid === 'function') refreshPhotoGrid(activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto');
+  toast('تم حذف الصورة');
+}
+
+function openTrustReceiptPhotos(id) {
+  const x = ensureTrustReceipts().find(item => String(item.id) === String(id));
+  if (!x) return;
+  activeTrustReceiptPhotoId = x.id;
+  activeTrustReceiptDocs = Array.isArray(x.docs) ? [...x.docs] : [];
+  const title = `صور ${x.type || 'مستند أمانة'}${x.serial ? ' #' + x.serial : ''}`;
+  openSheet(title, `<div class="small mut" style="margin-bottom:8px">${esc(x.customerName || '')} — <span class="num-ltr">${fmt(x.amount)} ${esc(S().currency)}</span></div>${typeof photoSection === 'function' ? photoSection('المرفقات المصوّرة', activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto') : ''}<div style="margin-top:10px">${btn('إغلاق', 'closeSheet();render()', 'out full')}</div>`);
+  if (typeof hydrateMedia === 'function') hydrateMedia(document.getElementById('modal'));
 }
 
 function trustReceiptContractChanged() {
@@ -228,11 +275,14 @@ function saveTrustReceipt(id = '') {
     status,
     deliveredAt: status === 'delivered' ? old?.deliveredAt || today() : '',
     notes: V('trNotes').trim(),
+    docs: Array.isArray(activeTrustReceiptDocs) ? activeTrustReceiptDocs.slice() : (Array.isArray(old?.docs) ? old.docs.slice() : []),
     createdAt: old?.createdAt || new Date().toISOString()
   };
   if (old) Object.assign(old, entry);
   else list.unshift(entry);
   if (!logSavedTrustReceipt(old ? 'تعديل إيصال أمانة' : 'إضافة إيصال أمانة', `${entry.type} — ${entry.customerName}`, entry.amount, rollback)) return;
+  activeTrustReceiptDocs = [];
+  activeTrustReceiptPhotoId = '';
   closeSheet();
   render();
   toast(old ? 'تم تحديث المستند' : 'تم حفظ المستند');
@@ -270,6 +320,9 @@ function deleteTrustReceipt(id) {
   const rollback = snapshotTrustReceiptState();
   const [removed] = list.splice(idx, 1);
   if (!logSavedTrustReceipt('حذف إيصال أمانة', `${removed.type} — ${removed.customerName}`, removed.amount, rollback)) return;
+  if (typeof mediaDel === 'function' && Array.isArray(removed.docs)) {
+    removed.docs.forEach(mid => { try { mediaDel(mid); } catch (_) {} });
+  }
   closeSheet();
   render();
   toast('تم حذف المستند');
@@ -301,6 +354,7 @@ function printTrustReceiptHandover(id) {
       <tr><th>المبلغ</th><td><b>${fmt(x.amount)} ${esc(S().currency)}</b></td><th>الحالة</th><td>${sm.label}</td></tr>
       <tr><th>تاريخ التحرير</th><td>${dateStr(x.date || '—')}</td><th>تاريخ الاستحقاق</th><td>${dateStr(x.dueDate || '—')}</td></tr>
       ${x.deliveredAt ? `<tr><th>تاريخ التسليم</th><td colspan="3">${dateStr(x.deliveredAt)}</td></tr>` : ''}
+      ${Array.isArray(x.docs) && x.docs.length ? `<tr><th>المرفقات المصوّرة</th><td colspan="3">${fmt(x.docs.length)} صورة محفوظة في التطبيق</td></tr>` : ''}
       ${x.notes ? `<tr><th>ملاحظات</th><td colspan="3">${esc(x.notes)}</td></tr>` : ''}
     </table>
     <p style="margin-top:14px;font-size:13px">${x.status === 'delivered' ? 'يقر الطرف المستلم بأنه استلم أصل المستند الموضح أعلاه بحالة سليمة ولا توجد عليه مطالبات تخص هذا المستند.' : 'يُحفظ أصل المستند الموضح أعلاه طرف المعرض كضمان وفق الاتفاق المبرم بين الطرفين.'}</p>

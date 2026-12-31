@@ -85,7 +85,9 @@ function returnFromSpecialPreview(){
   }
   return false;
 }
+function isAppLocked(){return typeof appIsLocked!=='undefined'&&!!appIsLocked}
 function backPage(){
+  if(isAppLocked())return;
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
   if(returnFromSpecialPreview()){return}
@@ -98,6 +100,7 @@ function backPage(){
   restoreNavigationView(previous)
 }
 window.addEventListener('popstate',()=>{
+  if(isAppLocked()){try{history.pushState({nagehLocked:true},'')}catch(_){/* history API may be restricted */}return}
   if(modalStack.length){closeSheet();return}
   if(returnFromCustomerPreview()){return}
   if(returnFromSpecialPreview()){return}
@@ -107,7 +110,7 @@ window.addEventListener('popstate',()=>{
   let previous=navigationStack.pop();
   if(previous){restoreNavigationView(previous)}else if(view!=='home'){view='home';sub='';query='';render();window.scrollTo(0,0)}
 });
-window.nagehHandleHardwareBack=()=>{try{backPage()}catch(e){console.warn('Internal back navigation failed',e)}};
+window.nagehHandleHardwareBack=()=>{if(isAppLocked())return;try{backPage()}catch(e){console.warn('Internal back navigation failed',e)}};
 function customerAvatar(u,size=46){
   const n=Number(size)||46,style=`width:${n}px;height:${n}px;`;
   return u&&u.profilePhotoData
@@ -360,7 +363,7 @@ function listForView(){
   if(view==='logs')return logsHTML();
   return ''
 }
-function render(){switch(view){case'home':return home();case'archive':case'search':return page(header(view==='archive'?'أرشيف العقود':'البحث الشامل','',"go('home')"),searchbox('بحث شامل في الزبائن والكفلاء والتجار والعمال والمواد والوحدات والعقود والحركات...')+`<div class="small mut" style="margin:8px 2px">بحث شامل في جميع سجلات المعرض</div><div id="list">${listForView()}</div>`);case'manage':return manage();case'records':return records();case'trash':return trashPage();case'wizard':return wizard();case'detail':return detail();case'partnerDetail':return partnerDetail();case'reports':return reports();case'moneyAudit':return moneyAuditPage();case'logs':return logsPage();case'report':return reportPage();case'settings':return settings();case'printSettings':return printSettings();case'shareSettings':return shareSettings();case'alerts':return alerts();case'preview':return previewPage();case'customer':return customerPage();case'cash':return cashPage();case'suppliers':return suppliersPage();case'employees':return employeesPage();case'payroll':return payrollPage();case'employeeDetail':return employeeDetail(sub);case'cashDebts':return cashDebtsPage();case'units':return productUnitsPage();case'stockValuation':return stockValuationPage();case'stockHistory':return stockHistoryPage();case'stocktake':return stocktakePage();case'paperwork':return paperworkPage();case'trustReceipts':return trustReceiptsPage();case'tradeIns':return tradeInsPage();}}
+function render(){if(isAppLocked())return;switch(view){case'home':return home();case'archive':case'search':return page(header(view==='archive'?'أرشيف العقود':'البحث الشامل','',"go('home')"),searchbox('بحث شامل في الزبائن والكفلاء والتجار والعمال والمواد والوحدات والعقود والحركات...')+`<div class="small mut" style="margin:8px 2px">بحث شامل في جميع سجلات المعرض</div><div id="list">${listForView()}</div>`);case'manage':return manage();case'records':return records();case'trash':return trashPage();case'wizard':return wizard();case'detail':return detail();case'partnerDetail':return partnerDetail();case'reports':return reports();case'moneyAudit':return moneyAuditPage();case'logs':return logsPage();case'report':return reportPage();case'settings':return settings();case'printSettings':return printSettings();case'shareSettings':return shareSettings();case'alerts':return alerts();case'preview':return previewPage();case'customer':return customerPage();case'cash':return cashPage();case'suppliers':return suppliersPage();case'employees':return employeesPage();case'payroll':return payrollPage();case'employeeDetail':return employeeDetail(sub);case'cashDebts':return cashDebtsPage();case'units':return productUnitsPage();case'stockValuation':return stockValuationPage();case'stockHistory':return stockHistoryPage();case'stocktake':return stocktakePage();case'paperwork':return paperworkPage();case'trustReceipts':return trustReceiptsPage();case'tradeIns':return tradeInsPage();}}
 const types={products:{name:'المواد',single:'مادة',icon:'box',desc:'دليل المنتجات والأسعار',color:'#047857'},customers:{name:'الزبائن',single:'زبون',icon:'users',desc:'سجلات الزبائن والحسابات',color:'#065F46'},partners:{name:'المساهمون',single:'مساهم',icon:'money',desc:'رؤوس الأموال والمستثمرون',color:'#C59B27'},guarantors:{name:'الكفلاء',single:'كفيل',icon:'shield',desc:'الضامنون والكفالات',color:'#0D9488'},contracts:{name:'العقود',single:'عقد',icon:'file'}};
 function manage(){
   ensureUnitInventoryMigration();
