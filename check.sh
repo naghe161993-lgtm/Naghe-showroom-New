@@ -412,7 +412,10 @@ assert(!sync.slice(sync.indexOf('function showConflict('), sync.indexOf('functio
     esc:s=>String(s??''), normalizePaymentMethod:m=>m||'نقدي',
     cashMoveMethod:m=>m.method||'نقدي',
     unitById:id=>data.productUnits.find(u=>u.id===id)||null,
+    get:(k,id)=>(data[k]||[]).find(x=>x.id===id)||null,
+    disc:c=>(c.installments||[]).reduce((v,i)=>v+Number(i.discount||0)+Number(i.settlementDiscount||0)+(i.discountEntries||[]).reduce((z,x)=>z+Number(x.amount||0),0),0),
     unitSaleDiscountTotal:u=>(u.saleDiscounts||[]).reduce((s,x)=>s+x.amount,0),
+    traderDiscountDirection:x=>x.direction==='forShowroom'?'forShowroom':'toTrader',
     V:id=>({icPrice:'30000',icDown:'6000',icMonths:'12',icRate:'20',icItem:'دايون'})[id]||'',
     localStorage:{getItem:()=>'[]',setItem:()=>{}},
     Math, Date, Number, String, Array, Object, Set, JSON, console
