@@ -843,7 +843,7 @@ body.dark .report-explain{background:#332d20;border-color:#6d5930;color:#ead59e}
 .lock-hint{padding:10px;line-height:1.7}
 .lock-security-note{display:flex;align-items:flex-start;gap:9px;padding:11px;margin-top:13px;border-radius:13px;border:1px solid #efd9a9;font-size:11px;line-height:1.7}
 .lock-security-note svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none}
-.nageh-lock-screen{min-height:100dvh;width:100%;display:grid;place-items:center;padding:24px 14px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;color:#192d45}
+.nageh-lock-screen{position:fixed;inset:0;z-index:20000;isolation:isolate;min-height:100dvh;width:100%;display:grid;place-items:center;padding:24px 14px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;color:#192d45}
 .nageh-lock-panel{width:min(100%,390px);padding:22px 22px 18px;border-radius:28px;box-shadow:0 22px 65px #06152c65;text-align:center;position:relative;overflow:hidden}
 .nageh-lock-panel:before{content:"";position:absolute;top:0;right:0;left:0;height:5px}
 .lock-brand-wrap{display:flex;align-items:center;justify-content:center;gap:9px;margin:2px 0 14px}

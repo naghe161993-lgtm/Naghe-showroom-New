@@ -20,6 +20,7 @@ const ALLOWED_ACCOUNT_UID = '6DU0x6pXs5emKbShAxXNiegrAwk2';
 const LOCAL_KEY = 'nageh_installments_v1';
 const META_KEY = 'nageh_cloud_sync_meta_v1';
 const PENDING_KEY = 'nageh_local_pending_sync_v1';
+const localDateKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 // تقسيم الحمولة إلى أجزاء مستقلة؛ لا يوجد حد إجمالي مفروض من التطبيق.
 const CHUNK_CHARS = 160000;
 const UPLOAD_CONCURRENCY = 4;
@@ -192,7 +193,7 @@ function applyCloud(payload) {
 }
 function localHasBusinessData() {
   const d = window.nagehGetDB() || {};
-  return ['customers','products','productUnits','traderInvoices','partners','contracts','guarantors','suppliers','purchases','supplierSales','supplierPayments','supplierReturns','supplierDiscounts','creditSales','creditPayments','creditDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'].some(k => Array.isArray(d[k]) && d[k].length);
+  return ['customers','products','productUnits','traderInvoices','partners','contracts','guarantors','trustReceipts','tradeIns','suppliers','purchases','supplierSales','supplierPayments','supplierReturns','supplierDiscounts','creditSales','creditPayments','creditDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'].some(k => Array.isArray(d[k]) && d[k].length);
 }
 async function initializeCloudFromThisPhone() {
   syncPhase='uploading';syncDetail='جارٍ إنشاء النسخة السحابية الأولى من بيانات هذا الهاتف.';emitCloudStatus();
@@ -381,7 +382,7 @@ function downloadConflictBackup(localData) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'nageh-local-before-sync-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'nageh-local-before-sync-' + localDateKey() + '.json';
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     showCloudNotice('تم تنزيل نسخة احتياطية من بيانات الهاتف.');
