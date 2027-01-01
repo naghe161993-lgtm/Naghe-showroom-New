@@ -500,3 +500,124 @@ th.num-ltr{
   font-size:13px!important;
 }
 
+
+
+/* === v2.27.15: High-contrast contract document colors in preview, print and exports === */
+.paper .contract-parties,
+#paper .contract-parties{
+  background:#F1F5F9!important;
+  color:#0F172A!important;
+  border:1px solid #CBD5E1!important;
+  border-radius:10px!important;
+  padding:12px!important;
+  font-weight:700!important;
+}
+.paper .contract-parties * ,
+#paper .contract-parties *{
+  color:#0F172A!important;
+}
+.paper .contract-installment-table,
+#paper .contract-installment-table{
+  width:100%!important;
+  border-collapse:collapse!important;
+  background:#FFFFFF!important;
+  color:#1F2937!important;
+  print-color-adjust:exact!important;
+  -webkit-print-color-adjust:exact!important;
+}
+.paper .contract-installment-table thead th,
+#paper .contract-installment-table thead th{
+  background:var(--doc,#334155)!important;
+  color:#FFFFFF!important;
+  border:1px solid #475569!important;
+  font-weight:800!important;
+}
+.paper .contract-installment-table tbody td,
+#paper .contract-installment-table tbody td{
+  background:#FFFFFF!important;
+  color:#1F2937!important;
+  border:1px solid #CBD5E1!important;
+  font-weight:700!important;
+}
+.paper .contract-installment-table tbody tr:nth-child(even) td,
+#paper .contract-installment-table tbody tr:nth-child(even) td{
+  background:#F1F5F9!important;
+}
+.contract-status{
+  display:inline-block!important;
+  padding:3px 9px!important;
+  border-radius:999px!important;
+  border:1px solid transparent!important;
+  font-size:11.5px!important;
+  line-height:1.45!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+}
+.paper .contract-status.is-paid,
+#paper .contract-status.is-paid{
+  background:#DCFCE7!important;
+  color:#166534!important;
+  border-color:#86EFAC!important;
+}
+.paper .contract-status.is-late,
+#paper .contract-status.is-late{
+  background:#FEE2E2!important;
+  color:#991B1B!important;
+  border-color:#FCA5A5!important;
+}
+.paper .contract-status.is-partial,
+#paper .contract-status.is-partial{
+  background:#DBEAFE!important;
+  color:#1D4ED8!important;
+  border-color:#93C5FD!important;
+}
+.paper .contract-status.is-discount,
+#paper .contract-status.is-discount{
+  background:#FEF3C7!important;
+  color:#92400E!important;
+  border-color:#FCD34D!important;
+}
+.paper .contract-status.is-due,
+#paper .contract-status.is-due{
+  background:#E2E8F0!important;
+  color:#334155!important;
+  border-color:#CBD5E1!important;
+}
+/* High-specificity overrides for dark themes inside the live preview and html2canvas clone. */
+html[data-theme] body #app #paper .contract-parties{
+  background-color:#F1F5F9!important;
+  color:#0F172A!important;
+}
+html[data-theme] body #app #paper .contract-parties *{
+  color:#0F172A!important;
+}
+html[data-theme] body #app #paper .contract-installment-table,
+html[data-theme] body #app #paper .contract-installment-table thead,
+html[data-theme] body #app #paper .contract-installment-table tbody,
+html[data-theme] body #app #paper .contract-installment-table tr{
+  background:#FFFFFF!important;
+  color:#1F2937!important;
+}
+html[data-theme] body #app #paper .contract-installment-table thead th{
+  background:var(--doc,#334155)!important;
+  color:#FFFFFF!important;
+  border-color:#475569!important;
+}
+html[data-theme] body #app #paper .contract-installment-table tbody td{
+  background:#FFFFFF!important;
+  color:#1F2937!important;
+  border-color:#CBD5E1!important;
+}
+html[data-theme] body #app #paper .contract-installment-table tbody tr:nth-child(even) td{
+  background:#F1F5F9!important;
+}
+html[data-theme] body #app #paper .contract-status.is-paid{background:#DCFCE7!important;color:#166534!important;border-color:#86EFAC!important;}
+html[data-theme] body #app #paper .contract-status.is-late{background:#FEE2E2!important;color:#991B1B!important;border-color:#FCA5A5!important;}
+html[data-theme] body #app #paper .contract-status.is-partial{background:#DBEAFE!important;color:#1D4ED8!important;border-color:#93C5FD!important;}
+html[data-theme] body #app #paper .contract-status.is-discount{background:#FEF3C7!important;color:#92400E!important;border-color:#FCD34D!important;}
+html[data-theme] body #app #paper .contract-status.is-due{background:#E2E8F0!important;color:#334155!important;border-color:#CBD5E1!important;}
+@media print{
+  .paper .contract-parties,#paper .contract-parties{background:#F1F5F9!important;color:#0F172A!important;}
+  .paper .contract-installment-table tbody td,#paper .contract-installment-table tbody td{background:#FFFFFF!important;color:#1F2937!important;}
+  .paper .contract-installment-table tbody tr:nth-child(even) td,#paper .contract-installment-table tbody tr:nth-child(even) td{background:#F1F5F9!important;}
+}
