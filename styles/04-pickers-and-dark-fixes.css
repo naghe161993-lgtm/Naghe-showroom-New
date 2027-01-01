@@ -1,0 +1,198 @@
+/* === v2.27.0: توحيد التاريخ وتحسين القراءة === */
+input[type="date"]::-webkit-datetime-edit{opacity:0!important}
+html[data-theme] body #app .cash-hero-metrics>div,
+html[data-theme] body #app .report-hub-cash-metrics>div{padding:8px 10px!important;min-width:0}
+html[data-theme] body #app .report-hub-balance,
+html[data-theme] body #app .report-hub-period{padding:8px 14px!important}
+html[data-theme] body #app .cash-hero .cash-negative{color:#FFD0D0!important}
+html[data-theme] body #app .cash-hero .cash-positive{color:#B7F7D4!important}
+html[data-theme] body #app#app#app .pill-action-grid-3 .pill-action-btn{line-height:1.8!important;height:auto!important;min-height:44px!important;padding-top:4px!important;padding-bottom:4px!important;overflow:visible!important}
+html[data-theme] body #app#app#app .pill-action-grid-3 .pill-action-btn span{line-height:1.8!important;overflow:visible!important}
+
+/* v2.27.1 — Theme-aware native form pickers across the entire app.
+   Android WebView may render <select> menus and date/time pickers outside the page
+   layer; color-scheme must therefore be applied at the document root, not only
+   to the closed control. */
+:root{color-scheme:light}
+html.dark{color-scheme:dark}
+html:not(.dark),html[data-theme="sunshine"]{color-scheme:light}
+html[data-theme] body #app :is(select,input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"]){
+  color-scheme:inherit!important;
+  accent-color:var(--p)!important;
+}
+html[data-theme] body #app select,
+html[data-theme] body #app select optgroup,
+html[data-theme] body #app select option{
+  background-color:var(--input-bg,var(--card))!important;
+  color:var(--ink)!important;
+}
+html[data-theme] body #app select option:checked{
+  background-color:var(--soft)!important;
+  color:var(--ink)!important;
+}
+html[data-theme] body #app select:disabled{
+  opacity:.65;
+}
+
+/* v2.27.2 — In-app theme-aware replacement for Android's white native select popup. */
+.nageh-select-picker[hidden],
+.nageh-select-search-wrap[hidden],
+.nageh-select-option[hidden],
+.nageh-select-empty[hidden]{display:none!important}
+.nageh-select-picker{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:inherit;color:var(--ink);}
+.nageh-select-backdrop{position:absolute;inset:0;background:var(--overlay-bg,rgba(0,0,0,.66));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.nageh-select-dialog{position:relative;z-index:1;display:flex;flex-direction:column;width:min(540px,100%);max-height:min(82vh,760px);max-height:min(82dvh,760px);overflow:hidden;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:22px;box-shadow:0 18px 55px rgba(0,0,0,.28);}
+.nageh-select-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--line);}
+.nageh-select-head h2{margin:0!important;padding:0!important;color:var(--ink)!important;font-size:19px!important;font-weight:800;line-height:1.5;}
+.nageh-select-close{flex:0 0 38px;width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font-size:26px;line-height:1;}
+.nageh-select-search-wrap{padding:12px 16px 4px;}
+.nageh-select-search{width:100%;min-height:44px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg,var(--card));color:var(--ink);font:inherit;outline:none;}
+.nageh-select-search:focus{border-color:var(--p);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 16%,transparent);}
+.nageh-select-options{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:7px 12px 14px;}
+.nageh-select-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:right;}
+.nageh-select-option:active{background:var(--soft);}
+.nageh-select-option.is-selected{margin:3px 0;background:var(--soft);color:var(--p);font-weight:800;border:1px solid var(--gold-border,var(--line));}
+.nageh-select-option:disabled{opacity:.45;}
+.nageh-select-option-label{min-width:0;overflow-wrap:anywhere;}
+.nageh-select-option-mark{flex:0 0 25px;width:25px;height:25px;display:grid;place-items:center;border:1.5px solid var(--mut);border-radius:50%;color:transparent;font-size:15px;}
+.nageh-select-option.is-selected .nageh-select-option-mark{background:var(--p);border-color:var(--p);color:var(--btn-primary-ink,#fff);}
+.nageh-select-group{padding:10px 12px 6px;color:var(--mut);font-size:12px;font-weight:800;}
+.nageh-select-empty{padding:24px 12px;text-align:center;color:var(--mut);}
+@media(max-width:480px){.nageh-select-picker{padding:12px}.nageh-select-dialog{max-height:84vh;max-height:84dvh;border-radius:19px}.nageh-select-head{padding:14px 15px 10px}.nageh-select-option{min-height:52px}}
+@media(prefers-reduced-motion:no-preference){.nageh-select-dialog{animation:nagehSelectEnter .16s ease-out}@keyframes nagehSelectEnter{from{opacity:.75;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}}
+
+/* Fix SVG icon contrast inside light --soft icon boxes */
+html[data-theme] body #app .manage-action-icon svg,
+html[data-theme] body #app .manage-record-icon svg,
+html[data-theme] body #app .report-hub-card-icon svg,
+html[data-theme] body #app .settings-row .sym svg,
+html[data-theme] body #app .cash-breakdown-item .sym svg{
+  color:var(--p)!important;
+  stroke:var(--p)!important;
+}
+html[data-theme].dark body #app .manage-action-icon svg,
+html[data-theme].dark body #app .manage-record-icon svg,
+html[data-theme].dark body #app .report-hub-card-icon svg,
+html[data-theme].dark body #app .settings-row .sym svg,
+html[data-theme].dark body #app .cash-breakdown-item .sym svg{
+  color:var(--gold,var(--p))!important;
+  stroke:var(--gold,var(--p))!important;
+}
+/* Next installment amount layout (stacked date + bold amount) */
+.home-ccard-next-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  line-height:1.2;
+}
+.home-ccard-next-side{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+}
+.home-ccard-next-amt{
+  font-size:15px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.home-ccard-next.is-ok .home-ccard-next-amt{color:#15803D!important;}
+html[data-theme].dark .home-ccard-next.is-ok .home-ccard-next-amt{color:#86EFAC!important;}
+.home-ccard-next.is-soon .home-ccard-next-amt{color:#B45309!important;}
+html[data-theme].dark .home-ccard-next.is-soon .home-ccard-next-amt{color:#FCD34D!important;}
+.home-ccard-next.is-late .home-ccard-next-amt{color:#B91C1C!important;}
+html[data-theme].dark .home-ccard-next.is-late .home-ccard-next-amt{color:#FCA5A5!important;}
+
+
+/* === v2.27.7: Wide financial report PDF layout === */
+.report-print-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.report-print-stat{min-width:0;border:1px solid #cbd5e1;border-radius:7px;padding:7px;text-align:center;background:#fff;color:#111;break-inside:avoid;page-break-inside:avoid}
+.report-print-stat span{display:block;font-size:10px;line-height:1.35;color:#334155}
+.report-print-stat b{display:block;font-size:12px;line-height:1.4;color:#111;font-variant-numeric:tabular-nums}
+.report-print-period{font-size:11px;font-weight:700;margin:6px 0}
+.report-print-note{font-size:10px;line-height:1.55;margin:5px 0;color:#334155}
+.report-print-table{width:100%;border-collapse:collapse;direction:rtl;color:#111;background:#fff}
+.report-print-table thead{display:table-header-group}
+.report-print-table tfoot{display:table-footer-group}
+.report-print-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+.report-print-table th,.report-print-table td{border:1px solid #94a3b8;padding:5px 4px;line-height:1.4;vertical-align:middle;color:#111}
+.report-print-table th{background:#5865d9;color:#fff;text-align:center;font-weight:800}
+.report-print-table td{background:#fff;font-variant-numeric:tabular-nums}
+.report-print-table tbody tr:nth-child(even) td{background:#f8fafc}
+.report-print-table.wide-report-table{table-layout:fixed;font-size:9px}
+.report-print-table.wide-report-table th{font-size:8.5px;padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
+.report-print-table.wide-report-table td{font-size:9px;padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
+.report-print-table.wide-report-table .report-center{text-align:center;white-space:nowrap;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.report-print-table.wide-report-table .report-wrap{text-align:right;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+@media print{
+  thead{display:table-header-group!important}
+  tfoot{display:table-footer-group!important}
+  .report-print-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+  .report-print-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .report-print-table.wide-report-table{table-layout:fixed!important;font-size:8.5px!important}
+  .report-print-table.wide-report-table th,.report-print-table.wide-report-table td{padding:3px 2.5px!important;font-size:8.5px!important;line-height:1.3!important}
+}
+
+
+/* === v2.27.8: Dark-mode table contrast === */
+/* The app marks dark mode with html.dark/body.dark; data-theme stores the palette name.
+   Keep exported/print report tables white for printer-friendly PDFs. */
+html.dark body #app table:not(.report-print-table),
+html.dark body #app table:not(.report-print-table) thead,
+html.dark body #app table:not(.report-print-table) tbody,
+html.dark body #app table:not(.report-print-table) tr,
+html.dark body #app table:not(.report-print-table) td,
+body.dark #app table:not(.report-print-table),
+body.dark #app table:not(.report-print-table) thead,
+body.dark #app table:not(.report-print-table) tbody,
+body.dark #app table:not(.report-print-table) tr,
+body.dark #app table:not(.report-print-table) td {
+  background-color: #1e242b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+html.dark body #app table:not(.report-print-table) tbody tr:nth-child(even) td,
+body.dark #app table:not(.report-print-table) tbody tr:nth-child(even) td {
+  background-color: #262e38 !important;
+}
+html.dark body #app table:not(.report-print-table) th,
+body.dark #app table:not(.report-print-table) th {
+  background-color: #161b22 !important;
+  color: #fbbf24 !important;
+  border-color: #334155 !important;
+}
+
+/* === v2.27.9: Fix dark report tables in the on-screen report page ===
+/* report-print-table is also reused inside #app for the live report view.
+   The old exclusion kept its white cell backgrounds while table text inherited
+   the dark theme color. Scope this override to the on-screen .tablewrap only;
+   the PDF/print preview uses #paper .preview-table-scroll and stays white. */
+html.dark body #app .tablewrap table,
+html.dark body #app .tablewrap table thead,
+html.dark body #app .tablewrap table tbody,
+html.dark body #app .tablewrap table tr,
+html.dark body #app .tablewrap table td,
+body.dark #app .tablewrap table,
+body.dark #app .tablewrap table thead,
+body.dark #app .tablewrap table tbody,
+body.dark #app .tablewrap table tr,
+body.dark #app .tablewrap table td {
+  background-color: #1e242b !important;
+  color: #f1f5f9 !important;
+  border-color: #46515e !important;
+}
+html.dark body #app .tablewrap table tbody tr:nth-child(even) td,
+body.dark #app .tablewrap table tbody tr:nth-child(even) td {
+  background-color: #262e38 !important;
+}
+html.dark body #app .tablewrap table th,
+body.dark #app .tablewrap table th {
+  background-color: #161b22 !important;
+  color: #fbbf24 !important;
+  border-color: #596575 !important;
+}
+
+/* منع خروج أزرار الترويسة من الشاشات الضيقة جداً */
+@media (max-width:340px){.brand-actions{flex-wrap:wrap;max-width:100%;min-width:0;gap:4px}}

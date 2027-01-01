@@ -1,0 +1,665 @@
+/* === v2.18.3: Unified Pill Buttons, Hero Contact Icons & Employee/Merchant Accent Borders === */
+.pill-action-grid-3,
+html[data-theme] body #app .employee-list-actions.pill-action-grid-3,
+html[data-theme] body #app .employee-detail-pills.pill-action-grid-3,
+html[data-theme] body #app .merchant-profile-actions-6.pill-action-grid-3{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:6px!important;
+  margin-top:9px!important;
+}
+html[data-theme] body #app .employee-detail-pills.pill-action-grid-3{
+  margin:10px 0 6px!important;
+}
+html[data-theme] body #app .merchant-profile-actions-6.pill-action-grid-3{
+  margin:10px 0 6px!important;
+}
+html[data-theme] body #app .pill-action-btn,
+html[data-theme] body #app .merchant-profile-actions-6.pill-action-grid-3 .supplier-detail-action{
+  min-height:36px!important;
+  height:36px!important;
+  padding:0 7px!important;
+  border-radius:999px!important;
+  border:1px solid var(--line)!important;
+  border-top:1px solid var(--line)!important;
+  background:var(--card)!important;
+  color:var(--txt)!important;
+  display:inline-flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  font-size:11.5px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  box-shadow:0 1px 2px rgba(15,23,42,.04)!important;
+  cursor:pointer!important;
+}
+html[data-theme] body #app .pill-action-btn span,
+html[data-theme] body #app .pill-action-btn b,
+html[data-theme] body #app .merchant-profile-actions-6.pill-action-grid-3 .supplier-detail-action span,
+html[data-theme] body #app .merchant-profile-actions-6.pill-action-grid-3 .supplier-detail-action b{
+  font-size:11.5px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  display:inline-block!important;
+  margin:0!important;
+}
+html[data-theme] body #app .pill-action-btn svg,
+html[data-theme] body #app .merchant-profile-actions-6.pill-action-grid-3 .supplier-detail-action svg{
+  width:13.5px!important;
+  height:13.5px!important;
+  min-width:13.5px!important;
+  flex:0 0 auto!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+html[data-theme] body #app .pill-action-btn.is-pay,
+html[data-theme] body #app .pill-action-btn.is-payment{
+  color:var(--status-expense,#DC2626)!important;
+  border-color:rgba(220,38,38,.28)!important;
+  background:rgba(220,38,38,.06)!important;
+}
+html[data-theme] body #app .pill-action-btn.is-return,
+html[data-theme] body #app .pill-action-btn.is-collection{
+  color:var(--status-income,#15803D)!important;
+  border-color:rgba(22,163,74,.28)!important;
+  background:rgba(22,163,74,.06)!important;
+}
+html[data-theme] body #app .pill-action-btn.is-danger{
+  color:var(--status-expense,#DC2626)!important;
+  border-color:rgba(220,38,38,.32)!important;
+}
+
+/* Merchant list card spacing to prevent WhatsApp icon touching balance status */
+html[data-theme] body #app .supplier-list-top{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+html[data-theme] body #app .supplier-list-person{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:9px!important;
+}
+html[data-theme] body #app .supplier-list-person-copy{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:3px!important;
+}
+html[data-theme] body #app .supplier-list-balance{
+  flex:0 0 auto!important;
+  text-align:left!important;
+  white-space:nowrap!important;
+  padding-inline-start:4px!important;
+}
+.merchant-phone-row{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  flex-wrap:nowrap!important;
+  max-width:100%!important;
+  justify-content:flex-start!important;
+}
+.merchant-inline-contact{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:4px!important;
+  flex:0 0 auto!important;
+}
+.merchant-circle-btn{
+  width:27px!important;
+  height:27px!important;
+  min-width:27px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+.merchant-circle-btn.is-call{
+  background:rgba(37,99,235,.1)!important;
+  border:1px solid rgba(37,99,235,.28)!important;
+  color:var(--p)!important;
+}
+.merchant-circle-btn.is-wa{
+  background:#16A34A!important;
+  border:1px solid #15803D!important;
+  color:#FFFFFF!important;
+}
+.merchant-circle-btn svg{
+  width:13.5px!important;
+  height:13.5px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+.merchant-inline-contact.is-hero .merchant-circle-btn.is-call{
+  background:rgba(255,255,255,.92)!important;
+  border:1px solid #FFFFFF!important;
+  color:#1D4ED8!important;
+}
+.merchant-inline-contact.is-hero .merchant-circle-btn.is-wa{
+  background:#22C55E!important;
+  border:1px solid #86EFAC!important;
+  color:#FFFFFF!important;
+}
+
+/* Employee hero name/phone stacking & single address box */
+html[data-theme] body #app .employee-profile{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:5px!important;
+  min-width:0!important;
+}
+html[data-theme] body #app .employee-profile>b{
+  display:block!important;
+  line-height:1.25!important;
+  font-size:17px!important;
+  text-align:right!important;
+}
+html[data-theme] body #app .employee-info-grid.is-single{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+}
+
+/* Employee list & movement cards thin Top Accent Border */
+html[data-theme] body #app .employee-list-card.card{
+  border-top:3px solid var(--line)!important;
+}
+html[data-theme] body #app .employee-list-card.card.is-negative{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .employee-list-card.card.is-positive{
+  border-top-color:var(--status-income,#15803D)!important;
+}
+html[data-theme] body #app .employee-list-card.card.is-zero{
+  border-top-color:var(--mut,#94A3B8)!important;
+}
+html[data-theme] body #app .employee-movement-card{
+  border-right:1px solid var(--line)!important;
+  border-top:3px solid var(--line)!important;
+}
+html[data-theme] body #app .employee-movement-card.is-paid{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .employee-movement-card.is-returned{
+  border-top-color:var(--status-income,#15803D)!important;
+}
+html[data-theme] body #app .employee-list-actions.pill-action-grid-3{
+  padding-top:9px!important;
+  border-top:1px solid var(--line)!important;
+}
+
+/* === v2.19.0: Dropdown Menu Contrast Fix & Movement Pill Actions === */
+html[data-theme] body #app .header .supplier-profile-dropdown,
+html[data-theme] body #app .supplier-profile-dropdown{
+  background:var(--card,#FFFFFF)!important;
+  border:1px solid var(--line,#CBD5E1)!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  box-shadow:0 14px 34px rgba(15,23,42,.22)!important;
+}
+html[data-theme] body #app .header .supplier-profile-dropdown button,
+html[data-theme] body #app .supplier-profile-dropdown button{
+  background:transparent!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  border:0!important;
+  font-size:13px!important;
+  font-weight:800!important;
+  text-shadow:none!important;
+  opacity:1!important;
+  justify-content:flex-start!important;
+  text-align:right!important;
+}
+html[data-theme] body #app .header .supplier-profile-dropdown button span,
+html[data-theme] body #app .supplier-profile-dropdown button span{
+  color:inherit!important;
+}
+html[data-theme] body #app .header .supplier-profile-dropdown button svg,
+html[data-theme] body #app .supplier-profile-dropdown button svg{
+  color:currentColor!important;
+  stroke:currentColor!important;
+  fill:none!important;
+  opacity:1!important;
+  width:16px!important;
+  height:16px!important;
+}
+html[data-theme] body #app .header .supplier-profile-dropdown button:hover,
+html[data-theme] body #app .header .supplier-profile-dropdown button:active,
+html[data-theme] body #app .supplier-profile-dropdown button:hover,
+html[data-theme] body #app .supplier-profile-dropdown button:active{
+  background:var(--soft,#F1F5F9)!important;
+}
+html[data-theme] body #app .header .supplier-profile-dropdown button.is-danger,
+html[data-theme] body #app .supplier-profile-dropdown button.is-danger{
+  color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .move-pill-actions{
+  margin-top:8px!important;
+  padding-top:8px!important;
+  border-top:1px solid var(--line)!important;
+}
+html[data-theme] body #app .move-pill-actions.is-2{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:6px!important;
+}
+html[data-theme] body #app .move-pill-actions .pill-action-btn{
+  height:32px!important;
+  min-height:32px!important;
+  font-size:11.5px!important;
+}
+
+/* === v2.19.1: Force crisp icon stroke inside 3-dots dropdown menu === */
+html[data-theme] body #app .header .supplier-profile-dropdown button svg,
+html[data-theme] body #app .header .supplier-profile-dropdown button svg *,
+html[data-theme] body #app .supplier-profile-dropdown button svg,
+html[data-theme] body #app .supplier-profile-dropdown button svg *{
+  stroke:var(--txt,var(--ink,#0F172A))!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  fill:none!important;
+  opacity:1!important;
+}
+html[data-theme] body #app .header .supplier-profile-dropdown button.is-danger svg,
+html[data-theme] body #app .header .supplier-profile-dropdown button.is-danger svg *,
+html[data-theme] body #app .supplier-profile-dropdown button.is-danger svg,
+html[data-theme] body #app .supplier-profile-dropdown button.is-danger svg *{
+  stroke:var(--status-expense,#DC2626)!important;
+  color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme="charcoal"].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg,
+html[data-theme="charcoal"].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg *,
+html[data-theme].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg,
+html[data-theme].dark body #app .supplier-profile-dropdown button:not(.is-danger) svg *{
+  stroke:var(--txt,#F8FAFC)!important;
+  color:var(--txt,#F8FAFC)!important;
+}
+
+/* === v2.19.2: Larger Call & WhatsApp buttons replacing duplicate pencil in Employee Hero === */
+html[data-theme] body #app .employee-profile-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+.employee-hero-contacts{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  flex:0 0 auto!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg{
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  border-radius:999px!important;
+  box-shadow:0 4px 12px rgba(15,23,42,.2)!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg svg{
+  width:20px!important;
+  height:20px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-call{
+  background:rgba(255,255,255,.96)!important;
+  border:1.5px solid #FFFFFF!important;
+  color:#1D4ED8!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-wa{
+  background:#22C55E!important;
+  border:1.5px solid #86EFAC!important;
+  color:#FFFFFF!important;
+}
+
+/* === v2.19.3: Compact Movement Card Row 2 with non-overlapping Edit/Delete Icon Buttons === */
+.move-card-row-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+.move-card-row-top>b:first-child{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  text-align:right!important;
+}
+.move-card-row-top>b:last-child{
+  flex:0 0 auto!important;
+  white-space:nowrap!important;
+  text-align:left!important;
+}
+.move-card-row-meta{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  margin-top:5px!important;
+}
+.move-meta-stack,
+.move-meta-text{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  word-break:break-word!important;
+  line-height:1.45!important;
+  text-align:right!important;
+}
+.move-icon-actions{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:6px!important;
+  flex:0 0 auto!important;
+  padding-top:1px!important;
+}
+html[data-theme] body #app .move-icon-btn{
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  border:1px solid var(--line)!important;
+  background:var(--soft)!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+html[data-theme] body #app .move-icon-btn svg{
+  width:14.5px!important;
+  height:14.5px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+html[data-theme] body #app .move-icon-btn.is-danger{
+  color:var(--status-expense,#DC2626)!important;
+  border-color:rgba(220,38,38,.28)!important;
+  background:rgba(220,38,38,.07)!important;
+}
+html[data-theme] body #app .employee-movement-card{
+  padding:10px 12px!important;
+}
+html[data-theme] body #app .card.move-card{
+  padding:10px 12px!important;
+}
+
+/* === v2.19.4: Employee List Card 4-Column Metrics & Larger Side Contact Buttons === */
+.employee-card-contacts{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  flex:0 0 auto!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-card-lg{
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  border-radius:999px!important;
+  box-shadow:0 2px 6px rgba(15,23,42,.08)!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-card-lg svg{
+  width:18px!important;
+  height:18px!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:4px!important;
+  text-align:center!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4>div{
+  min-width:0!important;
+  padding:4px 2px!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4 small{
+  font-size:10.5px!important;
+  white-space:nowrap!important;
+}
+html[data-theme] body #app .employee-list-metrics.is-4 b{
+  font-size:13px!important;
+  white-space:nowrap!important;
+}
+
+/* === v2.19.5: 2-Column Employee List Card Actions === */
+.pill-action-grid-2,
+html[data-theme] body #app .employee-list-actions.pill-action-grid-2{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin-top:9px!important;
+  padding-top:9px!important;
+  border-top:1px solid var(--line)!important;
+}
+
+/* === v2.19.8: Merchant Hero Layout & Razor-Sharp Call/WA Icon Strokes === */
+html[data-theme] body #app .supplier-profile-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+html[data-theme] body #app .supplier-profile-person{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-call svg,
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-call svg *{
+  stroke:#1D4ED8!important;
+  color:#1D4ED8!important;
+  fill:none!important;
+  opacity:1!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-wa svg,
+html[data-theme] body #app .merchant-circle-btn.is-hero-lg.is-wa svg *{
+  stroke:#FFFFFF!important;
+  color:#FFFFFF!important;
+  fill:none!important;
+  opacity:1!important;
+}
+
+/* === v2.19.9: Merchant List Card Clean Balance + Call/WA Stacked Under Amount === */
+html[data-theme] body #app .supplier-list-balance.is-compact-side{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  gap:6px!important;
+  flex:0 0 auto!important;
+}
+.merchant-list-contacts{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:7px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg{
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  border-radius:999px!important;
+  box-shadow:0 2px 6px rgba(15,23,42,.08)!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg svg{
+  width:16.5px!important;
+  height:16.5px!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-call svg,
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-call svg *{
+  stroke:var(--p,#1D4ED8)!important;
+  color:var(--p,#1D4ED8)!important;
+  fill:none!important;
+  opacity:1!important;
+}
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-wa svg,
+html[data-theme] body #app .merchant-circle-btn.is-list-lg.is-wa svg *{
+  stroke:#FFFFFF!important;
+  color:#FFFFFF!important;
+  fill:none!important;
+  opacity:1!important;
+}
+
+/* === v2.19.10: Single-row 4 Equal Compact Pill Buttons on Merchant List Cards === */
+html[data-theme] body #app .merchant-list-actions.is-4-row{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;
+  margin-top:9px!important;
+  padding-top:9px!important;
+  border-top:1px solid var(--line)!important;
+}
+html[data-theme] body #app .merchant-list-actions.is-4-row .merchant-action-btn{
+  min-height:34px!important;
+  height:34px!important;
+  padding:0 4px!important;
+  border-radius:999px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  gap:3px!important;
+  white-space:nowrap!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+html[data-theme] body #app .merchant-list-actions.is-4-row .merchant-action-btn svg{
+  width:13px!important;
+  height:13px!important;
+  min-width:13px!important;
+  flex:0 0 auto!important;
+}
+
+/* === v2.20.1: Ledger Statement Circular Actions, Compact Move Cards & Hero Contrast === */
+html[data-theme] body #modal .ledger-hero-card .small{
+  color:rgba(255,255,255,.86)!important;
+  font-weight:700!important;
+}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-total{color:#FFFFFF!important;}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-paid{color:#86EFAC!important;}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-due{color:#FCA5A5!important;}
+html[data-theme] body #modal .ledger-hero-card .ledger-v-disc{color:#FDE047!important;}
+
+.ledger-circle-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:22px!important;
+  margin:12px 0 6px!important;
+}
+html[data-theme] body #modal .ledger-circle-item{
+  background:transparent!important;
+  border:0!important;
+  padding:0!important;
+  margin:0!important;
+  min-height:auto!important;
+  display:inline-flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  gap:5px!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  cursor:pointer!important;
+  box-shadow:none!important;
+}
+html[data-theme] body #modal .ledger-circle-item small{
+  font-size:11.5px!important;
+  font-weight:800!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg{
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  border-radius:999px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-shadow:0 3px 10px rgba(15,23,42,.12)!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg svg{
+  width:20px!important;
+  height:20px!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-wa{
+  background:#22C55E!important;
+  border:1.5px solid #16A34A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-wa svg,
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-wa svg *{
+  stroke:#FFFFFF!important;
+  color:#FFFFFF!important;
+  fill:none!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-call{
+  background:rgba(37,99,235,.12)!important;
+  border:1.5px solid rgba(37,99,235,.32)!important;
+  color:var(--p,#1D4ED8)!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-call svg,
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-call svg *{
+  stroke:var(--p,#1D4ED8)!important;
+  color:var(--p,#1D4ED8)!important;
+  fill:none!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-copy{
+  background:var(--soft,#F1F5F9)!important;
+  border:1.5px solid var(--line,#CBD5E1)!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+}
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-copy svg,
+html[data-theme] body #modal .merchant-circle-btn.is-ledger-lg.is-copy svg *{
+  stroke:var(--txt,var(--ink,#0F172A))!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  fill:none!important;
+}
+html[data-theme] body #modal .card.ledger-move-card{
+  padding:10px 12px!important;
+  border-top:3px solid var(--line)!important;
+}
+html[data-theme] body #modal .card.ledger-move-card.is-sale-mv{border-top-color:var(--p,#1D4ED8)!important;}
+html[data-theme] body #modal .card.ledger-move-card.is-pay-mv{border-top-color:var(--status-income,#16A34A)!important;}
+html[data-theme] body #modal .card.ledger-move-card.is-disc-mv{border-top-color:var(--gold,#D97706)!important;}
+html[data-theme] body #modal .move-icon-btn{
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  border:1px solid var(--line)!important;
+  background:var(--soft)!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+html[data-theme] body #modal .move-icon-btn.is-danger{
+  color:var(--status-expense,#DC2626)!important;
+  border-color:rgba(220,38,38,.28)!important;
+  background:rgba(220,38,38,.07)!important;
+}
+html[data-theme] body #modal .move-icon-btn svg{
+  width:14.5px!important;
+  height:14.5px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+

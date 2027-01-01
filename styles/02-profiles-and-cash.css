@@ -1,0 +1,367 @@
+/* === v2.20.3: Contract Detail Compact Redesign === */
+html[data-theme] body #app .card.hero.contract-hero-compact{
+  padding:13px 14px 8px!important;
+}
+.contract-hero-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+.contract-identity-rtl{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  text-align:right!important;
+}
+.contract-hero-copy{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:3px!important;
+}
+.contract-hero-name{
+  font-size:16.5px!important;
+  line-height:1.25!important;
+  text-align:right!important;
+  color:#FFFFFF!important;
+  text-decoration:underline!important;
+  text-decoration-color:rgba(255,255,255,.35)!important;
+  text-underline-offset:3px!important;
+  display:-webkit-box!important;
+  -webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;
+  overflow:hidden!important;
+}
+.contract-hero-expand{
+  display:flex!important;
+  justify-content:center!important;
+  margin-top:4px!important;
+}
+.contract-hero-expand .ic{
+  width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:0!important;
+}
+
+/* Compact document photo strip */
+html[data-theme] body #app .card.photo-section-compact{
+  padding:10px 12px!important;
+}
+html[data-theme] body #app .photo-section-compact .photos,
+html[data-theme] body #app .photo-section-compact .photobox{
+  margin-top:8px!important;
+  gap:8px!important;
+  align-items:center!important;
+}
+html[data-theme] body #app .photo-section-compact .photobox .thumb,
+html[data-theme] body #app .photo-section-compact .photobox img,
+html[data-theme] body #app .photo-section-compact .addphoto{
+  height:56px!important;
+  min-height:56px!important;
+  border-radius:12px!important;
+}
+html[data-theme] body #app .photo-section-compact .addphoto{
+  flex:1 1 auto!important;
+  min-width:110px!important;
+  width:auto!important;
+  flex-direction:row!important;
+  gap:6px!important;
+  padding:0 12px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+}
+
+/* Contract totals with Top Accent Border */
+.contract-totals-grid{
+  gap:8px!important;
+  margin:8px 0!important;
+}
+html[data-theme] body #app .card.contract-stat-card{
+  padding:10px 12px!important;
+  margin:0!important;
+  text-align:center!important;
+  border-top:3px solid var(--p,#1D4ED8)!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-rem{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-paid{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .card.contract-stat-card>b{
+  display:block!important;
+  margin-top:4px!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  color:var(--txt,var(--ink,#0F172A))!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-rem>b{
+  color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .card.contract-stat-card.is-paid>b{
+  color:var(--status-income,#16A34A)!important;
+}
+
+/* Unified single-row pill buttons above schedule */
+html[data-theme] body #app .contract-detail-pills.pill-action-grid-3{
+  margin:8px 0 6px!important;
+}
+html[data-theme] body #app .pill-action-btn.is-disc{
+  color:var(--gold,#B45309)!important;
+  border-color:rgba(217,119,6,.32)!important;
+  background:rgba(217,119,6,.08)!important;
+}
+
+/* Installment card Top Accent Border */
+html[data-theme] body #app .card.install-card-unified{
+  padding:12px!important;
+  border-top:3px solid var(--line)!important;
+}
+html[data-theme] body #app .card.install-card-unified.is-paid-inst{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .card.install-card-unified.is-due-inst{
+  border-top-color:var(--status-warning,#D97706)!important;
+}
+html[data-theme] body #app .card.install-card-unified.is-late-inst{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+
+/* === v2.20.5: Unified Customer Profile (Compact Hero, Top Accent Borders, Pill Buttons) === */
+html[data-theme] body #app .card.cprof-hero.cprof-hero-unified{
+  padding:13px 14px!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;
+  margin-top:10px!important;
+  padding-top:9px!important;
+  border-top:1px solid rgba(255,255,255,.18)!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4>div{
+  text-align:center!important;
+  padding:4px 2px!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4 small{
+  font-size:10.5px!important;
+  white-space:nowrap!important;
+}
+html[data-theme] body #app .cprof-hero-metrics.is-4 b{
+  font-size:13.5px!important;
+  font-weight:800!important;
+}
+html[data-theme] body #app .card.cprof-panel.cprof-panel-accent{
+  border-top:3px solid var(--p,#1D4ED8)!important;
+  padding:12px!important;
+}
+html[data-theme] body #app .card.cprof-panel.cprof-panel-accent.is-sales-panel{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .cprof-metrics-accent>div{
+  border-top:2.5px solid var(--line)!important;
+  padding:7px 4px!important;
+  text-align:center!important;
+}
+html[data-theme] body #app .cprof-metrics-accent>div.is-total{border-top-color:var(--p,#1D4ED8)!important;}
+html[data-theme] body #app .cprof-metrics-accent>div.is-paid{border-top-color:var(--status-income,#16A34A)!important;}
+html[data-theme] body #app .cprof-metrics-accent>div.is-rem{border-top-color:var(--status-expense,#DC2626)!important;}
+html[data-theme] body #app .cprof-metrics-accent>div.is-disc{border-top-color:var(--gold,#D97706)!important;}
+html[data-theme] body #app .cprof-metrics.cprof-four.is-compact-4{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;
+}
+html[data-theme] body #app .cprof-metrics.cprof-four.is-compact-4 small{
+  font-size:10.5px!important;
+  white-space:nowrap!important;
+}
+html[data-theme] body #app .cprof-metrics.cprof-four.is-compact-4 b{
+  font-size:13.5px!important;
+  font-weight:800!important;
+}
+html[data-theme] body #app .cprof-pill-row{
+  margin-top:9px!important;
+}
+html[data-theme] body #app .cprof-pill-row-sm{
+  margin-top:6px!important;
+}
+
+/* === v2.20.7: Cash Page Overlap Fix, Unified Pills, Filter Bar & Accent Borders === */
+html[data-theme] body #app .cash-quick-pills{
+  margin:10px 0 12px!important;
+}
+html[data-theme] body #app .cash-type-pills{
+  margin:8px 0!important;
+}
+html[data-theme] body #app .pill-action-btn.is-active-filter{
+  background:var(--p,#1D4ED8)!important;
+  border-color:var(--p,#1D4ED8)!important;
+  color:#FFFFFF!important;
+}
+.cash-select-row{
+  gap:8px!important;
+  margin-bottom:8px!important;
+}
+.cash-select-row select{
+  width:100%!important;
+  min-width:0!important;
+}
+.cash-clear-row{
+  display:flex!important;
+  justify-content:flex-end!important;
+}
+html[data-theme] body #app .cash-date-filters input[type="date"]{
+  direction:ltr!important;
+  text-align:center!important;
+}
+html[data-theme] body #app .cash-movement-card{
+  border-top:3px solid var(--line)!important;
+  border-right:1px solid var(--line)!important;
+}
+html[data-theme] body #app .cash-movement-card.is-in{
+  border-top-color:var(--status-income,#16A34A)!important;
+}
+html[data-theme] body #app .cash-movement-card.is-out{
+  border-top-color:var(--status-expense,#DC2626)!important;
+}
+html[data-theme] body #app .cash-movement-content{
+  min-width:0!important;
+  flex:1 1 auto!important;
+}
+html[data-theme] body #app .cash-movement-head{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+html[data-theme] body #app .cash-movement-head>b{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  word-break:break-word!important;
+  line-height:1.4!important;
+  text-align:right!important;
+}
+html[data-theme] body #app .cash-movement-head>strong{
+  flex:0 0 auto!important;
+  white-space:nowrap!important;
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+  text-align:left!important;
+}
+.cash-move-icons{
+  margin-top:6px!important;
+}
+
+/* === v2.20.9: Collapsible Period Summary Drawer in Cash Page === */
+html[data-theme] body #app details.cash-period-drawer{
+  padding:0!important;
+  overflow:hidden!important;
+}
+html[data-theme] body #app details.cash-period-drawer>summary.cash-period-summary{
+  list-style:none!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  padding:11px 14px!important;
+  cursor:pointer!important;
+  user-select:none!important;
+}
+html[data-theme] body #app details.cash-period-drawer>summary::-webkit-details-marker{
+  display:none!important;
+}
+.cash-period-sum-right{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+.cash-period-sum-right svg{
+  width:18px!important;
+  height:18px!important;
+  color:var(--p,#1D4ED8)!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+.cash-period-badge{
+  font-size:10.5px!important;
+  font-weight:800!important;
+  padding:2px 8px!important;
+  border-radius:999px!important;
+  background:rgba(22,163,74,.12)!important;
+  color:var(--status-income,#15803D)!important;
+}
+.cash-period-chev{
+  display:inline-flex!important;
+  transition:transform .2s ease!important;
+}
+.cash-period-chev svg{
+  width:18px!important;
+  height:18px!important;
+  color:var(--mut,#64748B)!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+html[data-theme] body #app details.cash-period-drawer[open] .cash-period-chev{
+  transform:rotate(180deg)!important;
+}
+.cash-period-body{
+  padding:0 14px 12px!important;
+  border-top:1px solid var(--line)!important;
+}
+.cash-period-body .cash-date-filters{
+  margin-top:10px!important;
+}
+
+/* === v2.20.10: Compact × clear-filter button beside cash dropdowns === */
+.cash-select-clear-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px!important;
+  gap:6px!important;
+  align-items:center!important;
+}
+.cash-select-clear-row select{
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+}
+html[data-theme] body #app .cash-clear-x-btn{
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  border:1px solid rgba(220,38,38,.3)!important;
+  background:rgba(220,38,38,.08)!important;
+  color:var(--status-expense,#DC2626)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+html[data-theme] body #app .cash-clear-x-btn svg{
+  width:16px!important;
+  height:16px!important;
+  stroke:currentColor!important;
+  fill:none!important;
+}
+
+/* === v2.21.0: Global Date Input LTR Fix & Final Release Polish === */
+html[data-theme] body input[type="date"]{
+  direction:ltr!important;
+  text-align:center!important;
+  unicode-bidi:isolate!important;
+}
+html[data-theme] body #app .card.record-card,
+html[data-theme] body #app .record-card{
+  border-top:2.5px solid var(--p,#1D4ED8)!important;
+}
+
