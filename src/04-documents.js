@@ -83,15 +83,47 @@ function showPrintDocument(html,title){
   window.scrollTo(0,0)
 }
 function printerPlugin(){return window.NagehPrinter||window.Capacitor?.Plugins?.Printer||null}
-function printHtmlNative(html,name,orientation='portrait'){
-  let plugin=printerPlugin();
-  if(plugin&&typeof plugin.print==='function'){return plugin.print({content:html,name:name||'مستند معرض الناجح',orientation:orientation==='landscape'?'landscape':'portrait'}).then(()=>true).catch(e=>{
-      console.error('Printer plugin error',e);
-      toast('تعذر فتح الطباعة. تأكد من تثبيت إضافة الطباعة وإجراء cap sync',true);
-      return false
-    })}
-  toast('إضافة الطباعة الأصلية غير مثبتة في نسخة APK. يلزم تثبيت capacitor printer ثم cap sync وإعادة بناء التطبيق.',true);
-  return Promise.resolve(false)
+function printHtmlInBrowser(html,name){
+  return new Promise(resolve=>{
+    let frame=null,done=false;
+    const finish=ok=>{if(done)return;done=true;setTimeout(()=>frame?.remove(),1200);resolve(!!ok)};
+    try{
+      frame=document.createElement('iframe');
+      frame.setAttribute('title',name||'مستند معرض الناجح');
+      frame.setAttribute('aria-hidden','true');
+      frame.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;background:#fff;pointer-events:none';
+      frame.onload=()=>{
+        if(done)return;
+        setTimeout(()=>{
+          if(done)return;
+          try{frame.contentWindow.focus();frame.contentWindow.print();finish(true)}
+          catch(e){console.error('Browser print failed',e);finish(false)}
+        },250);
+      };
+      document.body.appendChild(frame);
+      const doc=frame.contentDocument||frame.contentWindow.document;
+      doc.open();doc.write(String(html||''));doc.close();
+      // Some WebViews do not emit iframe.onload for doc.write; keep one guarded fallback.
+      setTimeout(()=>{if(!done){try{frame.contentWindow.focus();frame.contentWindow.print();finish(true)}catch(e){console.error('Browser print fallback failed',e);finish(false)}}},900);
+    }catch(e){console.error('Could not prepare browser print frame',e);frame?.remove();finish(false)}
+  });
+}
+async function printHtmlNative(html,name,orientation='portrait'){
+  const title=name||'مستند معرض الناجح';
+  const direction=orientation==='landscape'?'landscape':'portrait';
+  const native=typeof isApk==='function'&&isApk();
+  if(!native){
+    const ok=await printHtmlInBrowser(html,title);
+    if(!ok)toast('تعذر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة أو جرّب الطباعة من متصفح آخر.',true);
+    return ok;
+  }
+  const plugin=printerPlugin();
+  if(plugin&&typeof plugin.print==='function'){
+    try{await plugin.print({content:String(html||''),name:title,orientation:direction});return true}
+    catch(e){console.error('Native printer plugin error',e);toast('تعذر فتح الطباعة الأصلية. تحقق من خدمة الطباعة في الهاتف ثم أعد المحاولة.',true);return false}
+  }
+  toast('إضافة الطباعة غير مضمّنة في APK. أعد بناء التطبيق بعد تثبيت إضافة الطباعة ومزامنة Android.',true);
+  return false
 }
 function createPrintPopup(){
   let html='';
@@ -153,9 +185,24 @@ function isShareCancelError(e){
   if(e.name==='AbortError')return true;
   return /share\s*cancel|cancel(?:ed|led)|dismiss|abort/i.test(String(e.message||e||''))
 }
+async function copyTextSafe(text){
+  if(navigator.clipboard?.writeText){
+    try{await navigator.clipboard.writeText(text);return}catch(e){}
+  }
+  const ta=document.createElement('textarea');
+  ta.value=text;
+  ta.setAttribute('readonly','');
+  ta.style.position='fixed';
+  ta.style.opacity='0';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok=document.execCommand&&document.execCommand('copy');
+  ta.remove();
+  if(!ok)throw new Error('النسخ غير مدعوم في هذا المتصفح');
+}
 async function sharePreview(){
   let text=document.getElementById('paper')?.innerText||'';
-  try{if(navigator.share)await navigator.share({title:preview.title||'تقرير معرض الناجح',text});else{await copy(text);toast('تم نسخ محتوى التقرير')}}catch(e){if(!isShareCancelError(e))toast('تعذرت مشاركة التقرير: '+(e.message||e),true)}
+  try{if(navigator.share)await navigator.share({title:preview.title||'تقرير معرض الناجح',text});else{await copyTextSafe(text);toast('تم نسخ محتوى التقرير')}}catch(e){if(!isShareCancelError(e))toast('تعذرت مشاركة التقرير: '+(e.message||e),true)}
 }
 async function captureReportCanvas(paper,isLand){
   let captureLib=window.html2canvas;

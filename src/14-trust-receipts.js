@@ -202,12 +202,18 @@ function trustReceiptForm(id = '', presetContractId = '') {
 function addTrustReceiptPhoto() {
   if (typeof pickImage !== 'function') return toast('إرفاق الصور غير متاح حالياً', true);
   pickImage(mediaId => {
+    const prevDocs = activeTrustReceiptDocs.slice();
     activeTrustReceiptDocs.push(mediaId);
     if (activeTrustReceiptPhotoId) {
       const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
       if (target) {
+        const oldTargetDocs = (target.docs || []).slice();
         target.docs = activeTrustReceiptDocs.slice();
-        save();
+        if (!save()) {
+          target.docs = oldTargetDocs;
+          activeTrustReceiptDocs = prevDocs;
+          return;
+        }
       }
     }
     if (typeof refreshPhotoGrid === 'function') refreshPhotoGrid(activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto');
@@ -215,13 +221,19 @@ function addTrustReceiptPhoto() {
 }
 
 function delTrustReceiptPhoto(mediaId) {
-  const next = activeTrustReceiptDocs.filter(x => String(x) !== String(mediaId));
+  const prevDocs = activeTrustReceiptDocs.slice();
+  const next = prevDocs.filter(x => String(x) !== String(mediaId));
   activeTrustReceiptDocs = next;
   if (activeTrustReceiptPhotoId) {
     const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
     if (target) {
+      const oldTargetDocs = (target.docs || []).slice();
       target.docs = activeTrustReceiptDocs.slice();
-      save();
+      if (!save()) {
+        target.docs = oldTargetDocs;
+        activeTrustReceiptDocs = prevDocs;
+        return;
+      }
     }
   }
   if (typeof mediaDel === 'function') { try { mediaDel(mediaId); } catch (_) {} }

@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.13';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.14';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},

@@ -16,7 +16,7 @@ function themeSettingsSheet(replace=false){
   const el=document.getElementById('dark');
   if(el)el.onchange=e=>{setAppDarkMode(e.target.checked);themeSettingsSheet(true);}
 }
-function chooseSetting(k,v){S()[k]=v;save();closeAll();render();toast('تم حفظ الإعدادات')}
+function chooseSetting(k,v){const had=Object.prototype.hasOwnProperty.call(S(),k),old=S()[k];S()[k]=v;if(!save()){if(had)S()[k]=old;else delete S()[k];return}closeAll();render();toast('تم حفظ الإعدادات')}
 function homeSettings(){openSheet('إعدادات الشاشة الرئيسية',`<p class="mut">اختر النمط المناسب لعرض العقود:</p><div class="card ${S().showHomeStock===false?'tile blue':''}" onclick="S().showHomeStock=S().showHomeStock===false?true:false;save();closeAll();render()"><b>إظهار المخزون وتنبيهاته في الرئيسية</b><p class="small mut">يمكن إخفاء بطاقات المخزون والتنبيهات من الشاشة الرئيسية دون حذف بيانات المخزون.</p><span class="small ${S().showHomeStock===false?'mut':'green'}">${S().showHomeStock===false?'مخفي':'ظاهر'}</span></div><div class="card ${!S().compact?'tile blue':''}" onclick="chooseSetting('compact',false)"><b>النمط التفصيلي (الافتراضي)</b><p class="mut">يعرض شريط التقدم، الدفعة القادمة، وكل التفاصيل.</p></div><div class="card ${S().compact?'tile blue':''}" onclick="chooseSetting('compact',true)"><b>النمط المبسط</b><p class="mut">يعرض الاسم، المنتج، والمبلغ المتبقي فقط.</p></div><div class="card ${S().groupCustomers?'tile blue':''}" onclick="S().groupCustomers=!S().groupCustomers;save();closeAll();render();toast('تم تحديث طريقة العرض')"><b>تجميع كل عقود الزبون في بطاقة واحدة</b><p class="mut">تعرض الرئيسية بطاقة واحدة لكل زبون فيها مجموع المتبقي وعدد عقوده، والضغط عليها يفتح ملف الزبون بكل عقوده. عند الإيقاف: كل عقد في بطاقة مستقلة.</p><span class="small ${S().groupCustomers?'green':'mut'}">${S().groupCustomers?'مفعّل ✓':'غير مفعّل'}</span></div>`)}
 
 const currencies=[['د.ع','دينار عراقي'],['ر.س','ريال سعودي'],['د.إ','درهم إماراتي'],['د.ك','دينار كويتي'],['ر.ق','ريال قطري'],['د.ب','دينار بحريني'],['ر.ع','ريال عماني'],['د.أ','دينار أردني'],['ل.س','ليرة سورية'],['ل.ل','ليرة لبنانية'],['ج.م','جنيه مصري'],['$','دولار أمريكي'],['€','يورو'],['£','جنيه إسترليني'],['₺','ليرة تركية']];
@@ -284,22 +284,31 @@ async function restoreLatestAutoBackup(){try{
     let row=await getAutoBackupSnapshot();
     if(!row?.payload)return toast('لا توجد نسخة تلقائية محفوظة',true);
     window.__restoreAuto=async()=>{
-      await applyBackupObject(structuredClone(row.payload));
+      const res=await applyBackupObject(structuredClone(row.payload));
       closeAll();
       go('home');
-      toast('تم استعادة النسخة التلقائية بتاريخ '+row.day)
+      if(res?.failedMedia)toast('تمت استعادة البيانات بتاريخ '+row.day+' (تعذر استرجاع '+res.failedMedia+' من '+res.mediaTotal+' صورة)',true);
+      else toast('تم استعادة النسخة التلقائية بتاريخ '+row.day)
     };
     confirmBox('سيتم استبدال البيانات الحالية بآخر نسخة تلقائية بتاريخ '+row.day+'. أنشئ نسخة يدوية من بياناتك الحالية أولاً. هل تريد المتابعة؟','window.__restoreAuto()')
   }catch(e){toast('تعذر قراءة النسخة التلقائية',true)}}
 async function applyBackupObject(x){
   let media=x.media||{};
   delete x.media;
-  dbLoadFailed=false;
-  for(const key of ['customers','guarantors','partners','contracts','trustReceipts','tradeIns','creditSales','creditPayments','creditDiscounts','products','productUnits','traderInvoices','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'])if(!Array.isArray(x[key]))x[key]=[];
-  db={...structuredClone(defaults),...x,settings:{...defaults.settings,...x.settings}};
+  const snap=db,wasLoadFailed=dbLoadFailed;
+  try{
+    dbLoadFailed=false;
+    for(const key of ['customers','guarantors','partners','contracts','trustReceipts','tradeIns','creditSales','creditPayments','creditDiscounts','products','productUnits','traderInvoices','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'])if(!Array.isArray(x[key]))x[key]=[];
+    db={...structuredClone(defaults),...x,settings:{...defaults.settings,...x.settings}};
+    if(!save())throw new Error('تعذر حفظ البيانات المستعادة')
+  }catch(err){db=snap;dbLoadFailed=wasLoadFailed;throw err}
   mediaCache.clear();
-  for(let id of Object.keys(media)){await mediaPutId(id,media[id])}
-  if(!save())throw new Error('تعذر حفظ البيانات المستعادة')
+  const ids=Object.keys(media);
+  let failedMedia=0;
+  for(let id of ids){
+    try{await mediaPutId(id,media[id])}catch(e){failedMedia++;console.warn('Media restore failed for',id,e)}
+  }
+  return {mediaTotal:ids.length,failedMedia};
 }
 function restoreBackup(e){
   let f=e.files[0];
@@ -312,10 +321,11 @@ function restoreBackup(e){
       for(let k of ['customers','guarantors','partners','contracts','trustReceipts','tradeIns','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','cashMoves','stockMoves','creditSales','creditPayments','creditDiscounts','productUnits','traderInvoices','trash','logs'])if(!Array.isArray(x[k]))x[k]=[];
       if(!x.settings||x.contracts.some(c=>!Array.isArray(c.installments)||!Array.isArray(c.shares)))throw Error('invalid structure');
       window.__rb=async()=>{try{
-          await applyBackupObject(x);
+          const res=await applyBackupObject(x);
           closeAll();
           go('home');
-          toast('تم استعادة البيانات'+(Object.keys(x.media||{}).length?' مع الصور':''))
+          if(res?.failedMedia)toast('تم استعادة البيانات (تعذر استرجاع '+res.failedMedia+' من '+res.mediaTotal+' صورة)',true);
+          else toast('تم استعادة البيانات'+(res?.mediaTotal?' مع الصور':''))
         }catch(err){toast('تعذر إكمال الاستعادة: '+err.message,true)}};
       confirmBox('استبدال البيانات الحالية بالنسخة الاحتياطية؟ يُفضّل إنشاء نسخة من بياناتك الحالية أولاً.','window.__rb()')
     }catch(err){toast('ملف النسخة الاحتياطية غير صالح',true)}};

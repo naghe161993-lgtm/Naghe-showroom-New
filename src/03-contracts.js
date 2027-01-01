@@ -255,10 +255,11 @@ function paySheet(id,pid=''){
 function savePay(id,pid){
   let c=con(cid),i=inst(id),p=i.payments.find(p=>p.id===pid),amount=N(V('payamount')),date=V('paydate'),limit=r(irem(i)+(p?.amount||0));
   if(amount<=0||amount>limit||!date)return toast('المبلغ غير صالح أو يتجاوز المتبقي',true);
+  const oldPays=i.payments.slice(),oldMoves=structuredClone(db.cashMoves||[]),oldReceipt=db.receipt;
   let data={id:pid||uid(),amount,date,notes:V('paynotes'),method:normalizePaymentMethod(V('paymethod')),receipt:p?.receipt||++db.receipt,created:p?.created||new Date().toISOString()};
   if(p)i.payments[i.payments.indexOf(p)]=data;else i.payments.push(data);
   syncIncomeMove('contractPayment',data.id,{title:'تحصيل قسط — '+customer(c).name+' — '+c.item+' (#'+i.no+')',amount:data.amount,date:data.date,notes:methodNote(data.method,data.notes)});
-  if(!save())return;
+  if(!save()){i.payments=oldPays;db.cashMoves=oldMoves;db.receipt=oldReceipt;return}
   log(p?'تعديل دفعة':'سداد قسط',`${customer(c).name} — ${c.item} — قسط ${i.no}`,amount,p?'التعديلات':'السدادات');
   closeAll();
   render();
@@ -349,12 +350,13 @@ function confirmDeleteContractDiscount(discountId){
   toast('تم حذف الخصم وإعادة حساب المديونية')
 }
 function deletePay(id,pid){
+  const snap=structuredClone(db);
   if(con(cid).settlement){closeAll();return toast('ألغِ المخالصة أولاً قبل حذف الدفعات',true)}
   let i=inst(id),p=i.payments.find(x=>x.id===pid);
   if(!p)return;
   i.payments=i.payments.filter(x=>x.id!==pid);
   removeIncomeMove('contractPayment',p.id);
-  if(!save())return;
+  if(!save()){db=snap;return}
   log('حذف دفعة',con(cid).item,p.amount,'المحذوفات');
   closeAll();
   render();
@@ -379,6 +381,7 @@ function setDiscount(k){
 function discountValue(){let v=N(V('discount'));return r(discountMode==='percent'?remain(con(cid))*v/100:v)}
 function discountPreview(){document.getElementById('afterdiscount').textContent=m(remain(con(cid))-discountValue())}
 function applyBulk(){
+  const snap=structuredClone(db);
   let c=con(cid),rem=remain(c),d=bulkMode==='full'?discountValue():0,amount=bulkMode==='full'?r(rem-d):N(V('bamount')),date=V('bdate'),notes=V('bnotes'),method=normalizePaymentMethod(V('bmethod'));
   if(!date||d<0||d>rem||amount<0||amount>rem||(!amount&&bulkMode==='split'))return toast('تحقق من المبلغ والخصم',true);
   let left=amount,discountLeft=d,receipt=++db.receipt,first=null,discountAllocations=[];
@@ -399,7 +402,7 @@ function applyBulk(){
     }
   }
   if(bulkMode==='full'){c.settlement={date,discount:d,amount,receipt,notes,method,discountAllocations};c.closedDate=date}
-  if(!save())return;
+  if(!save()){db=snap;return}
   log(bulkMode==='full'?'سداد كامل ومخالصة':'توزيع دفعة',`${customer(c).name} — ${c.item}`,amount,'السدادات');
   closeAll();
   render();

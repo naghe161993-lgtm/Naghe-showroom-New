@@ -209,8 +209,8 @@ function customerPayments(id){
   if(!d)return;
   openSheet('كشف حساب الأقساط — '+esc(d.u.name),`<div class="card">${customerNameBlock(d.u,48,'كشف حساب الأقساط والمدفوعات')}</div><div class="card hero ledger-hero-card" style="text-align:right"><div class="small" style="display:block">إجمالي المدفوع نقداً</div><div class="big ledger-v-paid" style="display:block;margin-top:2px;unicode-bidi:isolate">${fmt(d.total)} ${esc(S().currency)}</div><div class="small ledger-v-disc" style="display:block;margin-top:6px;unicode-bidi:isolate">إجمالي الخصومات: ${fmt(d.discountTotal)} ${esc(S().currency)}</div><div class="small" style="display:block;margin-top:4px;color:rgba(255,255,255,.92);unicode-bidi:isolate">${fmt(d.rows.length)} حركة حساب • المتبقي ${fmt(d.balance)} ${esc(S().currency)}</div></div><div class="ledger-circle-actions is-4"><button type="button" class="ledger-circle-item" onclick="waChooser(get('customers','${id}'),customerStatementText('${id}'))"><span class="merchant-circle-btn is-wa is-ledger-lg">${I('wa')}</span><small>واتساب</small></button><button type="button" class="ledger-circle-item" onclick="openCustomerInstallmentsPreview('${id}','pdf')"><span class="merchant-circle-btn is-wa is-ledger-lg">${I('wa')}</span><small>واتساب PDF</small></button><button type="button" class="ledger-circle-item" onclick="openCustomerInstallmentsPreview('${id}','img')"><span class="merchant-circle-btn is-wa is-ledger-lg">${I('wa')}</span><small>واتساب صورة</small></button><button type="button" class="ledger-circle-item" onclick="printCustomerStatement('${id}')"><span class="merchant-circle-btn is-call is-ledger-lg">${I('printer')}</span><small>طباعة</small></button></div><div class="small mut" style="margin-bottom:8px">تفاصيل الدفعات والخصومات مرتبة بالتاريخ. الخصم ليس مبلغاً تم تحصيله.</div>${d.rows.map(x=>`<div class="card ledger-move-card ${x.discount?'is-disc-mv':'is-pay-mv'}"><div class="move-card-row-top"><b class="${x.discount?'orange':''}">${esc(x.kind)}</b><b class="${x.discount?'orange':'green'} num-ltr">${x.discount?'−':''}${fmt(x.amount)} ${esc(S().currency)}</b></div><div class="small mut num-ltr">${esc(x.item||'')} • عقد #${esc(x.no)} • ${dateStr(x.date)}</div>${x.notes?`<div class="small mut">ملحقات / ملاحظات: ${esc(x.notes)}</div>`:''}</div>`).join('')||empty('لا توجد حركات مسجلة لهذا الزبون','money')}`)
 }
-function addCustomerPhotos(){pickImage(async id=>{let u=get('customers',cpid);if(!u)return;u.photos=[...(u.photos||[]),id];save();render();toast('تم حفظ الصورة')})}
-function delCustomerPhoto(id){let u=get('customers',cpid);if(!u)return;u.photos=(u.photos||[]).filter(x=>x!==id);save();mediaDel(id);render()}
+function addCustomerPhotos(){pickImage(async id=>{let u=get('customers',cpid);if(!u)return;const old=(u.photos||[]).slice();u.photos=[...old,id];if(!save()){u.photos=old;return}render();toast('تم حفظ الصورة')})}
+function delCustomerPhoto(id){let u=get('customers',cpid);if(!u)return;const old=(u.photos||[]).slice();u.photos=old.filter(x=>x!==id);if(!save()){u.photos=old;return}mediaDel(id);render()}
 
 const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function dateAr(s){
@@ -272,9 +272,9 @@ function delDraftDoc(id){draft.docs=(draft.docs||[]).filter(x=>x!==id);mediaDel(
 function addContractDocs(){
   let c=con(cid);
   if(!c)return;
-  pickImage(async id=>{c.docs=[...(c.docs||[]),id];save();render();toast('تم حفظ صورة المستند')})
+  pickImage(async id=>{const old=(c.docs||[]).slice();c.docs=[...old,id];if(!save()){c.docs=old;return}render();toast('تم حفظ صورة المستند')})
 }
-function delContractDoc(id){let c=con(cid);if(!c)return;c.docs=(c.docs||[]).filter(x=>x!==id);save();mediaDel(id);render()}
+function delContractDoc(id){let c=con(cid);if(!c)return;const old=(c.docs||[]).slice();c.docs=old.filter(x=>x!==id);if(!save()){c.docs=old;return}mediaDel(id);render()}
 
 // حساب المبيعات الآجلة المستقل عن عقود الأقساط — متوافق مع بيانات الإصدار 2.4
 function ledgerSales(id){return (db.creditSales||[]).filter(x=>x.customerId===id).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
@@ -355,19 +355,6 @@ function confirmDeleteLedgerDiscount(discountId){
   render();
   toast('تم حذف الخصم وإعادة حساب المديونية')
 }
-function saveLedgerPaymentLegacy(id){
-  let amount=N(V('lpamount')),date=V('lpdate')||today(),d=ledgerData(id);
-  if(!d||amount<=0)return toast('أدخل مبلغاً صحيحاً',true);
-  if(amount>d.balance+0.001)return toast('المبلغ أكبر من المتبقي على العميل',true);
-  let payment={id:uid(),customerId:id,amount,date,notes:V('lpnotes').trim(),method:normalizePaymentMethod(V('lpmethod')),createdAt:Date.now()};
-  db.creditPayments.push(payment);
-  syncIncomeMove('creditPayment',payment.id,{title:'تحصيل مبيعات كاش — '+(get('customers',id)?.name||''),amount:payment.amount,date:payment.date,notes:methodNote(payment.method,payment.notes)});
-  if(!save())return;
-  log('دفعة مبيعات آجلة',get('customers',id)?.name||'',amount,'المبيعات الآجلة');
-  closeAll();
-  render();
-  toast('تم تسجيل الدفعة وتحديث الحساب')
-}
 function ledgerText(id){
   let d=ledgerData(id);
   if(!d)return '';
@@ -443,39 +430,6 @@ function ledgerPaymentEditForm(paymentId){
   let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
   if(!x)return toast('الدفعة غير موجودة',true);
   openSheet('تعديل دفعة العميل',`${field('lepamount','المبلغ',x.amount,'number')}${field('lepdate','تاريخ الدفع',x.date,'date')}${paymentMethodField('lepMethod',x.method||'نقدي')}${field('lepnotes','ملاحظات',x.notes||'','textarea')}${btn('حفظ التعديلات',`updateLedgerPayment('${x.id}')`,'full')}`)
-}
-function updateLedgerPaymentLegacy(paymentId){
-  let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
-  if(!x)return toast('الدفعة غير موجودة',true);
-  let amount=N(V('lepamount')),date=V('lepdate')||today(),method=normalizePaymentMethod(V('lepMethod')),d=ledgerData(x.customerId);
-  if(amount<=0)return toast('أدخل مبلغاً صحيحاً',true);
-  if(amount-x.amount>d.balance+0.001)return toast('المبلغ الجديد يتجاوز إجمالي المديونية المتاحة',true);
-  let oldPayment=structuredClone(x),oldCash=(db.cashMoves||[]).slice(),old=x.amount;
-  Object.assign(x,{amount,date,method,notes:V('lepnotes').trim()});
-  syncIncomeMove('creditPayment',x.id,{title:'تحصيل مبيعات كاش — '+(get('customers',x.customerId)?.name||''),amount:x.amount,date:x.date,notes:methodNote(x.method,x.notes)});
-  if(!save()){Object.assign(x,oldPayment);db.cashMoves=oldCash;return}
-  log('تعديل دفعة مبيعات كاش',get('customers',x.customerId)?.name||'',amount-old);
-  closeAll();
-  render();
-  toast('تم تعديل الدفعة وتحديث الحساب')
-}
-function deleteLedgerPaymentLegacy(paymentId){
-  let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
-  if(!x)return toast('الدفعة غير موجودة',true);
-  let pid=String(paymentId).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  confirmBox('حذف هذه الدفعة من حساب العميل؟',"confirmDeleteLedgerPayment('"+pid+"')")
-}
-function confirmDeleteLedgerPaymentLegacy(paymentId){
-  let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
-  if(!x)return toast('الدفعة غير موجودة',true);
-  let oldPayments=db.creditPayments.slice(),oldCash=(db.cashMoves||[]).slice();
-  db.creditPayments=db.creditPayments.filter(z=>String(z.id)!==String(paymentId));
-  removeIncomeMove('creditPayment',x.id);
-  if(!save()){db.creditPayments=oldPayments;db.cashMoves=oldCash;return}
-  log('حذف دفعة مبيعات كاش',get('customers',x.customerId)?.name||'',-x.amount,'المحذوفات');
-  closeAll();
-  render();
-  toast('تم حذف الدفعة وتحديث المديونية')
 }
 async function copyLedger(id){
   let t=ledgerText(id);

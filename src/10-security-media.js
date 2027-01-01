@@ -81,9 +81,10 @@ function pinSettings(){
 function saveLockPreferences(){
   let n=Number(V('autoLockMinutes'));
   if(![0,1,5,10,15,30,60].includes(n))return toast('حدد مدة قفل صحيحة',true);
+  const snap=structuredClone(db);
   S().autoLockMinutes=n;
   S().lockOnBackground=C('lockBackground');
-  if(!save())return;
+  if(!save()){db=snap;return}
   closeAll();
   render();
   scheduleAppAutoLock();
@@ -103,11 +104,12 @@ async function savePin(){try{
   }catch(e){toast('تعذر تفعيل حماية الرمز في هذه البيئة؛ افتح التطبيق عبر HTTPS أو APK.',true)}}
 async function disablePin(){
   if(!await pinMatches(V('oldpin')))return toast('الرمز الحالي غير صحيح',true);
+  const snap=structuredClone(db);
   delete S().pinHash;
   delete S().bioId;
   S().autoLockMinutes=0;
   S().lockOnBackground=false;
-  if(!save())return;
+  if(!save()){db=snap;return}
   clearTimeout(lockIdleTimer);
   appIsLocked=false;
   closeAll();

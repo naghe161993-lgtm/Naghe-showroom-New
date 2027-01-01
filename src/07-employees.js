@@ -440,8 +440,9 @@ function confirmDeleteEmployee(id){
   let e=get('employees',id);
   if(!e)return;
   if(employeeTransactionsFor(id).length)return toast('لا يمكن حذف موظف لديه حركات مالية',true);
+  const snap=structuredClone(db);
   db.employees=db.employees.filter(x=>String(x.id)!==String(id));
-  if(!save())return;
+  if(!save()){db=snap;return}
   closeAll();
   go('employees');
   toast('تم حذف الموظف')

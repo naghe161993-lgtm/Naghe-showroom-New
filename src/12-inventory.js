@@ -488,6 +488,7 @@ function confirmDeleteLedgerSale(saleId){
   toast('تم حذف البيع وإعادة الوحدة للمخزون وتحديث مديونية العميل')
 }
 function saveLedgerPayment(id){
+  const snap=structuredClone(db);
   let amount=N(V('lpamount')),date=V('lpdate')||today(),d=ledgerData(id);
   if(!d||amount<=0)return toast('أدخل مبلغاً صحيحاً',true);
   if(amount>d.balance+0.001)return toast('المبلغ أكبر من المتبقي على العميل',true);
@@ -495,7 +496,7 @@ function saveLedgerPayment(id){
   db.creditPayments.push(payment);
   syncIncomeMove('creditPayment',payment.id,{title:'تحصيل مبيعات كاش — '+(get('customers',id)?.name||''),amount:payment.amount,date:payment.date,notes:methodNote(payment.method,payment.notes)});
   rebuildCustomerUnitAllocations(id);
-  if(!save())return;
+  if(!save()){db=snap;return}
   log('دفعة مبيعات آجلة',get('customers',id)?.name||'',amount,'المبيعات الآجلة');
   closeAll();
   render();
