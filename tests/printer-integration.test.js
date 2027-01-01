@@ -17,22 +17,15 @@ const core = read('src/00-core.js');
 const cloud = read('www/cloud-sync.js');
 const firebaseEntry = read('firebase-entry.js');
 
-// Application version checks
-assert.strictEqual(
-  pkg.version,
-  '2.27.14',
-  'package version must remain 2.27.14'
-);
+// Application version
+assert.strictEqual(pkg.version, '2.27.14');
 
 assert.strictEqual(
   core.match(/APP_VERSION='([^']+)'/)?.[1],
-  '2.27.14',
-  'application version must match package version'
+  '2.27.14'
 );
 
-// Capacitor 6 compatibility.
-// Accept compatible minor and patch versions instead of
-// requiring one exact dependency string.
+// Capacitor 6 compatibility
 const capacitorCoreRange =
   pkg.dependencies['@capacitor/core'];
 
@@ -42,11 +35,14 @@ assert(
   `Capacitor Core must use a valid ^6.x.x range. Found: ${capacitorCoreRange}`
 );
 
-// Printer plugin version
-assert.strictEqual(
-  pkg.dependencies['@bcyesil/capacitor-plugin-printer'],
-  '0.0.5',
-  'Capacitor 6 requires the v0.0.5 printer package'
+// Printer plugin compatibility
+const printerVersion =
+  pkg.dependencies['@bcyesil/capacitor-plugin-printer'];
+
+assert(
+  typeof printerVersion === 'string' &&
+  /^\^?0\.0\.5$/.test(printerVersion),
+  `Capacitor 6 requires printer package version 0.0.5. Found: ${printerVersion}`
 );
 
 // Printer build configuration
@@ -79,7 +75,7 @@ for (const symbol of firebaseImports[1].split(',').map(x => x.trim())) {
   );
 }
 
-// Runtime assets checks
+// Runtime assets
 assert(
   pkg.scripts['check:assets'] &&
   pkg.scripts['prepare:all'].includes('check:assets'),
@@ -135,5 +131,5 @@ assert(
 );
 
 console.log(
-  `Printer integration checks passed: Capacitor 6 compatibility (${capacitorCoreRange}), printer plugin, generated bundle, load order, web fallback, and native HTML print contract.`
+  `Printer integration checks passed: Capacitor 6 (${capacitorCoreRange}), printer package (${printerVersion}), generated bundle, load order, web fallback, and native HTML print contract.`
 );
