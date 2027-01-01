@@ -1,6 +1,6 @@
 {
   "name": "nageh-showroom",
-  "version": "2.27.14",
+  "version": "2.27.15",
   "private": true,
   "description": "معرض الناجح لإدارة الأقساط والمخزون والحسابات",
   "scripts": {
