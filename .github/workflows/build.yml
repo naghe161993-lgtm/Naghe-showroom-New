@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,6 +17,7 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
+
       # 1. تحميل المشروع
       - name: Checkout code
         uses: actions/checkout@v5
@@ -31,17 +35,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # 4. تجميع ملفات التطبيق الأصلية
-      - name: Build App Sources
-        run: npm run build
-
-      # 5. فحص الكود والاختبارات
-      - name: Run Project Checks
-        run: |
-          sh check.sh
-          npm run check:build
-
-      # 6. تثبيت Capacitor والإضافات
+      # 4. تثبيت جميع مكتبات المشروع والإضافات
       - name: Install Dependencies and Plugins
         run: |
           npm install --legacy-peer-deps \
@@ -57,69 +51,29 @@ jobs:
 
           npm install --save-dev --legacy-peer-deps @capacitor/assets
 
-      # 7. تجميع Firebase والطباعة محلياً
-      - name: Bundle Offline Vendor Dependencies
+      # 5. بناء ملفات التطبيق وFirebase والطباعة
+      - name: Build App Sources
         run: |
-          npm install --no-save --legacy-peer-deps firebase@11.1.0 esbuild
+          npm run build
 
-          mkdir -p www/vendor
+      # 6. التحقق من الملفات المولدة
+      - name: Verify Build Assets
+        run: |
+          npm run check:build
+          npm run check:assets
 
-          cat > .printer-entry.js <<'JS'
-          import { Printer } from '@bcyesil/capacitor-plugin-printer';
-          window.NagehPrinter = Printer;
-          JS
-
-          npx esbuild .printer-entry.js \
-            --bundle \
-            --format=esm \
-            --minify \
-            --outfile=www/vendor/printer.bundle.js
-
-          rm -f .printer-entry.js
-
-          cat > .firebase-entry.js <<'JS'
-          export { initializeApp } from 'firebase/app';
-
-          export {
-            getAuth,
-            onAuthStateChanged,
-            signInWithEmailAndPassword,
-            signOut,
-            setPersistence,
-            browserLocalPersistence
-          } from 'firebase/auth';
-
-          export {
-            getFirestore,
-            doc,
-            collection,
-            getDoc,
-            getDocFromServer,
-            getDocs,
-            deleteDoc,
-            setDoc,
-            onSnapshot,
-            runTransaction,
-            serverTimestamp,
-            query,
-            where
-          } from 'firebase/firestore';
-          JS
-
-          npx esbuild .firebase-entry.js \
-            --bundle \
-            --format=esm \
-            --minify \
-            --outfile=www/vendor/firebase-sdk.js
-
-          rm -f .firebase-entry.js
-
-          test -s www/vendor/printer.bundle.js
           test -s www/vendor/firebase-sdk.js
+          test -s www/vendor/printer.bundle.js
 
+          echo "All build assets verified"
           ls -lh www/vendor/
 
-      # 8. التحقق من الحزم
+      # 7. تشغيل اختبارات المشروع
+      - name: Run Project Checks
+        run: |
+          sh check.sh
+
+      # 8. التحقق من تثبيت الإضافات
       - name: Verify NPM Dependencies
         run: |
           npm ls @capacitor/core \
@@ -133,13 +87,13 @@ jobs:
             @bcyesil/capacitor-plugin-printer \
             @capacitor/assets
 
-      # 9. التحقق من صورة التطبيق
+      # 9. التحقق من أيقونة التطبيق
       - name: Verify App Icon Source
         run: |
-          test -s resources/icon.png || {
+          if [ ! -s resources/icon.png ]; then
             echo "ERROR: resources/icon.png missing"
             exit 1
-          }
+          fi
 
           echo "App icon source found"
           file resources/icon.png
@@ -156,7 +110,9 @@ jobs:
             throw new Error('capacitor.config.json is missing');
           }
 
-          const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const cfg = JSON.parse(
+            fs.readFileSync(file, 'utf8')
+          );
 
           cfg.server = {
             ...(cfg.server || {}),
@@ -199,10 +155,13 @@ jobs:
           const mainPath = 'www/main.js';
           const gradlePath = 'android/app/build.gradle';
 
-          let verName = '2.0.0';
+          let verName = '2.27.14';
 
           if (fs.existsSync(mainPath)) {
-            const content = fs.readFileSync(mainPath, 'utf8');
+            const content = fs.readFileSync(
+              mainPath,
+              'utf8'
+            );
 
             const match = content.match(
               /APP_VERSION\s*=\s*['"]([^'"]+)['"]/
@@ -219,6 +178,14 @@ jobs:
             'utf8'
           );
 
+          if (!/versionCode\s+\d+/.test(gradle)) {
+            throw new Error('versionCode not found');
+          }
+
+          if (!/versionName\s+["'][^"']+["']/.test(gradle)) {
+            throw new Error('versionName not found');
+          }
+
           gradle = gradle.replace(
             /versionCode\s+\d+/,
             `versionCode ${verCode}`
@@ -232,13 +199,14 @@ jobs:
           fs.writeFileSync(gradlePath, gradle);
 
           console.log(
-            `Synced Android version: ${verName} (${verCode})`
+            `Android version: ${verName} (${verCode})`
           );
           NODE
 
       # 13. توليد أيقونات التطبيق
       - name: Generate Android App Icons
-        run: npx capacitor-assets generate --android
+        run: |
+          npx capacitor-assets generate --android
 
       # 14. إضافة أيقونة الإشعارات
       - name: Add Notification Icons
@@ -357,9 +325,7 @@ jobs:
 
           fs.writeFileSync(file, manifest);
 
-          console.log(
-            'Android permissions and security configured'
-          );
+          console.log('Android permissions configured');
           NODE
 
       # 17. التحقق من أسرار التوقيع
@@ -370,10 +336,25 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" || exit 1
-          test -n "$KEYSTORE_PASSWORD" || exit 1
-          test -n "$KEY_ALIAS" || exit 1
-          test -n "$KEY_PASSWORD" || exit 1
+          test -n "$KEYSTORE_BASE64" || {
+            echo "Missing KEYSTORE_BASE64"
+            exit 1
+          }
+
+          test -n "$KEYSTORE_PASSWORD" || {
+            echo "Missing KEYSTORE_PASSWORD"
+            exit 1
+          }
+
+          test -n "$KEY_ALIAS" || {
+            echo "Missing KEY_ALIAS"
+            exit 1
+          }
+
+          test -n "$KEY_PASSWORD" || {
+            echo "Missing KEY_PASSWORD"
+            exit 1
+          }
 
           echo "Signing secrets verified"
 
@@ -417,6 +398,7 @@ jobs:
 
           test -s "$APK"
 
+          echo "APK generated successfully"
           ls -lh "$APK"
 
       # 22. رفع APK
