@@ -1,6 +1,6 @@
 
 'use strict';
-const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.13';
+const BRAND='معرض الناجح للتجارة وتوزيع الموتوسيكلات والتروسيكلات بالشعراوي – حوش عيسى – البحيرة | 01141720035', AG='شركة الناجح', AGWA='https://wa.me/201141720035', KEY='nageh_installments_v1', APP_VERSION='2.27.14';
 const THEME_KEY='nageh_theme_v1',DARK_KEY='nageh_dark_mode_v1';
 const APP_THEMES=[
   {id:'emerald',name:'الزمردي',sub:'الافتراضي والذهبي',primary:'#065F46',darkBg:'#071912',accent:'#C59B27',lightHeader:'#065F46',darkHeader:'#0D281E'},
@@ -1274,10 +1274,11 @@ function paySheet(id,pid=''){
 function savePay(id,pid){
   let c=con(cid),i=inst(id),p=i.payments.find(p=>p.id===pid),amount=N(V('payamount')),date=V('paydate'),limit=r(irem(i)+(p?.amount||0));
   if(amount<=0||amount>limit||!date)return toast('المبلغ غير صالح أو يتجاوز المتبقي',true);
+  const oldPays=i.payments.slice(),oldMoves=structuredClone(db.cashMoves||[]),oldReceipt=db.receipt;
   let data={id:pid||uid(),amount,date,notes:V('paynotes'),method:normalizePaymentMethod(V('paymethod')),receipt:p?.receipt||++db.receipt,created:p?.created||new Date().toISOString()};
   if(p)i.payments[i.payments.indexOf(p)]=data;else i.payments.push(data);
   syncIncomeMove('contractPayment',data.id,{title:'تحصيل قسط — '+customer(c).name+' — '+c.item+' (#'+i.no+')',amount:data.amount,date:data.date,notes:methodNote(data.method,data.notes)});
-  if(!save())return;
+  if(!save()){i.payments=oldPays;db.cashMoves=oldMoves;db.receipt=oldReceipt;return}
   log(p?'تعديل دفعة':'سداد قسط',`${customer(c).name} — ${c.item} — قسط ${i.no}`,amount,p?'التعديلات':'السدادات');
   closeAll();
   render();
@@ -1368,12 +1369,13 @@ function confirmDeleteContractDiscount(discountId){
   toast('تم حذف الخصم وإعادة حساب المديونية')
 }
 function deletePay(id,pid){
+  const snap=structuredClone(db);
   if(con(cid).settlement){closeAll();return toast('ألغِ المخالصة أولاً قبل حذف الدفعات',true)}
   let i=inst(id),p=i.payments.find(x=>x.id===pid);
   if(!p)return;
   i.payments=i.payments.filter(x=>x.id!==pid);
   removeIncomeMove('contractPayment',p.id);
-  if(!save())return;
+  if(!save()){db=snap;return}
   log('حذف دفعة',con(cid).item,p.amount,'المحذوفات');
   closeAll();
   render();
@@ -1398,6 +1400,7 @@ function setDiscount(k){
 function discountValue(){let v=N(V('discount'));return r(discountMode==='percent'?remain(con(cid))*v/100:v)}
 function discountPreview(){document.getElementById('afterdiscount').textContent=m(remain(con(cid))-discountValue())}
 function applyBulk(){
+  const snap=structuredClone(db);
   let c=con(cid),rem=remain(c),d=bulkMode==='full'?discountValue():0,amount=bulkMode==='full'?r(rem-d):N(V('bamount')),date=V('bdate'),notes=V('bnotes'),method=normalizePaymentMethod(V('bmethod'));
   if(!date||d<0||d>rem||amount<0||amount>rem||(!amount&&bulkMode==='split'))return toast('تحقق من المبلغ والخصم',true);
   let left=amount,discountLeft=d,receipt=++db.receipt,first=null,discountAllocations=[];
@@ -1418,7 +1421,7 @@ function applyBulk(){
     }
   }
   if(bulkMode==='full'){c.settlement={date,discount:d,amount,receipt,notes,method,discountAllocations};c.closedDate=date}
-  if(!save())return;
+  if(!save()){db=snap;return}
   log(bulkMode==='full'?'سداد كامل ومخالصة':'توزيع دفعة',`${customer(c).name} — ${c.item}`,amount,'السدادات');
   closeAll();
   render();
@@ -1609,15 +1612,47 @@ function showPrintDocument(html,title){
   window.scrollTo(0,0)
 }
 function printerPlugin(){return window.NagehPrinter||window.Capacitor?.Plugins?.Printer||null}
-function printHtmlNative(html,name,orientation='portrait'){
-  let plugin=printerPlugin();
-  if(plugin&&typeof plugin.print==='function'){return plugin.print({content:html,name:name||'مستند معرض الناجح',orientation:orientation==='landscape'?'landscape':'portrait'}).then(()=>true).catch(e=>{
-      console.error('Printer plugin error',e);
-      toast('تعذر فتح الطباعة. تأكد من تثبيت إضافة الطباعة وإجراء cap sync',true);
-      return false
-    })}
-  toast('إضافة الطباعة الأصلية غير مثبتة في نسخة APK. يلزم تثبيت capacitor printer ثم cap sync وإعادة بناء التطبيق.',true);
-  return Promise.resolve(false)
+function printHtmlInBrowser(html,name){
+  return new Promise(resolve=>{
+    let frame=null,done=false;
+    const finish=ok=>{if(done)return;done=true;setTimeout(()=>frame?.remove(),1200);resolve(!!ok)};
+    try{
+      frame=document.createElement('iframe');
+      frame.setAttribute('title',name||'مستند معرض الناجح');
+      frame.setAttribute('aria-hidden','true');
+      frame.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;background:#fff;pointer-events:none';
+      frame.onload=()=>{
+        if(done)return;
+        setTimeout(()=>{
+          if(done)return;
+          try{frame.contentWindow.focus();frame.contentWindow.print();finish(true)}
+          catch(e){console.error('Browser print failed',e);finish(false)}
+        },250);
+      };
+      document.body.appendChild(frame);
+      const doc=frame.contentDocument||frame.contentWindow.document;
+      doc.open();doc.write(String(html||''));doc.close();
+      // Some WebViews do not emit iframe.onload for doc.write; keep one guarded fallback.
+      setTimeout(()=>{if(!done){try{frame.contentWindow.focus();frame.contentWindow.print();finish(true)}catch(e){console.error('Browser print fallback failed',e);finish(false)}}},900);
+    }catch(e){console.error('Could not prepare browser print frame',e);frame?.remove();finish(false)}
+  });
+}
+async function printHtmlNative(html,name,orientation='portrait'){
+  const title=name||'مستند معرض الناجح';
+  const direction=orientation==='landscape'?'landscape':'portrait';
+  const native=typeof isApk==='function'&&isApk();
+  if(!native){
+    const ok=await printHtmlInBrowser(html,title);
+    if(!ok)toast('تعذر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة أو جرّب الطباعة من متصفح آخر.',true);
+    return ok;
+  }
+  const plugin=printerPlugin();
+  if(plugin&&typeof plugin.print==='function'){
+    try{await plugin.print({content:String(html||''),name:title,orientation:direction});return true}
+    catch(e){console.error('Native printer plugin error',e);toast('تعذر فتح الطباعة الأصلية. تحقق من خدمة الطباعة في الهاتف ثم أعد المحاولة.',true);return false}
+  }
+  toast('إضافة الطباعة غير مضمّنة في APK. أعد بناء التطبيق بعد تثبيت إضافة الطباعة ومزامنة Android.',true);
+  return false
 }
 function createPrintPopup(){
   let html='';
@@ -1679,9 +1714,24 @@ function isShareCancelError(e){
   if(e.name==='AbortError')return true;
   return /share\s*cancel|cancel(?:ed|led)|dismiss|abort/i.test(String(e.message||e||''))
 }
+async function copyTextSafe(text){
+  if(navigator.clipboard?.writeText){
+    try{await navigator.clipboard.writeText(text);return}catch(e){}
+  }
+  const ta=document.createElement('textarea');
+  ta.value=text;
+  ta.setAttribute('readonly','');
+  ta.style.position='fixed';
+  ta.style.opacity='0';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok=document.execCommand&&document.execCommand('copy');
+  ta.remove();
+  if(!ok)throw new Error('النسخ غير مدعوم في هذا المتصفح');
+}
 async function sharePreview(){
   let text=document.getElementById('paper')?.innerText||'';
-  try{if(navigator.share)await navigator.share({title:preview.title||'تقرير معرض الناجح',text});else{await copy(text);toast('تم نسخ محتوى التقرير')}}catch(e){if(!isShareCancelError(e))toast('تعذرت مشاركة التقرير: '+(e.message||e),true)}
+  try{if(navigator.share)await navigator.share({title:preview.title||'تقرير معرض الناجح',text});else{await copyTextSafe(text);toast('تم نسخ محتوى التقرير')}}catch(e){if(!isShareCancelError(e))toast('تعذرت مشاركة التقرير: '+(e.message||e),true)}
 }
 async function captureReportCanvas(paper,isLand){
   let captureLib=window.html2canvas;
@@ -3811,8 +3861,9 @@ function confirmDeleteEmployee(id){
   let e=get('employees',id);
   if(!e)return;
   if(employeeTransactionsFor(id).length)return toast('لا يمكن حذف موظف لديه حركات مالية',true);
+  const snap=structuredClone(db);
   db.employees=db.employees.filter(x=>String(x.id)!==String(id));
-  if(!save())return;
+  if(!save()){db=snap;return}
   closeAll();
   go('employees');
   toast('تم حذف الموظف')
@@ -3968,7 +4019,7 @@ function themeSettingsSheet(replace=false){
   const el=document.getElementById('dark');
   if(el)el.onchange=e=>{setAppDarkMode(e.target.checked);themeSettingsSheet(true);}
 }
-function chooseSetting(k,v){S()[k]=v;save();closeAll();render();toast('تم حفظ الإعدادات')}
+function chooseSetting(k,v){const had=Object.prototype.hasOwnProperty.call(S(),k),old=S()[k];S()[k]=v;if(!save()){if(had)S()[k]=old;else delete S()[k];return}closeAll();render();toast('تم حفظ الإعدادات')}
 function homeSettings(){openSheet('إعدادات الشاشة الرئيسية',`<p class="mut">اختر النمط المناسب لعرض العقود:</p><div class="card ${S().showHomeStock===false?'tile blue':''}" onclick="S().showHomeStock=S().showHomeStock===false?true:false;save();closeAll();render()"><b>إظهار المخزون وتنبيهاته في الرئيسية</b><p class="small mut">يمكن إخفاء بطاقات المخزون والتنبيهات من الشاشة الرئيسية دون حذف بيانات المخزون.</p><span class="small ${S().showHomeStock===false?'mut':'green'}">${S().showHomeStock===false?'مخفي':'ظاهر'}</span></div><div class="card ${!S().compact?'tile blue':''}" onclick="chooseSetting('compact',false)"><b>النمط التفصيلي (الافتراضي)</b><p class="mut">يعرض شريط التقدم، الدفعة القادمة، وكل التفاصيل.</p></div><div class="card ${S().compact?'tile blue':''}" onclick="chooseSetting('compact',true)"><b>النمط المبسط</b><p class="mut">يعرض الاسم، المنتج، والمبلغ المتبقي فقط.</p></div><div class="card ${S().groupCustomers?'tile blue':''}" onclick="S().groupCustomers=!S().groupCustomers;save();closeAll();render();toast('تم تحديث طريقة العرض')"><b>تجميع كل عقود الزبون في بطاقة واحدة</b><p class="mut">تعرض الرئيسية بطاقة واحدة لكل زبون فيها مجموع المتبقي وعدد عقوده، والضغط عليها يفتح ملف الزبون بكل عقوده. عند الإيقاف: كل عقد في بطاقة مستقلة.</p><span class="small ${S().groupCustomers?'green':'mut'}">${S().groupCustomers?'مفعّل ✓':'غير مفعّل'}</span></div>`)}
 
 const currencies=[['د.ع','دينار عراقي'],['ر.س','ريال سعودي'],['د.إ','درهم إماراتي'],['د.ك','دينار كويتي'],['ر.ق','ريال قطري'],['د.ب','دينار بحريني'],['ر.ع','ريال عماني'],['د.أ','دينار أردني'],['ل.س','ليرة سورية'],['ل.ل','ليرة لبنانية'],['ج.م','جنيه مصري'],['$','دولار أمريكي'],['€','يورو'],['£','جنيه إسترليني'],['₺','ليرة تركية']];
@@ -4236,22 +4287,31 @@ async function restoreLatestAutoBackup(){try{
     let row=await getAutoBackupSnapshot();
     if(!row?.payload)return toast('لا توجد نسخة تلقائية محفوظة',true);
     window.__restoreAuto=async()=>{
-      await applyBackupObject(structuredClone(row.payload));
+      const res=await applyBackupObject(structuredClone(row.payload));
       closeAll();
       go('home');
-      toast('تم استعادة النسخة التلقائية بتاريخ '+row.day)
+      if(res?.failedMedia)toast('تمت استعادة البيانات بتاريخ '+row.day+' (تعذر استرجاع '+res.failedMedia+' من '+res.mediaTotal+' صورة)',true);
+      else toast('تم استعادة النسخة التلقائية بتاريخ '+row.day)
     };
     confirmBox('سيتم استبدال البيانات الحالية بآخر نسخة تلقائية بتاريخ '+row.day+'. أنشئ نسخة يدوية من بياناتك الحالية أولاً. هل تريد المتابعة؟','window.__restoreAuto()')
   }catch(e){toast('تعذر قراءة النسخة التلقائية',true)}}
 async function applyBackupObject(x){
   let media=x.media||{};
   delete x.media;
-  dbLoadFailed=false;
-  for(const key of ['customers','guarantors','partners','contracts','trustReceipts','tradeIns','creditSales','creditPayments','creditDiscounts','products','productUnits','traderInvoices','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'])if(!Array.isArray(x[key]))x[key]=[];
-  db={...structuredClone(defaults),...x,settings:{...defaults.settings,...x.settings}};
+  const snap=db,wasLoadFailed=dbLoadFailed;
+  try{
+    dbLoadFailed=false;
+    for(const key of ['customers','guarantors','partners','contracts','trustReceipts','tradeIns','creditSales','creditPayments','creditDiscounts','products','productUnits','traderInvoices','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','cashMoves','stockMoves','trash','logs'])if(!Array.isArray(x[key]))x[key]=[];
+    db={...structuredClone(defaults),...x,settings:{...defaults.settings,...x.settings}};
+    if(!save())throw new Error('تعذر حفظ البيانات المستعادة')
+  }catch(err){db=snap;dbLoadFailed=wasLoadFailed;throw err}
   mediaCache.clear();
-  for(let id of Object.keys(media)){await mediaPutId(id,media[id])}
-  if(!save())throw new Error('تعذر حفظ البيانات المستعادة')
+  const ids=Object.keys(media);
+  let failedMedia=0;
+  for(let id of ids){
+    try{await mediaPutId(id,media[id])}catch(e){failedMedia++;console.warn('Media restore failed for',id,e)}
+  }
+  return {mediaTotal:ids.length,failedMedia};
 }
 function restoreBackup(e){
   let f=e.files[0];
@@ -4264,10 +4324,11 @@ function restoreBackup(e){
       for(let k of ['customers','guarantors','partners','contracts','trustReceipts','tradeIns','suppliers','purchases','supplierPayments','supplierReturns','supplierSales','supplierDiscounts','employees','employeeTransactions','cashMoves','stockMoves','creditSales','creditPayments','creditDiscounts','productUnits','traderInvoices','trash','logs'])if(!Array.isArray(x[k]))x[k]=[];
       if(!x.settings||x.contracts.some(c=>!Array.isArray(c.installments)||!Array.isArray(c.shares)))throw Error('invalid structure');
       window.__rb=async()=>{try{
-          await applyBackupObject(x);
+          const res=await applyBackupObject(x);
           closeAll();
           go('home');
-          toast('تم استعادة البيانات'+(Object.keys(x.media||{}).length?' مع الصور':''))
+          if(res?.failedMedia)toast('تم استعادة البيانات (تعذر استرجاع '+res.failedMedia+' من '+res.mediaTotal+' صورة)',true);
+          else toast('تم استعادة البيانات'+(res?.mediaTotal?' مع الصور':''))
         }catch(err){toast('تعذر إكمال الاستعادة: '+err.message,true)}};
       confirmBox('استبدال البيانات الحالية بالنسخة الاحتياطية؟ يُفضّل إنشاء نسخة من بياناتك الحالية أولاً.','window.__rb()')
     }catch(err){toast('ملف النسخة الاحتياطية غير صالح',true)}};
@@ -4357,9 +4418,10 @@ function pinSettings(){
 function saveLockPreferences(){
   let n=Number(V('autoLockMinutes'));
   if(![0,1,5,10,15,30,60].includes(n))return toast('حدد مدة قفل صحيحة',true);
+  const snap=structuredClone(db);
   S().autoLockMinutes=n;
   S().lockOnBackground=C('lockBackground');
-  if(!save())return;
+  if(!save()){db=snap;return}
   closeAll();
   render();
   scheduleAppAutoLock();
@@ -4379,11 +4441,12 @@ async function savePin(){try{
   }catch(e){toast('تعذر تفعيل حماية الرمز في هذه البيئة؛ افتح التطبيق عبر HTTPS أو APK.',true)}}
 async function disablePin(){
   if(!await pinMatches(V('oldpin')))return toast('الرمز الحالي غير صحيح',true);
+  const snap=structuredClone(db);
   delete S().pinHash;
   delete S().bioId;
   S().autoLockMinutes=0;
   S().lockOnBackground=false;
-  if(!save())return;
+  if(!save()){db=snap;return}
   clearTimeout(lockIdleTimer);
   appIsLocked=false;
   closeAll();
@@ -4964,8 +5027,8 @@ function customerPayments(id){
   if(!d)return;
   openSheet('كشف حساب الأقساط — '+esc(d.u.name),`<div class="card">${customerNameBlock(d.u,48,'كشف حساب الأقساط والمدفوعات')}</div><div class="card hero ledger-hero-card" style="text-align:right"><div class="small" style="display:block">إجمالي المدفوع نقداً</div><div class="big ledger-v-paid" style="display:block;margin-top:2px;unicode-bidi:isolate">${fmt(d.total)} ${esc(S().currency)}</div><div class="small ledger-v-disc" style="display:block;margin-top:6px;unicode-bidi:isolate">إجمالي الخصومات: ${fmt(d.discountTotal)} ${esc(S().currency)}</div><div class="small" style="display:block;margin-top:4px;color:rgba(255,255,255,.92);unicode-bidi:isolate">${fmt(d.rows.length)} حركة حساب • المتبقي ${fmt(d.balance)} ${esc(S().currency)}</div></div><div class="ledger-circle-actions is-4"><button type="button" class="ledger-circle-item" onclick="waChooser(get('customers','${id}'),customerStatementText('${id}'))"><span class="merchant-circle-btn is-wa is-ledger-lg">${I('wa')}</span><small>واتساب</small></button><button type="button" class="ledger-circle-item" onclick="openCustomerInstallmentsPreview('${id}','pdf')"><span class="merchant-circle-btn is-wa is-ledger-lg">${I('wa')}</span><small>واتساب PDF</small></button><button type="button" class="ledger-circle-item" onclick="openCustomerInstallmentsPreview('${id}','img')"><span class="merchant-circle-btn is-wa is-ledger-lg">${I('wa')}</span><small>واتساب صورة</small></button><button type="button" class="ledger-circle-item" onclick="printCustomerStatement('${id}')"><span class="merchant-circle-btn is-call is-ledger-lg">${I('printer')}</span><small>طباعة</small></button></div><div class="small mut" style="margin-bottom:8px">تفاصيل الدفعات والخصومات مرتبة بالتاريخ. الخصم ليس مبلغاً تم تحصيله.</div>${d.rows.map(x=>`<div class="card ledger-move-card ${x.discount?'is-disc-mv':'is-pay-mv'}"><div class="move-card-row-top"><b class="${x.discount?'orange':''}">${esc(x.kind)}</b><b class="${x.discount?'orange':'green'} num-ltr">${x.discount?'−':''}${fmt(x.amount)} ${esc(S().currency)}</b></div><div class="small mut num-ltr">${esc(x.item||'')} • عقد #${esc(x.no)} • ${dateStr(x.date)}</div>${x.notes?`<div class="small mut">ملحقات / ملاحظات: ${esc(x.notes)}</div>`:''}</div>`).join('')||empty('لا توجد حركات مسجلة لهذا الزبون','money')}`)
 }
-function addCustomerPhotos(){pickImage(async id=>{let u=get('customers',cpid);if(!u)return;u.photos=[...(u.photos||[]),id];save();render();toast('تم حفظ الصورة')})}
-function delCustomerPhoto(id){let u=get('customers',cpid);if(!u)return;u.photos=(u.photos||[]).filter(x=>x!==id);save();mediaDel(id);render()}
+function addCustomerPhotos(){pickImage(async id=>{let u=get('customers',cpid);if(!u)return;const old=(u.photos||[]).slice();u.photos=[...old,id];if(!save()){u.photos=old;return}render();toast('تم حفظ الصورة')})}
+function delCustomerPhoto(id){let u=get('customers',cpid);if(!u)return;const old=(u.photos||[]).slice();u.photos=old.filter(x=>x!==id);if(!save()){u.photos=old;return}mediaDel(id);render()}
 
 const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function dateAr(s){
@@ -5027,9 +5090,9 @@ function delDraftDoc(id){draft.docs=(draft.docs||[]).filter(x=>x!==id);mediaDel(
 function addContractDocs(){
   let c=con(cid);
   if(!c)return;
-  pickImage(async id=>{c.docs=[...(c.docs||[]),id];save();render();toast('تم حفظ صورة المستند')})
+  pickImage(async id=>{const old=(c.docs||[]).slice();c.docs=[...old,id];if(!save()){c.docs=old;return}render();toast('تم حفظ صورة المستند')})
 }
-function delContractDoc(id){let c=con(cid);if(!c)return;c.docs=(c.docs||[]).filter(x=>x!==id);save();mediaDel(id);render()}
+function delContractDoc(id){let c=con(cid);if(!c)return;const old=(c.docs||[]).slice();c.docs=old.filter(x=>x!==id);if(!save()){c.docs=old;return}mediaDel(id);render()}
 
 // حساب المبيعات الآجلة المستقل عن عقود الأقساط — متوافق مع بيانات الإصدار 2.4
 function ledgerSales(id){return (db.creditSales||[]).filter(x=>x.customerId===id).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
@@ -5110,19 +5173,6 @@ function confirmDeleteLedgerDiscount(discountId){
   render();
   toast('تم حذف الخصم وإعادة حساب المديونية')
 }
-function saveLedgerPaymentLegacy(id){
-  let amount=N(V('lpamount')),date=V('lpdate')||today(),d=ledgerData(id);
-  if(!d||amount<=0)return toast('أدخل مبلغاً صحيحاً',true);
-  if(amount>d.balance+0.001)return toast('المبلغ أكبر من المتبقي على العميل',true);
-  let payment={id:uid(),customerId:id,amount,date,notes:V('lpnotes').trim(),method:normalizePaymentMethod(V('lpmethod')),createdAt:Date.now()};
-  db.creditPayments.push(payment);
-  syncIncomeMove('creditPayment',payment.id,{title:'تحصيل مبيعات كاش — '+(get('customers',id)?.name||''),amount:payment.amount,date:payment.date,notes:methodNote(payment.method,payment.notes)});
-  if(!save())return;
-  log('دفعة مبيعات آجلة',get('customers',id)?.name||'',amount,'المبيعات الآجلة');
-  closeAll();
-  render();
-  toast('تم تسجيل الدفعة وتحديث الحساب')
-}
 function ledgerText(id){
   let d=ledgerData(id);
   if(!d)return '';
@@ -5198,39 +5248,6 @@ function ledgerPaymentEditForm(paymentId){
   let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
   if(!x)return toast('الدفعة غير موجودة',true);
   openSheet('تعديل دفعة العميل',`${field('lepamount','المبلغ',x.amount,'number')}${field('lepdate','تاريخ الدفع',x.date,'date')}${paymentMethodField('lepMethod',x.method||'نقدي')}${field('lepnotes','ملاحظات',x.notes||'','textarea')}${btn('حفظ التعديلات',`updateLedgerPayment('${x.id}')`,'full')}`)
-}
-function updateLedgerPaymentLegacy(paymentId){
-  let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
-  if(!x)return toast('الدفعة غير موجودة',true);
-  let amount=N(V('lepamount')),date=V('lepdate')||today(),method=normalizePaymentMethod(V('lepMethod')),d=ledgerData(x.customerId);
-  if(amount<=0)return toast('أدخل مبلغاً صحيحاً',true);
-  if(amount-x.amount>d.balance+0.001)return toast('المبلغ الجديد يتجاوز إجمالي المديونية المتاحة',true);
-  let oldPayment=structuredClone(x),oldCash=(db.cashMoves||[]).slice(),old=x.amount;
-  Object.assign(x,{amount,date,method,notes:V('lepnotes').trim()});
-  syncIncomeMove('creditPayment',x.id,{title:'تحصيل مبيعات كاش — '+(get('customers',x.customerId)?.name||''),amount:x.amount,date:x.date,notes:methodNote(x.method,x.notes)});
-  if(!save()){Object.assign(x,oldPayment);db.cashMoves=oldCash;return}
-  log('تعديل دفعة مبيعات كاش',get('customers',x.customerId)?.name||'',amount-old);
-  closeAll();
-  render();
-  toast('تم تعديل الدفعة وتحديث الحساب')
-}
-function deleteLedgerPaymentLegacy(paymentId){
-  let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
-  if(!x)return toast('الدفعة غير موجودة',true);
-  let pid=String(paymentId).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  confirmBox('حذف هذه الدفعة من حساب العميل؟',"confirmDeleteLedgerPayment('"+pid+"')")
-}
-function confirmDeleteLedgerPaymentLegacy(paymentId){
-  let x=(db.creditPayments||[]).find(z=>String(z.id)===String(paymentId));
-  if(!x)return toast('الدفعة غير موجودة',true);
-  let oldPayments=db.creditPayments.slice(),oldCash=(db.cashMoves||[]).slice();
-  db.creditPayments=db.creditPayments.filter(z=>String(z.id)!==String(paymentId));
-  removeIncomeMove('creditPayment',x.id);
-  if(!save()){db.creditPayments=oldPayments;db.cashMoves=oldCash;return}
-  log('حذف دفعة مبيعات كاش',get('customers',x.customerId)?.name||'',-x.amount,'المحذوفات');
-  closeAll();
-  render();
-  toast('تم حذف الدفعة وتحديث المديونية')
 }
 async function copyLedger(id){
   let t=ledgerText(id);
@@ -5746,6 +5763,7 @@ function confirmDeleteLedgerSale(saleId){
   toast('تم حذف البيع وإعادة الوحدة للمخزون وتحديث مديونية العميل')
 }
 function saveLedgerPayment(id){
+  const snap=structuredClone(db);
   let amount=N(V('lpamount')),date=V('lpdate')||today(),d=ledgerData(id);
   if(!d||amount<=0)return toast('أدخل مبلغاً صحيحاً',true);
   if(amount>d.balance+0.001)return toast('المبلغ أكبر من المتبقي على العميل',true);
@@ -5753,7 +5771,7 @@ function saveLedgerPayment(id){
   db.creditPayments.push(payment);
   syncIncomeMove('creditPayment',payment.id,{title:'تحصيل مبيعات كاش — '+(get('customers',id)?.name||''),amount:payment.amount,date:payment.date,notes:methodNote(payment.method,payment.notes)});
   rebuildCustomerUnitAllocations(id);
-  if(!save())return;
+  if(!save()){db=snap;return}
   log('دفعة مبيعات آجلة',get('customers',id)?.name||'',amount,'المبيعات الآجلة');
   closeAll();
   render();
@@ -7336,12 +7354,18 @@ function trustReceiptForm(id = '', presetContractId = '') {
 function addTrustReceiptPhoto() {
   if (typeof pickImage !== 'function') return toast('إرفاق الصور غير متاح حالياً', true);
   pickImage(mediaId => {
+    const prevDocs = activeTrustReceiptDocs.slice();
     activeTrustReceiptDocs.push(mediaId);
     if (activeTrustReceiptPhotoId) {
       const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
       if (target) {
+        const oldTargetDocs = (target.docs || []).slice();
         target.docs = activeTrustReceiptDocs.slice();
-        save();
+        if (!save()) {
+          target.docs = oldTargetDocs;
+          activeTrustReceiptDocs = prevDocs;
+          return;
+        }
       }
     }
     if (typeof refreshPhotoGrid === 'function') refreshPhotoGrid(activeTrustReceiptDocs, 'addTrustReceiptPhoto', 'delTrustReceiptPhoto');
@@ -7349,13 +7373,19 @@ function addTrustReceiptPhoto() {
 }
 
 function delTrustReceiptPhoto(mediaId) {
-  const next = activeTrustReceiptDocs.filter(x => String(x) !== String(mediaId));
+  const prevDocs = activeTrustReceiptDocs.slice();
+  const next = prevDocs.filter(x => String(x) !== String(mediaId));
   activeTrustReceiptDocs = next;
   if (activeTrustReceiptPhotoId) {
     const target = ensureTrustReceipts().find(x => String(x.id) === String(activeTrustReceiptPhotoId));
     if (target) {
+      const oldTargetDocs = (target.docs || []).slice();
       target.docs = activeTrustReceiptDocs.slice();
-      save();
+      if (!save()) {
+        target.docs = oldTargetDocs;
+        activeTrustReceiptDocs = prevDocs;
+        return;
+      }
     }
   }
   if (typeof mediaDel === 'function') { try { mediaDel(mediaId); } catch (_) {} }

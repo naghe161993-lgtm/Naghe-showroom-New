@@ -5308,3 +5308,6 @@ body.dark #app .tablewrap table th {
   color: #fbbf24 !important;
   border-color: #596575 !important;
 }
+
+/* منع خروج أزرار الترويسة من الشاشات الضيقة جداً */
+@media (max-width:340px){.brand-actions{flex-wrap:wrap;max-width:100%;min-width:0;gap:4px}}
