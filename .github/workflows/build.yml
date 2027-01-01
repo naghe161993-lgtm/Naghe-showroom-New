@@ -18,13 +18,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # 2. إعداد Node.js مع Cache
+      # 2. إعداد Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: package.json
 
       # 3. إعداد Java
       - name: Setup Java
@@ -33,11 +31,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # 4. فحص الكود والاختبارات قبل البناء
-      - name: Run Project Checks
-        run: sh check.sh
+      # 4. تجميع ملفات التطبيق الأصلية
+      - name: Build App Sources
+        run: npm run build
 
-      # 5. تثبيت Capacitor والإضافات في أمر واحد
+      # 5. فحص الكود والاختبارات
+      - name: Run Project Checks
+        run: |
+          sh check.sh
+          npm run check:build
+
+      # 6. تثبيت Capacitor والإضافات
       - name: Install Dependencies and Plugins
         run: |
           npm install --legacy-peer-deps \
@@ -53,21 +57,29 @@ jobs:
 
           npm install --save-dev --legacy-peer-deps @capacitor/assets
 
-      # 6. تجميع Firebase وإضافة الطباعة محليًا للعمل بدون CDN
+      # 7. تجميع Firebase والطباعة محلياً
       - name: Bundle Offline Vendor Dependencies
         run: |
           npm install --no-save --legacy-peer-deps firebase@11.1.0 esbuild
+
           mkdir -p www/vendor
 
           cat > .printer-entry.js <<'JS'
           import { Printer } from '@bcyesil/capacitor-plugin-printer';
           window.NagehPrinter = Printer;
           JS
-          npx esbuild .printer-entry.js --bundle --format=esm --minify --outfile=www/vendor/printer.bundle.js
+
+          npx esbuild .printer-entry.js \
+            --bundle \
+            --format=esm \
+            --minify \
+            --outfile=www/vendor/printer.bundle.js
+
           rm -f .printer-entry.js
 
           cat > .firebase-entry.js <<'JS'
           export { initializeApp } from 'firebase/app';
+
           export {
             getAuth,
             onAuthStateChanged,
@@ -76,6 +88,7 @@ jobs:
             setPersistence,
             browserLocalPersistence
           } from 'firebase/auth';
+
           export {
             getFirestore,
             doc,
@@ -92,14 +105,21 @@ jobs:
             where
           } from 'firebase/firestore';
           JS
-          npx esbuild .firebase-entry.js --bundle --format=esm --minify --outfile=www/vendor/firebase-sdk.js
+
+          npx esbuild .firebase-entry.js \
+            --bundle \
+            --format=esm \
+            --minify \
+            --outfile=www/vendor/firebase-sdk.js
+
           rm -f .firebase-entry.js
 
           test -s www/vendor/printer.bundle.js
           test -s www/vendor/firebase-sdk.js
+
           ls -lh www/vendor/
 
-      # 7. التحقق من تثبيت الحزم
+      # 8. التحقق من الحزم
       - name: Verify NPM Dependencies
         run: |
           npm ls @capacitor/core \
@@ -113,93 +133,169 @@ jobs:
             @bcyesil/capacitor-plugin-printer \
             @capacitor/assets
 
-      # 8. التحقق من صورة الأيقونة
+      # 9. التحقق من صورة التطبيق
       - name: Verify App Icon Source
         run: |
-          if [ ! -s resources/icon.png ]; then
-            echo "ERROR: resources/icon.png not found or empty"
+          test -s resources/icon.png || {
+            echo "ERROR: resources/icon.png missing"
             exit 1
-          fi
+          }
+
           echo "App icon source found"
           file resources/icon.png
 
-      # 9. ضبط HTTPS وإعدادات الإشعارات
+      # 10. ضبط HTTPS والإشعارات
       - name: Configure Capacitor HTTPS
         run: |
           node <<'NODE'
           const fs = require('fs');
+
           const file = 'capacitor.config.json';
-          if (!fs.existsSync(file)) throw new Error('capacitor.config.json is missing');
+
+          if (!fs.existsSync(file)) {
+            throw new Error('capacitor.config.json is missing');
+          }
+
           const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
-          cfg.server = { ...(cfg.server || {}), androidScheme: 'https' };
+
+          cfg.server = {
+            ...(cfg.server || {}),
+            androidScheme: 'https'
+          };
+
           cfg.plugins = {
             ...(cfg.plugins || {}),
-            LocalNotifications: { smallIcon: 'ic_stat_nageh' }
+            LocalNotifications: {
+              ...(cfg.plugins?.LocalNotifications || {}),
+              smallIcon: 'ic_stat_nageh'
+            }
           };
-          fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+
+          fs.writeFileSync(
+            file,
+            JSON.stringify(cfg, null, 2)
+          );
+
           console.log('HTTPS configured');
           NODE
 
-      # 10. إنشاء Android ومزامنة الإضافات
+      # 11. إنشاء Android ومزامنة الإضافات
       - name: Add and Sync Android
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
+
           npx cap sync android
 
-      # 11. مزامنة versionName و versionCode تلقائيًا من www/main.js ورقم البناء
+      # 12. مزامنة إصدار Android
       - name: Sync Android Version
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           node <<'NODE'
           const fs = require('fs');
+
           const mainPath = 'www/main.js';
           const gradlePath = 'android/app/build.gradle';
+
           let verName = '2.0.0';
+
           if (fs.existsSync(mainPath)) {
-            const m = fs.readFileSync(mainPath, 'utf8').match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
-            if (m) verName = m[1];
+            const content = fs.readFileSync(mainPath, 'utf8');
+
+            const match = content.match(
+              /APP_VERSION\s*=\s*['"]([^'"]+)['"]/
+            );
+
+            if (match) verName = match[1];
           }
-          const verCode = Number(process.env.BUILD_NUMBER) || 1;
-          let gradle = fs.readFileSync(gradlePath, 'utf8');
-          gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${verCode}`);
-          gradle = gradle.replace(/versionName\s+["'][^"']+["']/, `versionName "${verName}"`);
+
+          const verCode =
+            Number(process.env.BUILD_NUMBER) || 1;
+
+          let gradle = fs.readFileSync(
+            gradlePath,
+            'utf8'
+          );
+
+          gradle = gradle.replace(
+            /versionCode\s+\d+/,
+            `versionCode ${verCode}`
+          );
+
+          gradle = gradle.replace(
+            /versionName\s+["'][^"']+["']/,
+            `versionName "${verName}"`
+          );
+
           fs.writeFileSync(gradlePath, gradle);
-          console.log(`Synced Android version: ${verName} (${verCode})`);
+
+          console.log(
+            `Synced Android version: ${verName} (${verCode})`
+          );
           NODE
 
-      # 12. توليد أيقونات التطبيق وأيقونة الإشعارات
+      # 13. توليد أيقونات التطبيق
       - name: Generate Android App Icons
         run: npx capacitor-assets generate --android
 
+      # 14. إضافة أيقونة الإشعارات
       - name: Add Notification Icons
         run: |
-          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/drawable-nodpi
-          cp resources/icon.png android/app/src/main/res/drawable-nodpi/nageh_large.png
+          mkdir -p \
+            android/app/src/main/res/drawable \
+            android/app/src/main/res/drawable-nodpi
+
+          cp resources/icon.png \
+            android/app/src/main/res/drawable-nodpi/nageh_large.png
+
           cat > android/app/src/main/res/drawable/ic_stat_nageh.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp" android:height="24dp"
-              android:viewportWidth="24" android:viewportHeight="24">
-              <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+
+              <path
+                  android:strokeColor="#FFFFFFFF"
+                  android:strokeWidth="2"
                   android:pathData="M5,13a3.5,3.5 0,1 0,0.01 0z M19,13a3.5,3.5 0,1 0,0.01 0z"/>
-              <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"
-                  android:strokeLineCap="round" android:strokeLineJoin="round"
+
+              <path
+                  android:strokeColor="#FFFFFFFF"
+                  android:strokeWidth="2.2"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round"
                   android:pathData="M5,16.5L9,11L15,11L19,16.5 M9,11L12,16L15,11 M15,11L13.5,6.5L16.5,6.5"/>
-              <path android:fillColor="#FFFFFFFF" android:pathData="M6,8h6v2.5h-4z"/>
+
+              <path
+                  android:fillColor="#FFFFFFFF"
+                  android:pathData="M6,8h6v2.5h-4z"/>
           </vector>
           XML
 
-      # 13. التحقق من تسجيل الإضافات الأصلية
+      # 15. التحقق من الإضافات الأصلية
       - name: Verify Native Plugins
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const file = 'android/app/src/main/assets/capacitor.plugins.json';
-          if (!fs.existsSync(file)) throw new Error('capacitor.plugins.json not found');
-          const plugins = JSON.parse(fs.readFileSync(file, 'utf8'));
-          const names = plugins.map(p => p.pkg || p.name || p.id || '');
+
+          const file =
+            'android/app/src/main/assets/capacitor.plugins.json';
+
+          if (!fs.existsSync(file)) {
+            throw new Error('capacitor.plugins.json not found');
+          }
+
+          const plugins = JSON.parse(
+            fs.readFileSync(file, 'utf8')
+          );
+
+          const names = plugins.map(
+            p => p.pkg || p.name || p.id || ''
+          );
+
           const required = [
             '@capacitor/app',
             '@capacitor/share',
@@ -208,26 +304,36 @@ jobs:
             '@capgo/capacitor-native-biometric',
             '@bcyesil/capacitor-plugin-printer'
           ];
-          const missing = required.filter(name => !names.includes(name));
+
+          const missing = required.filter(
+            name => !names.includes(name)
+          );
+
           if (missing.length) {
             console.error('Missing plugins:', missing);
             process.exit(1);
           }
-          console.log('All required plugins registered:', names);
+
+          console.log('Native plugins verified:', names);
           NODE
 
-      # 14. إضافة صلاحيات Android وتعطيل allowBackup لحماية البيانات المحلية
+      # 16. صلاحيات Android وحماية البيانات
       - name: Configure Android Permissions and Security
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const file = 'android/app/src/main/AndroidManifest.xml';
+
+          const file =
+            'android/app/src/main/AndroidManifest.xml';
+
           let manifest = fs.readFileSync(file, 'utf8');
+
           const permissions = [
             'android.permission.INTERNET',
             'android.permission.USE_BIOMETRIC',
             'android.permission.POST_NOTIFICATIONS'
           ];
+
           for (const permission of permissions) {
             if (!manifest.includes(permission)) {
               manifest = manifest.replace(
@@ -236,16 +342,27 @@ jobs:
               );
             }
           }
+
           if (manifest.includes('android:allowBackup="true"')) {
-            manifest = manifest.replace('android:allowBackup="true"', 'android:allowBackup="false"');
+            manifest = manifest.replace(
+              'android:allowBackup="true"',
+              'android:allowBackup="false"'
+            );
           } else if (!manifest.includes('android:allowBackup=')) {
-            manifest = manifest.replace('<application', '<application\n        android:allowBackup="false"');
+            manifest = manifest.replace(
+              '<application',
+              '<application\n        android:allowBackup="false"'
+            );
           }
+
           fs.writeFileSync(file, manifest);
-          console.log('Android permissions and allowBackup=false configured');
+
+          console.log(
+            'Android permissions and security configured'
+          );
           NODE
 
-      # 15. التأكد من أسرار التوقيع وتجهيز المفتاح
+      # 17. التحقق من أسرار التوقيع
       - name: Verify Signing Secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -257,16 +374,21 @@ jobs:
           test -n "$KEYSTORE_PASSWORD" || exit 1
           test -n "$KEY_ALIAS" || exit 1
           test -n "$KEY_PASSWORD" || exit 1
+
           echo "Signing secrets verified"
 
+      # 18. فك مفتاح التوقيع
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/release-key.jks"
+          echo "$KEYSTORE_BASE64" |
+            base64 --decode \
+            > "$GITHUB_WORKSPACE/release-key.jks"
+
           test -s "$GITHUB_WORKSPACE/release-key.jks"
 
-      # 16. بناء APK الموقع
+      # 19. بناء APK الموقع
       - name: Build Signed Release APK
         working-directory: android
         env:
@@ -275,24 +397,29 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
+
           ./gradlew clean assembleRelease \
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/release-key.jks" \
             -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
-      # 17. تنظيف مفتاح التوقيع دائمًا
+      # 20. تنظيف مفتاح التوقيع
       - name: Cleanup Keystore
         if: always()
-        run: rm -f "$GITHUB_WORKSPACE/release-key.jks"
+        run: |
+          rm -f "$GITHUB_WORKSPACE/release-key.jks"
 
-      # 18. التحقق من ملف APK ورفعه
+      # 21. التحقق من APK
       - name: Verify Release APK
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
+
           test -s "$APK"
+
           ls -lh "$APK"
 
+      # 22. رفع APK
       - name: Upload Signed APK
         uses: actions/upload-artifact@v6
         with:
