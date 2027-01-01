@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 node --check www/main.js
-node --check www/cloud-sync.js
+node --input-type=module --check < www/cloud-sync.js
 test -s www/index.html
 test -s www/main.js
 test -s www/styles.css

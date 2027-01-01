@@ -1,23 +1,35 @@
 إضافات Android المطلوبة (Capacitor 6)
 
-لضمان عمل زر الرجوع وتصدير Excel ومشاركة النسخ الاحتياطية، تأكد أن خطوة تثبيت الإضافات في GitHub Actions تحتوي على الحزم التالية قبل بناء Android:
+إضافة الطباعة الأصلية (مطلوبة للطباعة من APK)
 
-npm install @capacitor/app@^6.0.0 @capacitor/filesystem@^6.0.0 @capacitor/share@^6.0.0 @capacitor/local-notifications@^6.0.0 --legacy-peer-deps
-npx cap sync android
+أُضيفت الحزمة المثبتة على إصدار متوافق مع Capacitor 6 إلى package.json:
+@bcyesil/capacitor-plugin-printer@0.0.5
 
-ثم تابع خطوة بناء APK الحالية دون تغيير appId أو إعدادات التوقيع.
+جدول توافق الحزمة يخصص الإصدار 0.0.5 لـ Capacitor 6، بينما الإصدار 0.0.6 مخصص لـ Capacitor 7. لا تحدّثها إلى 0.0.6 مع بقاء المشروع على Capacitor 6.
+
+ترتيب البناء في GitHub Actions بعد دخول مجلد المشروع:
+1) npm install --legacy-peer-deps
+2) تأكد من تثبيت إضافات Capacitor التالية (إن لم تكن ضمن أمر التثبيت الحالي):
+   npm install @capacitor/app@^6.0.0 @capacitor/filesystem@^6.0.0 @capacitor/share@^6.0.0 @capacitor/local-notifications@^6.0.0 --legacy-peer-deps
+3) npm run prepare:all
+4) npx cap sync android
+5) تابع خطوة Gradle وبناء APK والتوقيع الحالية دون تغيير appId أو إعدادات التوقيع.
+
+يقوم npm run prepare:all بتجميع www/main.js وwww/styles.css، وإنشاء www/vendor/firebase-sdk.js وwww/vendor/printer.bundle.js، ثم فحص الأصول وتشغيل الاختبارات. يجب أن يتم هذا الأمر قبل npx cap sync android حتى تُنسخ جميع ملفات التشغيل إلى Android.
 
 بعد البناء، يجب أن يحتوي assets/capacitor.plugins.json داخل APK على:
 - @capacitor/app
 - @capacitor/filesystem
 - @capacitor/share
 - @capacitor/local-notifications
+- @bcyesil/capacitor-plugin-printer
 
 ملاحظات:
-- إذا كان Workflow يثبت هذه الإضافات بالفعل، فلا تكرر تثبيتها في خطوة ثانية؛ يكفي التأكد من وجودها قبل npx cap sync android.
+- إذا كانت إضافات App وFilesystem وShare وLocalNotifications مثبتة بالفعل، فلا تكرر تثبيتها.
+- إضافة الطباعة تُسجل من printer-entry.js وتُجمّع إلى www/vendor/printer.bundle.js؛ لا تضف مرجعًا يدويًا إلى ملف مختلف.
 - تصدير Excel على Android يحفظ ملف XLSX مؤقتًا في Cache ثم يفتح نافذة المشاركة الأصلية، ومنها يمكن اختيار Excel أو Google Drive أو تطبيق الملفات حسب التطبيقات المثبتة.
-- إشعارات الأقساط (@capacitor/local-notifications) تستخدم الأيقونتين `ic_stat_nageh` (أيقونة بيضاء صغيرة في شريط الحالة داخل `android/app/src/main/res/drawable/`) و`nageh_large` (الأيقونة الكبيرة). تأكد من إضافتهما في مشروع Android حتى تظهر الإشعارات بشكل سليم على كل إصدارات النظام.
-- ملف المصدر يحتوي مجلد www فقط، ولا يتضمن مجلد android أو ملف Workflow.
+- إشعارات الأقساط تستخدم الأيقونتين ic_stat_nageh وnageh_large؛ تأكد من وجودهما في مشروع Android داخل مجلدات الموارد المناسبة.
+- ملف المصدر المرفق يحتوي مجلد www ومصادر البناء فقط، ولا يتضمن مجلد android أو ملف Workflow أو مفاتيح التوقيع.
 
 
 إضافة التحقق الحيوي لقفل التطبيق (اختيارية)

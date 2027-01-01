@@ -1,0 +1,28 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+android/build/
+android/.gradle/
+android/app/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Environment & secrets
+.env
+.env.*
+*.local
+
+# Customer backups & exported data
+*backup*.json
+*Backup*.json
+*.xlsx
+*.pdf
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

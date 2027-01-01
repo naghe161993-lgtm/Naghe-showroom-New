@@ -1,6 +1,24 @@
-
 {
   "name": "nageh-showroom",
-  "version": "2.26.0",
-  "private": true
+  "version": "2.27.14",
+  "private": true,
+  "description": "معرض الناجح لإدارة الأقساط والمخزون والحسابات",
+  "scripts": {
+    "build:web": "python3 tools/build.py",
+    "build:firebase": "esbuild firebase-entry.js --bundle --format=esm --minify --outfile=www/vendor/firebase-sdk.js",
+    "build:printer": "esbuild printer-entry.js --bundle --format=iife --platform=browser --target=es2020 --minify --outfile=www/vendor/printer.bundle.js",
+    "build": "npm run build:web && npm run build:firebase && npm run build:printer",
+    "check:build": "python3 tools/build.py --check",
+    "check:assets": "node tools/check-runtime-assets.js",
+    "test": "sh check.sh",
+    "prepare:all": "npm run build && npm run check:assets && npm test"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.1",
+    "@bcyesil/capacitor-plugin-printer": "0.0.5",
+    "firebase": "^10.14.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
 }

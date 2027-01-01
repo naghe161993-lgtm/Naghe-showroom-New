@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // يسمح فقط لحساب معرض الناجح المعتمد في www/cloud-sync.js
+    function isAllowedShowroomUser() {
+      return request.auth != null
+        && request.auth.uid == '6DU0x6pXs5emKbShAxXNiegrAwk2';
+    }
+
+    match /showrooms/nageh-main {
+      allow read, write: if isAllowedShowroomUser();
+    }
+
+    match /showrooms/nageh-main/{document=**} {
+      allow read, write: if isAllowedShowroomUser();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
