@@ -35,13 +35,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # 4. تثبيت جميع مكتبات المشروع والإضافات
+      # 4. تثبيت مكتبات البناء والإضافات
       - name: Install Dependencies and Plugins
         run: |
           npm install --legacy-peer-deps \
-            @capacitor/core@^6.0.0 \
-            @capacitor/cli@^6.0.0 \
-            @capacitor/android@^6.0.0 \
+            @capacitor/core@^6.2.1 \
+            @capacitor/cli@^6.2.1 \
+            @capacitor/android@^6.2.1 \
             @capacitor/app@^6.0.0 \
             @capacitor/share@^6.0.0 \
             @capacitor/filesystem@^6.0.0 \
@@ -49,14 +49,24 @@ jobs:
             @capgo/capacitor-native-biometric@^6.0.0 \
             @bcyesil/capacitor-plugin-printer@0.0.5
 
-          npm install --save-dev --legacy-peer-deps @capacitor/assets
+          npm install --save-dev --legacy-peer-deps \
+            esbuild@^0.24.0 \
+            @capacitor/assets
 
-      # 5. بناء ملفات التطبيق وFirebase والطباعة
+      # 5. التحقق من المكتبات
+      - name: Verify NPM Dependencies
+        run: |
+          npm ls --depth=0 || {
+            echo "ERROR: Dependency tree verification failed"
+            exit 1
+          }
+
+      # 6. بناء ملفات التطبيق
       - name: Build App Sources
         run: |
           npm run build
 
-      # 6. التحقق من الملفات المولدة
+      # 7. التحقق من الملفات المولدة
       - name: Verify Build Assets
         run: |
           npm run check:build
@@ -68,13 +78,13 @@ jobs:
           echo "All build assets verified"
           ls -lh www/vendor/
 
-      # 7. تشغيل اختبارات المشروع
+      # 8. تشغيل اختبارات المشروع
       - name: Run Project Checks
         run: |
           sh check.sh
 
-      # 8. التحقق من تثبيت الإضافات
-      - name: Verify NPM Dependencies
+      # 9. التحقق من الإضافات
+      - name: Verify NPM Plugins
         run: |
           npm ls @capacitor/core \
             @capacitor/cli \
@@ -87,7 +97,7 @@ jobs:
             @bcyesil/capacitor-plugin-printer \
             @capacitor/assets
 
-      # 9. التحقق من أيقونة التطبيق
+      # 10. التحقق من أيقونة التطبيق
       - name: Verify App Icon Source
         run: |
           if [ ! -s resources/icon.png ]; then
@@ -98,7 +108,7 @@ jobs:
           echo "App icon source found"
           file resources/icon.png
 
-      # 10. ضبط HTTPS والإشعارات
+      # 11. ضبط HTTPS والإشعارات
       - name: Configure Capacitor HTTPS
         run: |
           node <<'NODE'
@@ -135,7 +145,7 @@ jobs:
           console.log('HTTPS configured');
           NODE
 
-      # 11. إنشاء Android ومزامنة الإضافات
+      # 12. إنشاء Android ومزامنة الإضافات
       - name: Add and Sync Android
         run: |
           if [ ! -d android ]; then
@@ -144,7 +154,7 @@ jobs:
 
           npx cap sync android
 
-      # 12. مزامنة إصدار Android
+      # 13. مزامنة إصدار Android
       - name: Sync Android Version
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -203,12 +213,12 @@ jobs:
           );
           NODE
 
-      # 13. توليد أيقونات التطبيق
+      # 14. توليد أيقونات التطبيق
       - name: Generate Android App Icons
         run: |
           npx capacitor-assets generate --android
 
-      # 14. إضافة أيقونة الإشعارات
+      # 15. إضافة أيقونة الإشعارات
       - name: Add Notification Icons
         run: |
           mkdir -p \
@@ -243,7 +253,7 @@ jobs:
           </vector>
           XML
 
-      # 15. التحقق من الإضافات الأصلية
+      # 16. التحقق من الإضافات الأصلية
       - name: Verify Native Plugins
         run: |
           node <<'NODE'
@@ -285,7 +295,7 @@ jobs:
           console.log('Native plugins verified:', names);
           NODE
 
-      # 16. صلاحيات Android وحماية البيانات
+      # 17. صلاحيات Android وحماية البيانات
       - name: Configure Android Permissions and Security
         run: |
           node <<'NODE'
@@ -328,7 +338,7 @@ jobs:
           console.log('Android permissions configured');
           NODE
 
-      # 17. التحقق من أسرار التوقيع
+      # 18. التحقق من أسرار التوقيع
       - name: Verify Signing Secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -358,7 +368,7 @@ jobs:
 
           echo "Signing secrets verified"
 
-      # 18. فك مفتاح التوقيع
+      # 19. فك مفتاح التوقيع
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -369,7 +379,7 @@ jobs:
 
           test -s "$GITHUB_WORKSPACE/release-key.jks"
 
-      # 19. بناء APK الموقع
+      # 20. بناء APK الموقع
       - name: Build Signed Release APK
         working-directory: android
         env:
@@ -385,13 +395,13 @@ jobs:
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
-      # 20. تنظيف مفتاح التوقيع
+      # 21. تنظيف مفتاح التوقيع
       - name: Cleanup Keystore
         if: always()
         run: |
           rm -f "$GITHUB_WORKSPACE/release-key.jks"
 
-      # 21. التحقق من APK
+      # 22. التحقق من APK
       - name: Verify Release APK
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -401,7 +411,7 @@ jobs:
           echo "APK generated successfully"
           ls -lh "$APK"
 
-      # 22. رفع APK
+      # 23. رفع APK
       - name: Upload Signed APK
         uses: actions/upload-artifact@v6
         with:
